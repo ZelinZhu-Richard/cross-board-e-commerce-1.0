@@ -4,7 +4,8 @@ import { formatMoney, pickText, UNPAID_HOURS, type Locale, type OrderDetail, typ
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { Time } from '@/components/ui/time';
-import { canSkipSample, nextMove } from './order-flow';
+import { NoteOriginal, readNote } from './note-text';
+import { canSkipSample } from './order-flow';
 import type { StageAsk } from './stage-dialog';
 
 /** The answer to "what happens now, and is it me?". Navy when the reader has to act, quiet when they wait. */
@@ -13,7 +14,9 @@ export function NextMove({ order: o, onPay, onStage, onAddress, canReview }: { o
   const p = useTranslations('buying.payments');
   const b = useTranslations('buying.order');
   const locale = useLocale() as Locale;
-  const move = nextMove(o);
+  const move = o.next;
+  // The reason is the note of the cancellation, which also has its translation.
+  const cancelled = o.events.find((e) => e.stage === 'CANCELLED' && e.note);
   const name = (side: 'BUYER' | 'SUPPLIER') => { const org = side === 'BUYER' ? o.buyer : o.supplier; return pickText(org.names, locale) || org.name; };
   const mine = !!move && move.kind !== 'UNKNOWN' && move.side === o.mySide;
 
@@ -23,7 +26,7 @@ export function NextMove({ order: o, onPay, onStage, onAddress, canReview }: { o
   const act = 'bg-white text-navy hover:bg-navy-tint';
   if (!move) {
     title = o.status === 'CANCELLED' ? t('cancelledTitle') : t('doneTitle');
-    body = o.status === 'CANCELLED' ? (o.cancelledUnpaid ? b('cancelledUnpaid', { hours: UNPAID_HOURS }) : o.cancelReason && b('cancelledBecause', { reason: o.cancelReason })) : o.mySide === 'BUYER' ? (canReview ? t('doneBuyerReview') : t('doneBuyer')) : t('doneSupplier');
+    body = o.status === 'CANCELLED' ? (o.cancelledUnpaid ? b('cancelledUnpaid', { hours: UNPAID_HOURS }) : cancelled ? b('cancelledBecause', { reason: readNote(cancelled, locale).lead! }) : null) : o.mySide === 'BUYER' ? (canReview ? t('doneBuyerReview') : t('doneBuyer')) : t('doneSupplier');
   } else if (move.kind === 'UNKNOWN') title = t('designUnknown');
   else if (move.kind === 'PAY') {
     const label = p.has(`labels.${move.payment.label}`) ? p(`labels.${move.payment.label}`) : move.payment.label;
@@ -46,7 +49,7 @@ export function NextMove({ order: o, onPay, onStage, onAddress, canReview }: { o
   }
   return (
     <section aria-live="polite" className={cn('flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-lg px-6 py-6', mine ? 'bg-navy text-white [&_:focus-visible]:outline-white' : o.status === 'CANCELLED' ? 'bg-alert-tint' : 'bg-mist')}>
-      <div className="min-w-0 flex-1 basis-72"><h2 id="next-move" tabIndex={-1} className="text-xl outline-none">{title}</h2>{body && <p className={cn('mt-1.5 max-w-prose text-sm wrap-anywhere', mine ? 'text-navy-tint' : 'text-steel')}>{body}</p>}{o.payBy && <p className={cn('mt-1.5 max-w-prose text-sm', mine ? 'text-navy-tint' : 'text-steel')}>{b.rich('payBy', { date: () => <Time value={o.payBy!} format="full" /> })}</p>}</div>
+      <div className="min-w-0 flex-1 basis-72"><h2 id="next-move" tabIndex={-1} className="text-xl outline-none">{title}</h2>{body && <p className={cn('mt-1.5 max-w-prose text-sm wrap-anywhere', mine ? 'text-navy-tint' : 'text-steel')}>{body}</p>}{cancelled && <NoteOriginal event={cancelled} className="max-w-prose wrap-anywhere" />}{o.payBy && <p className={cn('mt-1.5 max-w-prose text-sm', mine ? 'text-navy-tint' : 'text-steel')}>{b.rich('payBy', { date: () => <Time value={o.payBy!} format="full" /> })}</p>}</div>
       {action && <div className="flex flex-wrap gap-2">{action}</div>}
     </section>
   );

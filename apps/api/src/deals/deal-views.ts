@@ -8,7 +8,7 @@ const sideOf = (orgId: string, c: Sides): 'BUYER' | 'SUPPLIER' => (orgId === c.b
 /** Names of the people who created records, looked up once per request. */
 export type People = Map<string, string>;
 
-export const quoteInclude = { revisions: { orderBy: { version: 'desc' } }, order: { select: { id: true } }, conversation: { select: { buyerOrgId: true, supplierOrgId: true } } } as const satisfies Prisma.QuoteInclude;
+export const quoteInclude = { revisions: { orderBy: { version: 'desc' } }, order: { select: { id: true, number: true, status: true } }, conversation: { select: { buyerOrgId: true, supplierOrgId: true } } } as const satisfies Prisma.QuoteInclude;
 export type QuoteRow = Prisma.QuoteGetPayload<{ include: typeof quoteInclude }>;
 
 export function quoteView(q: QuoteRow, people: People): QuoteView {

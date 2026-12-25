@@ -3,6 +3,7 @@ import type { Locale } from '../locale.js';
 import type { Currency } from '../money.js';
 import { currencySchema, idSchema, localeSchema, minorSchema, quantitySchema, type LocalizedText } from './common.js';
 import type { FileView } from './chat.js';
+import type { OrderStatus } from './orders.js';
 
 /*
  * Every route needs membership of the conversation's buyer or supplier company.
@@ -174,8 +175,17 @@ export const rfqSchema = z.object({
 });
 export type RfqInput = z.input<typeof rfqSchema>;
 export interface RfqCardView { id: string; number: string; title: string; details: string; locale: Locale; fields: SpecFields; closesAt: string | null; closed: boolean }
-export interface RfqRow extends RfqCardView { createdAt: string; suppliers: number; quotes: number; bestTotal: { amount: number; currency: Currency } | null }
+/**
+ * Where a request stands for the buyer. An order that was not cancelled counts before the closing date does.
+ * Only the buyer gets this: a supplier must never learn that another one was chosen.
+ */
+export type RfqState = 'OPEN' | 'ORDERED' | 'DELIVERED' | 'CLOSED';
+/** An order that came out of a request, cancelled ones included. A buyer may split a request between suppliers. */
+export interface RfqOrder { id: string; number: string; status: OrderStatus; conversationId: string; supplier: { id: string; name: string; names: LocalizedText } }
+export interface RfqRow extends RfqCardView { state: RfqState; orders: RfqOrder[]; createdAt: string; suppliers: number; quotes: number; bestTotal: { amount: number; currency: Currency } | null }
 export interface RfqDetail extends RfqCardView {
+  state: RfqState;
+  orders: RfqOrder[];
   createdAt: string;
   responses: { conversationId: string; supplier: { id: string; slug: string; name: string; names: LocalizedText; country: string; verified: boolean; isDemo: boolean }; quote: QuoteView | null; replied: boolean }[];
 }

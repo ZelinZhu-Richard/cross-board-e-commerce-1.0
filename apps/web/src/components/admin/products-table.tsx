@@ -5,7 +5,6 @@ import { Link } from '@/i18n/routing';
 import { api } from '@/lib/api';
 import { Time } from '@/components/ui/time';
 import { ConfirmButton } from './confirm-button';
-import { isDemoId } from './demo';
 import { DemoBadge, StatusBadge } from './status';
 import { Cell, Row, Table } from './table';
 
@@ -21,7 +20,7 @@ export function ProductsTable({ rows }: { rows: AdminProductRow[] }) {
           <Row key={p.id}>
             <Cell className="max-lg:block lg:w-2/5">
               {p.status === 'PUBLISHED' ? <Link href={`/product/${p.slug}`} className="font-medium underline-offset-4 hover:underline">{name}</Link> : <span className="font-medium">{name}</span>}
-              {isDemoId(p.id) && <span className="ml-2"><DemoBadge /></span>}
+              {p.isDemo && <span className="ml-2"><DemoBadge /></span>}
             </Cell>
             <Cell label={t('supplier')}>{p.supplierName}</Cell>
             <Cell label={t('state')}><StatusBadge status={p.status} /></Cell>

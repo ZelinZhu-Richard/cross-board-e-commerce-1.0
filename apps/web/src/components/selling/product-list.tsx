@@ -114,7 +114,7 @@ export function ProductList({ params, initial }: { params: ListParams; initial: 
                 </tr></thead>
                 <tbody>{data.items.map((p) => (
                   <tr key={p.id} className="border-b hover:bg-mist">
-                    <td className="py-3 pr-4"><Link href={`/selling/products/${p.id}`} className="flex min-w-56 items-center gap-4 rounded-sm"><Thumb url={p.imageUrl} className="size-16" /><span className="min-w-0"><span className="line-clamp-2 font-medium underline-offset-4 hover:underline"><T text={p.title} fallback={t('untitled')} /></span><span className="data block text-xs text-steel">{p.sku}</span></span></Link></td>
+                    <td className="py-3 pr-4"><Link href={`/selling/products/${p.id}`} className="flex min-w-56 items-center gap-4 rounded-sm"><Thumb image={p.image} className="size-16" /><span className="min-w-0"><span className="line-clamp-2 font-medium underline-offset-4 hover:underline"><T text={p.title} fallback={t('untitled')} /></span><span className="data block text-xs text-steel">{p.sku}</span></span></Link></td>
                     <td className="px-3 py-3"><ProductStatusBadge status={p.status} /></td>
                     <td className="px-3 py-3 text-right"><Price p={p} /></td>
                     <td className="data hidden px-3 py-3 text-right lg:table-cell">{format.number(p.moq)}</td>
@@ -127,7 +127,7 @@ export function ProductList({ params, initial }: { params: ListParams; initial: 
               </table>
               <ul className={cn('divide-y md:hidden', q.isPlaceholderData && 'opacity-60')}>{data.items.map((p) => (
                 <li key={p.id} className="flex gap-3 py-4">
-                  <Link href={`/selling/products/${p.id}`} tabIndex={-1} aria-hidden><Thumb url={p.imageUrl} className="size-20" /></Link>
+                  <Link href={`/selling/products/${p.id}`} tabIndex={-1} aria-hidden><Thumb image={p.image} className="size-20" /></Link>
                   <div className="min-w-0 flex-1 text-sm">
                     <Link href={`/selling/products/${p.id}`} className="-my-2 block py-2 font-medium"><span className="line-clamp-2"><T text={p.title} fallback={t('untitled')} /></span></Link>
                     <p className="data mt-0.5 mb-1.5 text-xs text-steel">{p.sku}</p>

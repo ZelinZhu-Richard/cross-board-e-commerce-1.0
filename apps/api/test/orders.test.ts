@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { BuyerOverview, CartView, NotificationView, OrderDetail, OrderRow, Page } from '@zelo/shared';
+import type { BuyerOverview, CartView, ManagedProduct, NotificationView, OrderDetail, OrderRow, Page } from '@zelo/shared';
 import { RedisService } from '../src/core/redis.js';
+import { OrderTranslator } from '../src/orders/order-translator.js';
 import { OrdersService } from '../src/orders/orders.service.js';
 import { stageFlow } from '../src/orders/stages.js';
 import { collect, startTestApp, until, type TestApp, type TestUser } from './harness.js';
@@ -268,6 +269,33 @@ describe('checkout', () => {
   });
 });
 
+describe('pictures on orders', () => {
+  it('keep the AI label of the picture that was bought, whatever the product shows later', async () => {
+    const b = await buyer();
+    const p = await product();
+    const plain = await product();
+    await t.prisma.productImage.updateMany({ where: { productId: p.id }, data: { isAi: true } });
+    const [o] = await buy(b, [p.v[0]!, 1]);
+    const [other] = await buy(b, [plain.v[0]!, 1]);
+    const url = o!.image!.url;
+    expect([o!.image, o!.items[0]!.image, other!.image]).toEqual([{ url, isAi: true }, { url, isAi: true }, { url: expect.any(String), isAi: false }]);
+    await t.prisma.productImage.updateMany({ where: { productId: p.id }, data: { isAi: false, url: 'https://img.example/photo.jpg' } });
+    expect((await view(b, o!.id)).image).toEqual({ url, isAi: true });
+    // The supplier labels the same picture afterwards: the order shows it too.
+    const { id: _i, slug: _s, status: _t, updatedAt: _u, ...form } = (await supplier.get(`/manage/products/${plain.id}`)).body as ManagedProduct;
+    await supplier.put(`/manage/products/${plain.id}`, { ...form, title: { en: 'Tote' }, description: { en: 'Plain' }, images: [{ url: other!.image!.url, isAi: true }] }).expect(200);
+    expect((await view(b, other!.id)).image!.isAi).toBe(true);
+  });
+
+  it('label an AI design, for the two companies only', async () => {
+    const b = await buyer();
+    const { order: o } = await customOrder(b, { design: true });
+    const file = await t.prisma.fileAsset.create({ data: { purpose: 'DESIGN', storageKey: `k-${o.id}`, name: 'v1.webp', mime: 'image/webp', size: 1, isAi: true, uploaderId: b.me.id, orgId: b.me.org!.id } });
+    await t.prisma.designVersion.updateMany({ where: { orders: { some: { id: o.id } } }, data: { fileId: file.id } });
+    expect((await view(b, o.id)).designImage).toEqual({ url: `/api/files/${file.id}`, isAi: true });
+  });
+});
+
 describe('payment', () => {
   it('pays once, whatever the clicks and keys, and starts the order', async () => {
     const b = await buyer();
@@ -392,6 +420,106 @@ describe('stages', () => {
   });
 });
 
+describe('whose turn it is', () => {
+  const next = async (u: TestUser, id: string) => (((await u.get(`/orders?side=${u === supplier ? 'selling' : 'buying'}`)).body as Page<OrderRow>).items.find((x) => x.id === id))!;
+
+  it('is in the list, the same as in the order, for both sides', async () => {
+    const b = await buyer();
+    const { order: o } = await customOrder(b, { milestones: [['DEPOSIT', 300], ['BEFORE_SHIPMENT', 700]] });
+    const see = async (expected: object | null) => {
+      for (const u of [b, supplier]) {
+        const row = await next(u, o.id);
+        expect(row.next).toEqual(expected && expect.objectContaining(expected));
+        expect(row).toMatchObject((({ next: n, steps }) => ({ next: n, steps }))(await view(u, o.id)));
+      }
+    };
+    await see({ kind: 'PAY', when: 'FIRST', payment: expect.objectContaining({ label: 'DEPOSIT', amount: 300 }) });
+    await pay(b, o).expect(201);
+    await see({ kind: 'STAGE', side: 'SUPPLIER', stage: 'SAMPLE_PRODUCTION' });
+    await stage(supplier, o.id, 'SAMPLE_PRODUCTION').expect(201);
+    await see({ kind: 'STAGE', side: 'BUYER', stage: 'SAMPLE_APPROVED' });
+    await stage(b, o.id, 'SAMPLE_APPROVED').expect(201);
+    for (const s of ['PRODUCTION', 'INSPECTION', 'PACKING']) await stage(supplier, o.id, s).expect(201);
+    await see({ kind: 'PAY', when: 'BEFORE_SHIPPING', payment: expect.objectContaining({ amount: 700 }) });
+    await pay(b, o, 1).expect(201);
+    await see({ kind: 'ADDRESS', side: 'BUYER' });
+    await b.post(`/orders/${o.id}/address`, { address }).expect(201);
+    await see({ kind: 'STAGE', side: 'SUPPLIER', stage: 'SHIPPED' });
+    expect((await next(b, o.id)).steps).toEqual({ done: 7, total: 9 });
+    expect((await b.get('/buying/overview')).body.activeOrders[0]).toMatchObject({ id: o.id, next: { stage: 'SHIPPED' } });
+    await stage(supplier, o.id, 'SHIPPED', ship).expect(201);
+    await stage(b, o.id, 'DELIVERED').expect(201);
+    await see(null);
+  });
+});
+
+describe('live updates', () => {
+  it('reach colleagues without a notification, and the other company with one', async () => {
+    const b = await buyer();
+    const mate = await t.user('BUYER', { inviteToken: (await b.post('/team/invites', { role: 'AGENT' })).body.token });
+    const outsider = await buyer();
+    const [mine, theirs, none] = await Promise.all([mate, supplier, outsider].map(async (u) => collect(await u.socket(), 'order:changed')));
+    // Bought from the cart, so there is no conversation to carry the news.
+    const [o] = await buy(b, [(await product()).v[0]!, 1]);
+    await until(() => mine!.length === 1 && theirs!.length === 1);
+    await pay(b, o!).expect(201);
+    await until(() => mine!.length === 2 && theirs!.length === 2);
+    expect(mine![1]).toEqual({ orderId: o!.id });
+    const notices = async (u: TestUser) => ((await u.get('/notifications')).body as NotificationView[]).filter((x) => x.href === `/orders/${o!.id}`).map((x) => x.type);
+    expect(await notices(mate)).toEqual([]);
+    expect(await notices(supplier)).toContain('PAYMENT_MADE');
+    expect(none).toEqual([]);
+  });
+});
+
+describe('notes in the other language', () => {
+  const eventOf = async (u: TestUser, id: string, s: string) => (await view(u, id)).events.find((e) => e.stage === s)!;
+  const paid = async () => { const b = await buyer(); const [o] = await buy(b, [(await product()).v[0]!, 1]); await pay(b, o!).expect(201); return { b, o: o! }; };
+
+  it('are translated beside the original, at the writer’s cost', async () => {
+    const { b, o } = await paid();
+    const live = collect(await b.socket(), 'order:changed');
+    await stage(supplier, o.id, 'PACKING', { note: '已装 3 箱，周五发货' }).expect(201);
+    const e = await until(async () => { const x = await eventOf(b, o.id, 'PACKING'); return x.noteTranslations.en && x; });
+    expect(e).toMatchObject({ note: '已装 3 箱，周五发货', noteLocale: 'zh', noteTranslations: { en: { text: '[translated] 已装 3 箱，周五发货', issues: null } } });
+    // Once for the step, once for the translation.
+    await until(() => live.length >= 2);
+    expect(await t.prisma.aiUsage.count({ where: { orgId: b.me.org!.id } })).toBe(0);
+    expect(await t.prisma.aiUsage.count({ where: { orgId: supplier.me.org!.id } })).toBeGreaterThan(0);
+  });
+
+  it('cover the reason of a cancellation, and show a figure that does not match', async () => {
+    const { b, o } = await paid();
+    await b.post(`/orders/${o.id}/cancel`, { reason: 'AI-WRONG-NUMBER we only need 12 pieces' }).expect(201);
+    const e = await until(async () => { const x = await eventOf(supplier, o.id, 'CANCELLED'); return x.noteTranslations.zh && x; });
+    expect(e.note).toBe('AI-WRONG-NUMBER we only need 12 pieces');
+    expect(e.noteTranslations.zh!.issues!.missing.map((f) => f.raw)).toEqual(['12']);
+    expect((await view(supplier, o.id)).cancelReason).toBe(e.note);
+  });
+
+  it('are not sent to AI when there is nothing to translate, and keep the original when AI is down', async () => {
+    const { b, o } = await paid();
+    await stage(supplier, o.id, 'PACKING', { note: '#4471' }).expect(201);
+    await stage(supplier, o.id, 'SHIPPED', { ...ship, note: 'AI-DOWN 已发货' }).expect(201);
+    await until(() => t.ai.calls.some((c) => c.user.includes('AI-DOWN 已发货')));
+    expect(await eventOf(b, o.id, 'PACKING')).toMatchObject({ note: '#4471', noteLocale: null, noteTranslations: {} });
+    expect(await eventOf(b, o.id, 'SHIPPED')).toMatchObject({ note: 'AI-DOWN 已发货', noteTranslations: {} });
+    expect(t.ai.calls.some((c) => c.user.includes('#4471'))).toBe(false);
+  });
+
+  it('are picked up after a restart, once', async () => {
+    const { b, o } = await paid();
+    const add = (s: 'PACKING' | 'SHIPPED', note: string, createdAt = new Date()) => t.prisma.orderEvent.create({ data: { orderId: o.id, stage: s, note, noteLocale: 'zh', noteOrgId: supplier.me.org!.id, actorId: supplier.me.id, createdAt } });
+    await add('PACKING', '重启前写的备注'); await add('SHIPPED', '很久以前的备注', new Date(Date.now() - 3 * 86_400_000));
+    const translator = t.app.get(OrderTranslator);
+    await translator.onApplicationBootstrap();
+    await until(async () => (await eventOf(b, o.id, 'PACKING')).noteTranslations.en);
+    await translator.run({ orderId: o.id, stage: 'PACKING' });
+    expect(t.ai.calls.filter((c) => c.user.includes('重启前写的备注'))).toHaveLength(1);
+    expect((await eventOf(b, o.id, 'SHIPPED')).noteTranslations).toEqual({});
+  });
+});
+
 describe('cancelling', () => {
   const cancel = (u: TestUser, id: string, reason = 'Changed plans') => u.post(`/orders/${id}/cancel`, { reason });
 
@@ -480,7 +608,7 @@ describe('reading and reordering', () => {
     const page1 = (await b.get('/orders')).body as Page<OrderRow>;
     expect(page1).toMatchObject({ total: 23, page: 1, pageSize: 20 });
     expect(page1.items).toHaveLength(20);
-    expect(page1.items[0]).toMatchObject({ id: o!.id, itemCount: 1, imageUrl: expect.stringContaining('https://'), buyer: { id: b.me.org!.id } });
+    expect(page1.items[0]).toMatchObject({ id: o!.id, itemCount: 1, image: { url: expect.stringContaining('https://'), isAi: false }, buyer: { id: b.me.org!.id, isDemo: false }, next: { kind: 'PAY', side: 'BUYER', when: 'FIRST', payment: { status: 'DUE', amount: o!.total } }, steps: { done: 1, total: 5 } });
     expect((await b.get('/orders?page=2')).body.items).toHaveLength(3);
     expect((await b.get('/orders?status=AWAITING_PAYMENT')).body.items.map((x: OrderRow) => x.id)).toEqual([o!.id]);
     expect((await b.get('/orders?side=selling')).body.total).toBe(0);

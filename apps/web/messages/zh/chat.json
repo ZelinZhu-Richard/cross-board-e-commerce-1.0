@@ -144,7 +144,7 @@
     "DESIGN_APPROVED": "设计“{title}”第 {version} 版已获一方确认",
     "DESIGN_AGREED": "双方已确认设计“{title}”第 {version} 版",
     "ORDER_CREATED": "订单 {number} 已生成",
-    "PAYMENT_MADE": "订单 {number} 已登记付款（模拟）",
+    "PAYMENT_MADE": "订单 {number} 已登记付款 {amount}（模拟）",
     "ORDER_STAGE": "订单 {number}：{stage}",
     "ORDER_CANCELLED": "订单 {number} 已取消",
     "MEMBER_JOINED": "{name} 加入了会话"

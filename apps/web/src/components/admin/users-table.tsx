@@ -5,7 +5,6 @@ import { api } from '@/lib/api';
 import { Badge } from '@/components/ui/misc';
 import { Time } from '@/components/ui/time';
 import { ConfirmButton } from './confirm-button';
-import { isDemoId } from './demo';
 import { DemoBadge } from './status';
 import { Cell, Row, Table } from './table';
 
@@ -16,7 +15,7 @@ export function UsersTable({ rows, myId }: { rows: AdminUserRow[]; myId: string 
       {rows.map((u) => (
         <Row key={u.id}>
           <Cell className="max-lg:block lg:w-2/5">
-            <p className="font-medium">{u.name}{isDemoId(u.id) && <span className="ml-2"><DemoBadge /></span>}</p>
+            <p className="font-medium">{u.name}{u.isDemo && <span className="ml-2"><DemoBadge /></span>}</p>
             <p className="break-all text-steel">{u.email}</p>
           </Cell>
           <Cell label={t('company')}>{u.orgName ? <>{u.orgName}<span className="block text-steel">{u.orgType === 'BUYER' || u.orgType === 'SUPPLIER' ? t(`types.${u.orgType}`) : u.orgType}</span></> : <span className="text-steel">{t('noCompany')}</span>}</Cell>

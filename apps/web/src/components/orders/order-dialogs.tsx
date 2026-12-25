@@ -11,7 +11,7 @@ import { useToast } from '@/components/ui/feedback';
 import { Field, Textarea } from '@/components/ui/field';
 import { Dialog } from '@/components/ui/overlay';
 import { AddressFields, focusFirstProblem, readAddress, serverProblems, toDraft, type AddressProblems } from '../buying/address-form';
-import { thumb } from '../buying/options';
+import { Thumb } from '../selling/thumb';
 import { orderKey } from './use-order';
 import { useOrderAction } from './use-order-action';
 
@@ -88,7 +88,7 @@ export function ReviewDialog({ order, item, onClose }: { order: OrderDetail; ite
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={t('title')} description={t('public')} footer={<><Button variant="quiet" onClick={onClose}>{c('cancel')}</Button><Button type="submit" form="review-form" busy={busy}>{t('send')}</Button></>}>
       <form id="review-form" noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-5">
-        <p className="flex items-center gap-3 text-sm font-medium">{item.imageUrl && <img src={thumb(item.imageUrl)} alt="" className="size-14 rounded-md object-cover" />}{pickText(item.title, locale)}</p>
+        <p className="flex items-center gap-3 text-sm font-medium">{item.image && <Thumb image={item.image} px={300} className="size-14 rounded-md" />}{pickText(item.title, locale)}</p>
         <fieldset aria-describedby={errors.rating ? 'rating-error' : undefined}>
           <legend className="mb-1 text-sm font-medium">{t('rating')}</legend>
           <div className="-ml-2 flex items-center">

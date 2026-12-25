@@ -10,6 +10,7 @@ import { Money } from '@/components/ui/money';
 import { Time } from '@/components/ui/time';
 import { useMe } from '@/components/shell/preferences';
 import { QuoteStatusBadge } from '@/components/deals/quote-status';
+import { useSystemText } from '@/components/chat/system-text';
 import { compareOffers, type Compared, type Response } from './offers';
 
 function Who({ r }: { r: Response }) {
@@ -47,10 +48,11 @@ function LastMessage({ r, row }: { r: Response; row: ConversationRow | undefined
   const t = useTranslations('requests.offers');
   const locale = useLocale() as Locale;
   const me = useMe();
+  const say = useSystemText();
   const m = row?.lastMessage;
   if (!r.replied) return <p className="text-sm text-steel">{t('noReply')}</p>;
   if (!m) return <p className="text-sm text-steel">{t('replied')}</p>;
-  const words = m.text ? (m.translations[locale] ?? m.text) : t(`kinds.${m.kind}`);
+  const words = m.text ? (m.translations[locale] ?? m.text) : m.system ? say(m.system) : t(`kinds.${m.kind}`);
   return <p className="line-clamp-2 text-sm break-words">{m.senderOrgId === null || m.kind === 'SYSTEM' ? words : t(m.senderOrgId === me?.org?.id ? 'you' : 'them', { text: words })} <Time value={m.at} format="day" className="ml-1 text-xs whitespace-nowrap text-steel" /></p>;
 }
 function Open({ r, unread }: { r: Response; unread: number }) {

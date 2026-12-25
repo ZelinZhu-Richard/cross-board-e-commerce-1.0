@@ -67,7 +67,7 @@ describe('supplier verification', () => {
     const orgId = supplier.me.org!.id;
     expect((await decide(orgId, { status: 'VERIFIED' })).body.code).toBe('CONFLICT');
     await t.prisma.supplierProfile.update({ where: { orgId }, data: { status: 'PENDING', licenseNumber: '91440101MA5' } });
-    expect((await admin.get('/admin/suppliers?status=PENDING')).body as AdminSupplierRow[]).toMatchObject([{ orgId, licenseNumber: '91440101MA5', status: 'PENDING' }]);
+    expect((await admin.get('/admin/suppliers?status=PENDING')).body as AdminSupplierRow[]).toMatchObject([{ orgId, licenseNumber: '91440101MA5', status: 'PENDING', isDemo: false }]);
     const both = await Promise.all([decide(orgId, { status: 'VERIFIED', note: 'Checked' }), decide(orgId, { status: 'VERIFIED', note: 'Checked' })]);
     for (const r of both) { expect(r.status).toBe(201); expect(r.body).toMatchObject({ status: 'VERIFIED', statusNote: 'Checked' }); }
     expect(await auditOf('supplier.decision', orgId)).toMatchObject([{ actorId: admin.me.id, detail: { from: 'PENDING', to: 'VERIFIED' } }]);
@@ -157,7 +157,7 @@ describe('people', () => {
 
   it('finds people by name, email or company and shows no secret', async () => {
     const rows = (await admin.get(`/admin/users?q=${encodeURIComponent(buyer.me.email)}`)).body as AdminUserRow[];
-    expect(rows).toEqual([{ id: buyer.me.id, name: buyer.me.name, email: buyer.me.email, orgName: buyer.me.org!.name, orgType: 'BUYER', disabled: false, createdAt: expect.any(String) }]);
+    expect(rows).toEqual([{ id: buyer.me.id, name: buyer.me.name, email: buyer.me.email, orgName: buyer.me.org!.name, orgType: 'BUYER', disabled: false, createdAt: expect.any(String), isDemo: false }]);
     expect(((await admin.get(`/admin/users?q=${encodeURIComponent(supplier.me.org!.name)}`)).body as AdminUserRow[]).map((x) => x.id)).toEqual([supplier.me.id]);
   });
 });
@@ -223,6 +223,18 @@ describe('overview and audit', () => {
     expect(rows.map((r) => r.createdAt)).toEqual([...rows.map((r) => r.createdAt)].sort().reverse());
     expect(rows.find((r) => r.action === 'product.block')).toMatchObject({ actor: 'Root', detail: { reason: 'Copied logo' } });
   });
+});
+
+it('names demo companies, products and people as such, whatever their ids look like', async () => {
+  const shop = await t.user('SUPPLIER', { name: 'Example Works' });
+  const p = await t.prisma.product.create({ data: { slug: 'example', sku: 'EXAMPLE-1', orgId: shop.me.org!.id, categoryId, isDemo: true, translations: { create: [{ locale: 'en', title: 'Example cap', description: '' }] } } });
+  await t.prisma.organization.update({ where: { id: shop.me.org!.id }, data: { isDemo: true } });
+  await t.prisma.user.update({ where: { id: shop.me.id }, data: { isDemo: true } });
+  const flags = async (path: string) => ((await admin.get(path)).body as { isDemo: boolean }[]).map((x) => x.isDemo);
+  expect(await flags('/admin/products?q=EXAMPLE-1')).toEqual([true]);
+  expect(await flags(`/admin/users?q=${encodeURIComponent(shop.me.email)}`)).toEqual([true]);
+  expect(((await admin.get('/admin/suppliers')).body as AdminSupplierRow[]).filter((s) => s.isDemo).map((s) => s.orgId)).toEqual([shop.me.org!.id]);
+  expect(p.id.startsWith('demo')).toBe(false);
 });
 
 describe('create-admin script', () => {

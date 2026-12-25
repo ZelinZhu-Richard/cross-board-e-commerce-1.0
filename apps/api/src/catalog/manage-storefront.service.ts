@@ -35,7 +35,11 @@ export class ManageStorefrontService {
     if (featured.length && (await this.prisma.product.count({ where: { id: { in: featured }, orgId: actor.org.id } })) !== featured.length) fields.featuredProductIds = 'Choose your own products';
     if (Object.keys(fields).length) throw new AppError('VALIDATION', 'Some fields are not valid', fields);
     const pictures = [...(input.bannerUrl ? [{ url: input.bannerUrl, field: 'bannerUrl' }] : []), ...(input.logoUrl ? [{ url: input.logoUrl, field: 'logoUrl' }] : []), ...input.galleryUrls.map((url, n) => ({ url, field: `galleryUrls.${n}` }))];
-    await checkImages(this.prisma, actor.org.id, pictures, ['STOREFRONT', 'PRODUCT']);
+    const ai = await checkImages(this.prisma, actor.org.id, pictures, ['STOREFRONT', 'PRODUCT']);
+    // These places cannot carry a label, and the banner is also what a shared link shows.
+    for (const i of await this.prisma.productImage.findMany({ where: { isAi: true, url: { in: pictures.map((p) => p.url) }, product: { orgId: actor.org.id } }, select: { url: true } })) ai.add(i.url);
+    for (const p of pictures) if (ai.has(p.url)) fields[p.field] = 'A picture made by AI cannot be used here';
+    if (Object.keys(fields).length) throw new AppError('VALIDATION', 'Some pictures cannot be used', fields);
 
     await this.prisma.$transaction(async (tx) => {
       const { status } = await this.lock(tx, actor);

@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { CURRENCIES, FEE_KINDS, INCOTERMS, formatMoney, quoteTotals, type Currency, type Locale, type QuoteDraft, type QuoteInput, type QuoteView, type SpecView } from '@zelo/shared';
@@ -8,6 +8,8 @@ import { dayFromNow, dayOf, endOfDay, fromMinor, toCount, toMinor } from '@/lib/
 import { Button, IconButton } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { useToast } from '@/components/ui/feedback';
+import { Money } from '@/components/ui/money';
+import type { PriceHint } from './quote-start';
 import { SpecRows } from './spec-rows';
 
 type Steps = QuoteInput['milestones'];
@@ -16,11 +18,11 @@ const TERMS: Record<string, Steps> = {
   d30: [{ label: 'DEPOSIT', percent: 30 }, { label: 'BEFORE_SHIPMENT', percent: 70 }],
   d50: [{ label: 'DEPOSIT', percent: 50 }, { label: 'BEFORE_SHIPMENT', percent: 50 }],
 };
-const line = (i?: { description?: string; quantity?: number; unitPrice?: number }) => ({ key: newId(), description: i?.description ?? '', quantity: i?.quantity ? String(i.quantity) : '', price: fromMinor(i?.unitPrice) });
+const line = (i?: { description?: string; quantity?: number; unitPrice?: number }) => ({ key: newId(), description: i?.description ?? '', quantity: i?.quantity ? String(i.quantity) : '', price: fromMinor(i?.unitPrice || undefined) });
 const fee = (f?: { kind: (typeof FEE_KINDS)[number]; label?: string; amount: number }) => ({ key: newId(), kind: f?.kind ?? ('SAMPLE' as (typeof FEE_KINDS)[number]), label: f?.label ?? '', amount: fromMinor(f?.amount) });
 
 /** One form for a first quote and for a counteroffer. The total is worked out as you type and again by the server. */
-export function QuoteForm({ start, spec, target, onDone, onCancel, onStale, onMoved }: { start: QuoteDraft; spec: SpecView | null; target: { conversationId: string } | { quoteId: string; baseVersion: number }; onDone: (q: QuoteView) => void; onCancel: () => void; onStale: () => void; onMoved: () => void }) {
+export function QuoteForm({ start, spec, target, hintsFor, onDone, onCancel, onStale, onMoved }: { start: QuoteDraft; spec: SpecView | null; /** Known prices for a first quote about one product. */ hintsFor?: (quantity: number | null) => PriceHint[]; target: { conversationId: string } | { quoteId: string; baseVersion: number }; onDone: (q: QuoteView) => void; onCancel: () => void; onStale: () => void; onMoved: () => void }) {
   const t = useTranslations('deals.quote');
   const c = useTranslations('common');
   const locale = useLocale() as Locale;
@@ -46,6 +48,10 @@ export function QuoteForm({ start, spec, target, onDone, onCancel, onStale, onMo
   const valid = parsed.items.every(okItem) && parsed.fees.every((f) => f.amount !== null) && parsed.shipping !== null;
   const totals = quoteTotals({ items: parsed.items.map((i) => ({ description: '', quantity: i.quantity ?? 0, unitPrice: i.unitPrice ?? 0 })), fees: parsed.fees.map((f) => ({ ...f, amount: f.amount ?? 0 })), shippingCost: parsed.shipping ?? 0 });
   const set = <R extends { key: string }>(put: (fn: (rows: R[]) => R[]) => void, key: string, change: Partial<R>) => put((rows) => rows.map((r) => (r.key === key ? { ...r, ...change } : r)));
+
+  // With several lines nobody knows which of them the known prices are about.
+  const hints = items.length === 1 ? (hintsFor?.(parsed.items[0]!.quantity) ?? []) : [];
+  const price = useRef<HTMLInputElement>(null);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -83,8 +89,21 @@ export function QuoteForm({ start, spec, target, onDone, onCancel, onStale, onMo
           <div key={i.key} className="grid grid-cols-[1fr_1fr_auto] gap-2 rounded-md bg-mist p-3">
             <Field label={t('description')} className="col-span-3" error={tried && !parsed.items[n]!.description ? t('required') : null}><Input value={i.description} maxLength={300} onChange={(e) => set(setItems, i.key, { description: e.target.value })} /></Field>
             <Field label={t('quantity')} error={tried && !parsed.items[n]!.quantity ? t('badQuantity') : null}><Input value={i.quantity} inputMode="numeric" onChange={(e) => set(setItems, i.key, { quantity: e.target.value })} /></Field>
-            <Field label={t('unitPrice')} error={tried && !parsed.items[n]!.unitPrice ? t('badPrice') : null}><Input value={i.price} inputMode="decimal" onChange={(e) => set(setItems, i.key, { price: e.target.value })} /></Field>
+            <Field label={t('unitPrice')} error={tried && !parsed.items[n]!.unitPrice ? t('badPrice') : null}><Input ref={n === 0 ? price : undefined} value={i.price} inputMode="decimal" onChange={(e) => set(setItems, i.key, { price: e.target.value })} /></Field>
             <IconButton label={t('removeItem')} className="mt-6.5" disabled={items.length === 1} onClick={() => setItems((r) => r.filter((x) => x.key !== i.key))}><Trash2 className="size-4.5" /></IconButton>
+            {hints.length > 0 && (
+              <ul className="col-span-3 mt-1 flex flex-col divide-y rounded-md border bg-white px-3 text-sm">
+                {hints.map((h) => (
+                  <li key={h.kind} className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 py-1">
+                    <span>{h.kind === 'TARGET' ? t('hint.TARGET') : t('hint.LIST', { count: parsed.items[0]!.quantity! })} <Money amount={h.amount} currency={h.currency} className="ml-1 font-semibold" /></span>
+                    {/* An amount in another currency is only shown: taking it would change what the number means. */}
+                    {h.currency === currency
+                      ? <Button size="sm" variant="secondary" className="h-10" aria-label={t('hint.useThis', { price: formatMoney(h.amount, h.currency, locale) })} onClick={() => { set(setItems, i.key, { price: fromMinor(h.amount) }); price.current?.focus(); }}>{t('hint.use')}</Button>
+                      : <span className="text-xs text-steel">{t('hint.otherCurrency')}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         ))}
         {items.length < 20 && <Button size="sm" variant="quiet" className="self-start" icon={<Plus className="size-4" />} onClick={() => setItems((r) => [...r, line()])}>{t('addItem')}</Button>}
@@ -109,7 +128,7 @@ export function QuoteForm({ start, spec, target, onDone, onCancel, onStale, onMo
         <Field label={t('validUntil')}><Input name="valid" type="date" required min={dayFromNow(0)} defaultValue={start.validUntil && new Date(start.validUntil) > new Date() ? dayOf(start.validUntil) : dayFromNow(14)} /></Field>
       </div>
       <Field label={t('note')} optional={c('optional')} hint={t('noteHint')}><Textarea name="note" maxLength={2000} rows={3} defaultValue={'quoteId' in target ? '' : (start.note ?? '')} /></Field>
-      <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t bg-white px-5 py-3">
+      <div className="sticky -bottom-5 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t bg-white px-5 py-3">
         <p className="data"><span className="text-sm text-steel">{t('total')}</span> <span className="ml-1 text-lg font-semibold" aria-live="polite">{formatMoney(totals.total, currency, locale)}</span></p>
         <div className="flex gap-2"><Button variant="quiet" onClick={onCancel}>{c('cancel')}</Button><Button type="submit" busy={busy} disabled={moved}>{'quoteId' in target ? t('sendCounter') : t('send')}</Button></div>
       </div>

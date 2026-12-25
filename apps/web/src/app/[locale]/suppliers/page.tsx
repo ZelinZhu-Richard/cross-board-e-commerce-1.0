@@ -26,8 +26,6 @@ export default async function SuppliersPage({ params, searchParams }: Props) {
   ]);
   const last = Math.max(1, Math.ceil(result.total / result.pageSize));
   if (result.page > last) redirect({ href: hrefOf('/suppliers', change(query, { page: last })), locale });
-  // Two products may share a photo; the card shows each picture once.
-  const items = result.items.map((s) => ({ ...s, previewImages: [...new Set(s.previewImages)] }));
   const category = categories.flatMap((c) => [c, ...c.children]).find((c) => c.slug === query.category);
-  return <SuppliersScreen params={query} result={{ ...result, items }} categories={categories} countries={products.facets.countries.map((c) => c.country)} category={category && pickText(category.names, locale as Locale)} />;
+  return <SuppliersScreen params={query} result={result} categories={categories} countries={products.facets.countries.map((c) => c.country)} category={category && pickText(category.names, locale as Locale)} />;
 }

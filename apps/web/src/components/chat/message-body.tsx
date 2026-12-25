@@ -18,6 +18,7 @@ const link = 'min-h-8 rounded-sm text-xs font-medium text-navy underline-offset-
  */
 export function MessageBody({ message, mine, otherLocale, showBoth, onTranslation }: { message: MessageView; mine: boolean; otherLocale: Locale | null; showBoth: boolean; onTranslation: (t: TranslationView) => void }) {
   const t = useTranslations('chat.translation');
+  const names = useTranslations('common');
   const reader = useLocale() as Locale;
   const toast = useToast();
   const [open, setOpen] = useState(false);
@@ -56,7 +57,7 @@ export function MessageBody({ message, mine, otherLocale, showBoth, onTranslatio
       <p lang={langOf(leadWithTranslation ? reader : message.locale)}>{leadWithTranslation ? translated : original}</p>
       {usable && second && (
         <div className="mt-2 border-t border-line-strong/40 pt-2 text-sm text-steel">
-          <p className="mb-0.5 text-xs font-medium">{leadWithTranslation ? t('originalIn', { language: LOCALE_META[message.locale!].label }) : t('theyRead', { language: LOCALE_META[target!].label })}</p>
+          <p className="mb-0.5 text-xs font-medium">{leadWithTranslation ? t('originalIn', { language: names(`languageNames.${message.locale!}`) }) : t('theyRead', { language: names(`languageNames.${target!}`) })}</p>
           <p lang={langOf(leadWithTranslation ? message.locale : target)}>{leadWithTranslation ? original : translated}</p>
         </div>
       )}

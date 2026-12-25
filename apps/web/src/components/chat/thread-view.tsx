@@ -2,7 +2,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, Check, CheckCheck, CircleAlert, Clock3, Reply } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import type { ConversationDetail, Locale, MessageView } from '@zelo/shared';
+import { pickText, type ConversationDetail, type Locale, type MessageView } from '@zelo/shared';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import type { DealTab } from '../deals/deal-panel';
 import { ReportButton } from '@/components/product/report-button';
 import { Card, Files } from './cards';
 import { MessageBody } from './message-body';
+import { useSystemText } from './system-text';
 import type { Thread } from './use-thread';
 
 const NEAR_BOTTOM = 120;
@@ -20,12 +21,8 @@ const NEAR_BOTTOM = 120;
 const tool = 'grid size-10 shrink-0 place-items-center rounded-md text-steel opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-navy-tint pointer-coarse:opacity-100';
 
 function SystemLine({ m }: { m: MessageView }) {
-  const t = useTranslations('chat.system');
-  const stage = useTranslations('chat.stages');
-  if (!m.system) return null;
-  const params = { ...m.system.params };
-  if (typeof params.stage === 'string') params.stage = stage(params.stage);
-  return <p className="mx-auto max-w-md py-1 text-center text-xs text-steel">{t(m.system.event, params)}</p>;
+  const say = useSystemText();
+  return m.system && <p className="mx-auto max-w-md py-1 text-center text-xs text-steel">{say(m.system)}</p>;
 }
 
 /** The scrolling conversation. Stays at the bottom while you are there, and never jumps while you read back. */
@@ -39,6 +36,8 @@ export function ThreadView({ thread, conversation: c, showBoth, jumpTo, onReply,
   const before = useRef<{ height: number; first: number } | null>(null);
   const [behind, setBehind] = useState(0);
   const { messages, pending } = thread;
+  // Orders accepted before 2026-12-25 have no person on their card, only the company that accepted. Nobody left.
+  const companyOf = (m: MessageView) => { const org = m.kind === 'ORDER' && [c.buyer, c.supplier].find((x) => x.id === m.senderOrgId); return org ? pickText(org.names, locale) || org.name : undefined; };
   const myOrg = me.org!.id;
 
   // Where "new" starts is fixed when the thread opens, so the line does not vanish as you read.
@@ -128,9 +127,9 @@ export function ThreadView({ thread, conversation: c, showBoth, jumpTo, onReply,
                 {newFrom !== null && m.seq > newFrom && (prev?.seq ?? 0) <= newFrom && <p className="my-3 flex items-center gap-3 text-xs font-medium text-navy before:h-px before:flex-1 before:bg-navy after:h-px after:flex-1 after:bg-navy">{t('new')}</p>}
                 {m.kind === 'SYSTEM' ? <SystemLine m={m} /> : (
                   <article id={`m-${m.seq}`} className={cn('group flex max-w-[92%] flex-col md:max-w-[80%]', mine ? 'items-end self-end' : 'items-start self-start', joined ? 'mt-1' : 'mt-4', jumpTo === m.seq && 'rounded-lg outline-2 outline-offset-4 outline-navy')}>
-                    {!joined && <p className="mb-1 flex items-baseline gap-2 text-xs text-steel"><span className="font-medium text-ink">{m.sender?.id === me.id ? t('you') : (m.sender?.name ?? t('someone'))}</span><Time value={m.createdAt} format="time" /></p>}
+                    {!joined && <p className="mb-1 flex items-baseline gap-2 text-xs text-steel"><span className="font-medium text-ink">{m.sender?.id === me.id ? t('you') : (m.sender?.name ?? companyOf(m) ?? t('someone'))}</span><Time value={m.createdAt} format="time" /></p>}
                     <div className={cn('flex max-w-full items-center gap-1', mine && 'flex-row-reverse')}>
-                      <div className="flex min-w-0 flex-col gap-2">
+                      <div className={cn('flex min-w-0 flex-col gap-2', mine && 'items-end')}>
                         {m.card && <Card card={m.card} message={m} onOpen={onOpen} />}
                         {(m.text || m.files.length > 0) && (
                           <div className={cn('min-w-0 rounded-lg px-4 py-2.5', mine ? 'rounded-br-sm bg-navy-tint' : 'rounded-bl-sm border bg-white')}>

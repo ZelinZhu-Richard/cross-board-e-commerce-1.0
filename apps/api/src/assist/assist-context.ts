@@ -112,8 +112,8 @@ export class AssistContextService {
     const seqs = new Set<number>();
     let room = MAX_CHARS - facts.join('\n').length;
     for (const m of rows) {
-      // The form part of a request for quotation. Its details follow as an ordinary message.
-      const text = m.kind === 'RFQ' && c.rfq ? [c.rfq.title, ...Object.entries(specFacts(c.rfq.fields as SpecFields)).map(([k, v]) => `${k}: ${v}`)].join('\n') : m.text;
+      // A request for quotation: what the buyer wrote, then the form part.
+      const text = m.kind === 'RFQ' && c.rfq ? [m.text ?? c.rfq.title, ...Object.entries(specFacts(c.rfq.fields as SpecFields)).map(([k, v]) => `${k}: ${v}`)].join('\n') : m.text;
       if (!text) continue;
       const line = asData({ seq: m.seq, date: m.createdAt.toISOString().slice(0, 10), side: sideOf(m.senderOrgId), text: clip(text, MAX_MESSAGE_CHARS) });
       // Stop at the first that does not fit: a gap in the middle would change what the rest means.

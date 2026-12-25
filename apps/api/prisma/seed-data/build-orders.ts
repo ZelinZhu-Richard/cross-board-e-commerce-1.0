@@ -48,7 +48,7 @@ function cartOrder(o: OrderSeed, at: Clock, problems: Problems): OrderRows {
   problems.expect(o.stages.length <= flow.length, where, 'has more stages than its flow');
   const steps = [{ stage: 'PLACED' as OrderStage, when: o.placedAt }, ...o.stages.map((when, i) => ({ stage: flow[i]!, when })), ...(o.cancelled ? [{ stage: 'CANCELLED' as OrderStage, when: o.cancelled.at }] : [])];
   const events = steps.map(({ stage, when }) => ({
-    id: id('event', o.key, stage), orderId, stage, note: stage === 'CANCELLED' ? o.cancelled!.reason : null, actorId: STAGE_ACTOR[stage] === 'SUPPLIER' ? seller.id : buyer.id, createdAt: at(when),
+    id: id('event', o.key, stage), orderId, stage, ...(stage === 'CANCELLED' ? reasonOf(o.cancelled!, buyer) : {}), actorId: STAGE_ACTOR[stage] === 'SUPPLIER' ? seller.id : buyer.id, createdAt: at(when),
   }));
   const last = steps.at(-1)!;
   const shipped = o.stages.length >= flow.indexOf('SHIPPED') + 1;
@@ -69,6 +69,12 @@ function cartOrder(o: OrderSeed, at: Clock, problems: Problems): OrderRows {
     payments: [{ id: id('payment', o.key, 1), orderId, sequence: 1, label: 'FULL', amount: total, currency, status: o.cancelled ? 'VOID' : paid ? 'PAID' : 'DUE', provider: 'SIMULATED', paidAt: paid ? at(o.stages[0]!) : null, createdAt: at(o.placedAt) }],
     reviews: reviewsOf(o, at, problems),
   };
+}
+
+/** As the site stores a reason written by the buyer, with its translation. */
+function reasonOf({ reason, reasonTr }: NonNullable<OrderSeed['cancelled']>, by: { orgId: string }) {
+  const noteLocale = detectLocale(reason)!;
+  return { note: reason, noteLocale, noteOrgId: by.orgId, noteTranslations: json({ [noteLocale === 'zh' ? 'en' : 'zh']: { text: reasonTr, issues: null } }) };
 }
 
 function reviewsOf(o: OrderSeed, at: Clock, problems: Problems): Prisma.ReviewCreateManyInput[] {

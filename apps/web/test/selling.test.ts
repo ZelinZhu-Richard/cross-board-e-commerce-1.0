@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { productInputSchema, type ManagedProduct } from '@zelo/shared';
 import { axisTicks } from '../src/components/selling/chart-scale';
-import { stepFromDetail, stepFromRow } from '../src/components/selling/order-step';
+import { supplierStep } from '../src/components/selling/order-step';
 import {
   blankForm, changedBeyondStock, codesOf, dropGoneIds, fillGrid, findProblems, fingerprint, fromProduct, fromServer, mergeTags, prune, readSizes, settleStock, stockMoves, takeSpec, tierRangeOf, tierWarning, toDelta, toInput, type ProductForm,
 } from '../src/components/selling/product-form';
@@ -140,19 +140,11 @@ it('replaces a detail with the same name and never doubles a search word', () =>
   expect(mergeTags(['Tote'], ['tote', ' canvas '])).toEqual(['Tote', 'canvas']);
 });
 
-describe('whose step an order waits for', () => {
-  const row = (kind: 'RETAIL' | 'SAMPLE' | 'WHOLESALE', stage: 'PAID' | 'PRODUCTION' | 'SAMPLE_PRODUCTION' | 'PACKING') => stepFromRow({ kind, status: 'IN_PROGRESS', stage });
-  it('reads clear cases from the list and looks up the rest', () => {
-    expect([row('RETAIL', 'PAID'), row('SAMPLE', 'PAID'), row('WHOLESALE', 'PRODUCTION'), row('WHOLESALE', 'SAMPLE_PRODUCTION'), row('WHOLESALE', 'PAID'), row('WHOLESALE', 'PACKING')]).toEqual(['PACKING', 'SAMPLE_PRODUCTION', 'INSPECTION', null, 'check', 'check']);
-    expect(stepFromRow({ kind: 'RETAIL', status: 'SHIPPED', stage: 'SHIPPED' })).toBeNull();
-  });
-  it('does not ask to ship before the buyer has paid', () => {
-    const pay = (status: 'DUE' | 'PAID') => [{ id: '1', sequence: 2, label: 'BEFORE_SHIPMENT', amount: 1, currency: 'USD' as const, status, provider: 'SIMULATED' as const, paidAt: null }];
-    const shippingAddress = { recipient: 'A', phone: '12345', line1: 'x', city: 'y', postalCode: '11', country: 'US' };
-    expect(stepFromDetail({ nextStage: 'SHIPPED', payments: pay('DUE'), shippingAddress })).toBeNull();
-    expect(stepFromDetail({ nextStage: 'SHIPPED', payments: pay('PAID'), shippingAddress })).toBe('SHIPPED');
-    expect(stepFromDetail({ nextStage: 'SHIPPED', payments: [], shippingAddress: null })).toBeNull();
-  });
+it('counts an order as the supplier’s only while the next step is theirs', () => {
+  expect(supplierStep({ next: { kind: 'STAGE', side: 'SUPPLIER', stage: 'PACKING' } })).toBe('PACKING');
+  expect(supplierStep({ next: { kind: 'STAGE', side: 'BUYER', stage: 'SAMPLE_APPROVED' } })).toBeNull();
+  expect(supplierStep({ next: { kind: 'ADDRESS', side: 'BUYER' } })).toBeNull();
+  expect(supplierStep({ next: null })).toBeNull();
 });
 
 it('draws a money axis with round steps above the largest value', () => {

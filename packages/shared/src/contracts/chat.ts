@@ -2,12 +2,13 @@ import { z } from 'zod';
 import type { Locale } from '../locale.js';
 import type { Figure } from '../figures.js';
 import { idSchema, localeSchema, type LocalizedText } from './common.js';
-import type { ImageView, SupplierRef } from './catalog.js';
+import type { ImageView, Picture, SupplierRef } from './catalog.js';
 import type { DesignVersionView, DesignView, QuoteView, RfqCardView, SpecFields, SpecView } from './deals.js';
 
 /*
  * GET  /conversations?archived&q        -> ConversationRow[]           newest first, max 200
  * POST /conversations                   StartConversationInput -> ConversationDetail   (buyer; reuses an open one for the same product)
+ *                                       With orderId either company of that order may call it, and always gets the order's one conversation.
  * GET  /conversations/:id               -> ConversationDetail
  * PATCH /conversations/:id              { archived?: boolean, subject?: string } -> ConversationDetail
  * GET  /conversations/:id/messages?before=seq&after=seq&limit=50 -> MessagePage   ascending seq
@@ -47,13 +48,13 @@ export interface FileView { id: string; url: string; name: string; mime: string;
 /** Live content for card messages, joined by the server from the record itself. */
 export type MessageCard =
   | { type: 'PRODUCT'; product: { id: string; slug: string; title: LocalizedText; image: ImageView | null; moq: number } | null }
-  /** The message text is the title, translated like any other. */
+  /** The message text is the whole request: its title, an empty line, its details. Requests sent before 2026-12-25 have only the title, and the details as the next message. */
   | { type: 'RFQ'; rfq: RfqCardView | null; fieldTranslations: SpecView['translations'] }
   | { type: 'SPEC'; spec: SpecView | null; changed: (keyof SpecFields)[] }
   | { type: 'QUOTE'; quote: QuoteView | null; version: number }
   | { type: 'SAMPLE_REQUEST'; productTitle: LocalizedText; quantity: number; note: string | null }
   | { type: 'DESIGN'; design: DesignView | null; version: DesignVersionView | null }
-  | { type: 'ORDER'; order: { id: string; number: string; status: string; total: number; currency: string } | null };
+  | { type: 'ORDER'; order: { id: string; number: string; status: string; total: number; currency: string; title: LocalizedText; itemCount: number } | null };
 
 /** Things that happened, turned into a sentence in the reader's language. */
 export const SYSTEM_EVENTS = [
@@ -61,6 +62,8 @@ export const SYSTEM_EVENTS = [
   'ORDER_CREATED', 'PAYMENT_MADE', 'ORDER_STAGE', 'ORDER_CANCELLED', 'MEMBER_JOINED',
 ] as const;
 export type SystemEvent = (typeof SYSTEM_EVENTS)[number];
+/** `label`, `stage`, `amount` and `currency` are codes and numbers. Each screen words them for its reader. */
+export interface SystemNote { event: SystemEvent; params: Record<string, string | number> }
 
 export interface MessageView {
   id: string;
@@ -76,7 +79,7 @@ export interface MessageView {
   translations: Partial<Record<Locale, TranslationView>>;
   files: FileView[];
   card: MessageCard | null;
-  system: { event: SystemEvent; params: Record<string, string | number> } | null;
+  system: SystemNote | null;
   replyTo: { id: string; seq: number; senderName: string | null; excerpt: string } | null;
   createdAt: string;
 }
@@ -87,8 +90,8 @@ export interface ConversationRow {
   id: string;
   subject: string;
   other: { orgId: string; name: string; names: LocalizedText; slug: string | null; country: string; verified: boolean; online: boolean };
-  productImage: string | null;
-  lastMessage: { seq: number; kind: MessageKind; text: string | null; translations: LocalizedText; senderOrgId: string | null; at: string } | null;
+  productImage: Picture | null;
+  lastMessage: { seq: number; kind: MessageKind; text: string | null; translations: LocalizedText; system: SystemNote | null; senderOrgId: string | null; at: string } | null;
   unread: number;
   /** The latest open quote or active order, for the list badge. */
   stage: 'TALKING' | 'QUOTED' | 'ORDERED';
@@ -123,10 +126,13 @@ export const startConversationSchema = z
   .object({
     supplierOrgId: idSchema.optional(),
     productId: idSchema.optional(),
+    /** An order between the two companies. It says who the other company is, so it stands alone. */
+    orderId: idSchema.optional(),
     text: z.string().trim().max(MAX_MESSAGE_LENGTH).optional(),
     clientId: clientIdSchema,
   })
-  .refine((v) => v.supplierOrgId || v.productId, { path: ['supplierOrgId'], message: 'Choose a supplier or product' });
+  .refine((v) => v.supplierOrgId || v.productId || v.orderId, { path: ['supplierOrgId'], message: 'Choose a supplier, product or order' })
+  .refine((v) => !v.orderId || (!v.supplierOrgId && !v.productId), { path: ['orderId'], message: 'An order already names the company and the products' });
 export type StartConversationInput = z.input<typeof startConversationSchema>;
 
 export const sendMessageSchema = z
@@ -187,6 +193,8 @@ export interface ServerToClientEvents {
   'conversation:typing': (e: { conversationId: string; userId: string; orgId: string; name: string; typing: boolean }) => void;
   /** Quote, spec, design, order or participants changed: refetch the conversation detail. */
   'conversation:changed': (e: { conversationId: string }) => void;
+  /** Anything about an order changed, whichever side did it: refetch it. */
+  'order:changed': (e: { orderId: string }) => void;
   'presence': (e: { orgId: string; online: boolean }) => void;
   'notification': (n: NotificationView) => void;
 }

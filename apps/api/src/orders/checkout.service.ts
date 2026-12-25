@@ -8,6 +8,7 @@ import { PrismaService, type Tx } from '../core/prisma.js';
 import { titleOf } from '../core/views.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationService } from '../notifications/notifications.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { cartRows, holdProducts, lockCart, TX_OPTIONS } from './cart.service.js';
 import { snapshotOptions } from './order-views.js';
 import { groupKey, MAX_TOTAL, priceCart, totalsOf, usesStock, type PricedGroup, type PricedLine } from './pricing.js';
@@ -17,7 +18,7 @@ type Input = z.output<typeof checkoutSchema>;
 @Injectable()
 export class CheckoutService {
   private readonly log = new Logger('Checkout');
-  constructor(private readonly prisma: PrismaService, private readonly notifications: NotificationService) {}
+  constructor(private readonly prisma: PrismaService, private readonly notifications: NotificationService, private readonly realtime: RealtimeService) {}
 
   /**
    * Buys the supplier groups listed in `expected`, all or nothing. Other groups stay in the cart.
@@ -48,6 +49,7 @@ export class CheckoutService {
     }, TX_OPTIONS);
 
     if (created) {
+      for (const o of orders) this.realtime.toConversation(o, 'order:changed', { orderId: o.id });
       await Promise.all(orders.map((o) => this.notifications.toOrg(o.supplierOrgId, 'ORDER_PLACED', { number: o.number, from: o.buyerOrg.name }, `/orders/${o.id}`, actor.userId)))
         .catch((e: Error) => this.log.warn(e.message));
     }
@@ -55,7 +57,7 @@ export class CheckoutService {
   }
 
   private ordersOf(tx: Tx, checkoutId: string) {
-    return tx.order.findMany({ where: { checkoutId }, orderBy: { id: 'asc' }, select: { id: true, number: true, supplierOrgId: true, buyerOrg: { select: { name: true } } } });
+    return tx.order.findMany({ where: { checkoutId }, orderBy: { id: 'asc' }, select: { id: true, number: true, buyerOrgId: true, supplierOrgId: true, buyerOrg: { select: { name: true } } } });
   }
 
   /** The groups the buyer agreed to, or the reason they cannot be bought as seen. */
@@ -96,7 +98,7 @@ export class CheckoutService {
       items: {
         create: lines.map(({ row, unitPrice, lineTotal }) => ({
           productId: row.productId, variantId: row.variantId, title: titleOf(row.product.translations) as Prisma.InputJsonObject,
-          options: snapshotOptions(row.variant.options, usesStock(row)), imageUrl: row.product.images[0]?.url, quantity: row.quantity, unitPrice, lineTotal,
+          options: snapshotOptions(row.variant.options, usesStock(row)), imageUrl: row.product.images[0]?.url, imageIsAi: row.product.images[0]?.isAi, quantity: row.quantity, unitPrice, lineTotal,
         })),
       },
       events: { create: { stage: 'PLACED', actorId: actor.userId } },

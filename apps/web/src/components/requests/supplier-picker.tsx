@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Checkbox, Field, Select } from '@/components/ui/field';
 import { Badge, OrgMark, Rating, T, Verified } from '@/components/ui/misc';
+import { Thumb } from '@/components/selling/thumb';
 import { MAX_SUPPLIERS, type PickedSupplier } from './draft';
 import { supplierPath, type SupplierFilter } from './supplier-path';
 
@@ -40,7 +41,7 @@ function SupplierRow({ supplier: s, picked, blocked, onToggle }: { supplier: Sup
         <Link href={`/suppliers/${s.slug}`} target="_blank" className="relative z-10 mt-1 -mb-2 inline-flex min-h-10 items-center text-sm font-medium text-navy underline-offset-4 hover:underline">{t('storefront')}<span className="sr-only">, {s.name}, {t('newTab')}</span></Link>
       </div>
       <div className="flex shrink-0 gap-1.5 self-start">
-        {s.previewImages.length ? [...new Set(s.previewImages)].slice(0, 3).map((u, n) => <img key={u} src={u.replace('w=1200&h=1200', 'w=300&h=300')} alt="" loading="lazy" width={96} height={96} className={cn('size-16 rounded-sm bg-mist object-cover sm:size-24', n > 0 && 'hidden xl:block')} />) : <OrgMark name={s.name} logoUrl={s.logoUrl} className="size-16 sm:size-24" />}
+        {s.previewImages.length ? s.previewImages.slice(0, 3).map((i, n) => <Thumb key={i.url} image={i} px={300} className={cn('size-16 sm:size-24', n > 0 && 'hidden xl:block')} />) : <OrgMark name={s.name} logoUrl={s.logoUrl} className="size-16 sm:size-24" />}
       </div>
     </li>
   );

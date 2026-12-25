@@ -137,7 +137,10 @@ describe('quotes', () => {
     const thread = await messages(buyer, id);
     expect(thread.map((m) => m.kind)).toEqual(['SPEC', 'QUOTE', 'QUOTE', 'SYSTEM', 'ORDER']);
     expect(thread[3]!.system).toEqual({ event: 'QUOTE_ACCEPTED', params: { number: q.number, version: 2 } });
-    expect(thread[4]!.card).toMatchObject({ type: 'ORDER', order: { id: order.id, total: 827_000 } });
+    expect(thread[4]!.card).toMatchObject({ type: 'ORDER', order: { id: order.id, total: 827_000, title: { en: expect.any(String) }, itemCount: 1 } });
+    // The order comes from the person whose click made it, in their company's name.
+    expect(thread[4]).toMatchObject({ sender: { id: supplier.me.id, name: supplier.me.name }, senderOrgId: supplier.me.org!.id });
+    expect(await notified(buyer, 'QUOTE_ACCEPTED', `/messages/${id}`)).toBe(1);
     expect(await notified(buyer, 'QUOTE_ACCEPTED', `/messages/${id}`)).toBe(1);
     // A second quote in the same conversation is a new deal.
     expect((await quoted(id, { specVersion: 1 })).status).toBe('OPEN');
@@ -306,23 +309,26 @@ describe('rfqs', () => {
     expect(r.responses.every((x) => x.quote === null && !x.replied)).toBe(true);
     const id = threadOf(r, supplier);
     const thread = await messages(supplier, id);
-    expect(thread.map((m) => m.kind)).toEqual(['RFQ', 'TEXT']);
+    // One message with everything in it: nothing is said twice.
+    expect(thread.map((m) => m.kind)).toEqual(['RFQ']);
     expect(thread[0]!.card).toMatchObject({ type: 'RFQ', rfq: { number: r.number, title: r.title, closed: false } });
-    expect(thread[0]!.text).toBe(r.title);
-    expect(thread[1]!.text).toBe('We need 1500 canvas totes with a printed logo');
-    await until(async () => (await messages(supplier, id))[1]!.translations.zh?.status === 'DONE');
+    const words = `${r.title}\n\nWe need 1500 canvas totes with a printed logo`;
+    expect(thread[0]!.text).toBe(words);
+    await until(async () => (await messages(supplier, id))[0]!.translations.zh?.status === 'DONE');
+    // Both the title and the details can be found again, in the words of either side.
+    for (const q of ['with a printed logo', `[translated] ${r.title}`]) expect(((await supplier.get(`/messages/search?conversationId=${id}&q=${encodeURIComponent(q)}`)).body as { seq: number }[]).map((h) => h.seq), q).toEqual([1]);
     const detail = await until(async () => { const d = (await supplier.get(`/conversations/${id}`)).body as ConversationDetail; return d.spec?.translations.zh?.product ? d : null; });
     expect(detail.spec).toMatchObject({ version: 1, fields: { product: 'Canvas tote', quantity: 1500 } });
-    // The request card is readable too: its title and its fields arrive in the supplier's language.
+    // The form part is readable too: its fields arrive in the supplier's language.
     const asked = await until(async () => { const m = (await messages(supplier, id))[0]!; return m.translations.zh?.status === 'DONE' && m.card?.type === 'RFQ' && m.card.fieldTranslations.zh?.product ? m : null; });
-    expect(asked.text).toBe(r.title);
+    expect(asked.translations.zh!.text).toBe(`[translated] ${words}`);
     expect(await notified(supplier, 'RFQ_RECEIVED', `/messages/${id}`)).toBe(1);
 
     // Nothing a supplier can read names another recipient, not even a language only the other one uses.
     const theirs = threadOf(r, english);
     const seen = JSON.stringify([(await english.get(`/conversations/${theirs}`)).body, await messages(english, theirs), (await english.get('/conversations')).body, (await english.get('/notifications')).body]);
     for (const other of [supplier, second]) for (const secret of [other.me.org!.id, other.me.org!.name, threadOf(r, other)]) expect(seen).not.toContain(secret);
-    expect((await messages(english, theirs))[1]!.translations).toEqual({});
+    expect((await messages(english, theirs))[0]!.translations).toEqual({});
     expect(((await english.get(`/conversations/${theirs}`)).body as ConversationDetail).rfqId).toBeNull();
     expectCode(await english.get(`/conversations/${id}`), 404, 'NOT_FOUND');
   });
@@ -369,6 +375,37 @@ describe('rfqs', () => {
     expectCode(await supplier.post(`/conversations/${threadOf(past, supplier)}/quotes`, body()), 409, 'QUOTE_CLOSED');
   });
 
+  it('shows the buyer what came of a request, and never tells the suppliers who lost', async () => {
+    const r = await send([supplier, second]);
+    const state = async () => {
+      const row = ((await buyer.get('/rfqs')).body as RfqRow[]).find((x) => x.id === r.id)!;
+      const one = (await buyer.get(`/rfqs/${r.id}`)).body as RfqDetail;
+      expect([one.state, one.orders]).toEqual([row.state, row.orders]);
+      return row;
+    };
+    expect(await state()).toMatchObject({ state: 'OPEN', orders: [], closed: false });
+    const q = await quoted(threadOf(r, supplier), { specVersion: 1 });
+    expect((await state()).state).toBe('OPEN');
+    const { orderId } = (await buyer.post(`/quotes/${q.id}/accept`, { version: 1 }).expect(201)).body as { orderId: string };
+    // Ordered, and still taking quotes until the buyer closes it: a request can be split between suppliers.
+    expect(await state()).toMatchObject({ state: 'ORDERED', closed: false, orders: [{ id: orderId, number: expect.stringMatching(/^O-/), status: 'AWAITING_PAYMENT', conversationId: threadOf(r, supplier), supplier: { id: supplier.me.org!.id, name: supplier.me.org!.name } }] });
+    const lost = JSON.stringify([await messages(second, threadOf(r, second)), (await second.get(`/conversations/${threadOf(r, second)}`)).body, (await second.get('/conversations')).body]);
+    for (const secret of [orderId, 'ORDERED', supplier.me.org!.name, '"state"', '"orders":[{']) expect(lost).not.toContain(secret);
+
+    const other = (await second.post(`/conversations/${threadOf(r, second)}/quotes`, body({ specVersion: 1 })).expect(201)).body as QuoteView;
+    const next = (await buyer.post(`/quotes/${other.id}/accept`, { version: 1 }).expect(201)).body as { orderId: string };
+    const set = (id: string, status: 'DELIVERED' | 'CANCELLED') => t.prisma.order.update({ where: { id }, data: { status } });
+    await set(orderId, 'DELIVERED');
+    expect((await state()).state, 'one of two arrived').toBe('ORDERED');
+    await set(next.orderId, 'CANCELLED');
+    expect(await state()).toMatchObject({ state: 'DELIVERED', orders: [{ status: 'DELIVERED' }, { status: 'CANCELLED' }] });
+    // Every order fell through: the request is what it was before.
+    await set(orderId, 'CANCELLED');
+    expect((await state()).state).toBe('OPEN');
+    await buyer.post(`/rfqs/${r.id}/close`).expect(201);
+    expect((await state()).state).toBe('CLOSED');
+  });
+
   it('sends once on a double click', async () => {
     const same = rfq([supplier, second]);
     const all = await Promise.all(Array.from({ length: 4 }, () => buyer.post('/rfqs', same)));
@@ -400,10 +437,10 @@ describe('rfqs', () => {
     const chat = t.app.get(ChatService);
     const append = chat.append.bind(chat);
     let calls = 0;
-    const spy = vi.spyOn(chat, 'append').mockImplementation((...args) => (++calls === 4 ? Promise.reject(new Error('lost connection')) : append(...args)));
+    const spy = vi.spyOn(chat, 'append').mockImplementation((...args) => (++calls === 2 ? Promise.reject(new Error('lost connection')) : append(...args)));
     const input = rfq([supplier, second]);
     try { expectCode(await buyer.post('/rfqs', input), 500, 'INTERNAL'); } finally { spy.mockRestore(); }
-    expect(calls).toBe(4);
+    expect(calls).toBe(2);
     expect(await count()).toEqual(before);
     expect((await buyer.post('/rfqs', input)).status).toBe(201);
   });

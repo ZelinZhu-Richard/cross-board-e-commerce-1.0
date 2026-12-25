@@ -1,4 +1,4 @@
-import type { Currency, ImageView, Locale, LocalizedText, SupplierRef } from '@zelo/shared';
+import type { Currency, ImageView, Locale, LocalizedText, Picture, SupplierRef } from '@zelo/shared';
 import type { Prisma } from '../generated/prisma/client.js';
 
 /** Small mappers from database rows to what the interface receives. */
@@ -11,4 +11,5 @@ type SupplierRow = Prisma.OrganizationGetPayload<{ select: typeof supplierRefSel
 export const supplierRef = (o: SupplierRow): SupplierRef => ({ id: o.id, slug: o.slug, name: o.name, names: text(o.names), country: o.country, city: o.city, verified: o.supplier?.status === 'VERIFIED', isDemo: o.isDemo });
 
 export const titleOf = (translations: { locale: string; title: string }[]): LocalizedText => Object.fromEntries(translations.map((t) => [t.locale, t.title]));
+export const picture = (url: string | null | undefined, isAi = false): Picture | null => (url ? { url, isAi } : null);
 export const imageView = (i: { url: string; alt: unknown; isAi: boolean; credit: string | null } | undefined): ImageView | null => (i ? { url: i.url, alt: text(i.alt), isAi: i.isAi, credit: i.credit } : null);

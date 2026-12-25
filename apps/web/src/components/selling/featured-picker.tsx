@@ -14,7 +14,7 @@ import { MAX_FEATURED } from './storefront-form';
 import { Thumb } from './thumb';
 import { useText } from './use-text';
 
-export type Featured = Pick<ManagedProductRow, 'id' | 'title' | 'imageUrl' | 'status' | 'sku'>;
+export type Featured = Pick<ManagedProductRow, 'id' | 'title' | 'image' | 'status' | 'sku'>;
 
 /** The chosen products in order, and a window with the published ones to choose from. */
 export function FeaturedPicker({ ids, known, onChange, disabled }: { ids: string[]; known: Featured[]; onChange: (ids: string[]) => void; disabled: boolean }) {
@@ -42,7 +42,7 @@ export function FeaturedPicker({ ids, known, onChange, disabled }: { ids: string
             const name = p ? text(p.title) || p.sku : id;
             return (
               <li key={id} className="flex items-center gap-3 py-2.5">
-                <Thumb url={p?.imageUrl} className="size-14" />
+                <Thumb image={p?.image} className="size-14" />
                 <div className="min-w-0 flex-1 text-sm"><p className="line-clamp-2 font-medium">{name}</p>{p && p.status !== 'PUBLISHED' && <p className="text-xs text-alert">{t('hidden')}</p>}</div>
                 {!disabled && <div className="flex"><IconButton label={t('earlier', { name })} className="size-10" disabled={!i} onClick={() => swap(i, i - 1)}><ArrowUp className="size-4" /></IconButton><IconButton label={t('later', { name })} className="size-10" disabled={i === ids.length - 1} onClick={() => swap(i, i + 1)}><ArrowDown className="size-4" /></IconButton><IconButton label={t('removeItem', { name })} className="size-10" onClick={() => onChange(ids.filter((x) => x !== id))}><X className="size-4" /></IconButton></div>}
               </li>
@@ -57,7 +57,7 @@ export function FeaturedPicker({ ids, known, onChange, disabled }: { ids: string
           <ul className={cn('divide-y', list.isPlaceholderData && 'opacity-60')}>
             {rows.map((p) => {
               const on = ids.includes(p.id);
-              return <li key={p.id}><button aria-pressed={on} disabled={!on && ids.length >= MAX_FEATURED} onClick={() => toggle(p)} className="flex w-full items-center gap-3 rounded-sm px-2 py-2 text-left text-sm hover:bg-mist disabled:opacity-50"><Thumb url={p.imageUrl} className="size-14" /><span className="min-w-0 flex-1"><span className="line-clamp-2 font-medium">{text(p.title) || l('untitled')}</span><span className="data text-xs text-steel">{p.sku}</span></span><span className={cn('grid size-6 place-items-center rounded-sm border border-line-strong', on && 'border-navy bg-navy text-white')}>{on && <Check className="size-4" aria-hidden />}</span></button></li>;
+              return <li key={p.id}><button aria-pressed={on} disabled={!on && ids.length >= MAX_FEATURED} onClick={() => toggle(p)} className="flex w-full items-center gap-3 rounded-sm px-2 py-2 text-left text-sm hover:bg-mist disabled:opacity-50"><Thumb image={p.image} className="size-14" /><span className="min-w-0 flex-1"><span className="line-clamp-2 font-medium">{text(p.title) || l('untitled')}</span><span className="data text-xs text-steel">{p.sku}</span></span><span className={cn('grid size-6 place-items-center rounded-sm border border-line-strong', on && 'border-navy bg-navy text-white')}>{on && <Check className="size-4" aria-hidden />}</span></button></li>;
             })}
           </ul>
         )}

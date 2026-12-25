@@ -82,7 +82,8 @@ export class QuoteService {
     const orderId = quote.order!.id;
     // Keys make these safe to repeat, so a second click also repairs a thread that missed its cards.
     await this.announce(actor, quote, 'QUOTE_ACCEPTED');
-    await this.chat.post({ conversationId: conversation.id, key: `order:${orderId}`, kind: 'ORDER', senderOrgId: actor.org.id, refId: orderId });
+    // From the person who accepted: that click is what made the order. A colleague repeating it does not become its author.
+    await this.chat.post({ conversationId: conversation.id, key: `order:${orderId}`, kind: 'ORDER', senderId: quote.acceptedById, senderOrgId: actor.org.id, refId: orderId });
     await this.chat.changed(conversation.id, [id]);
     if (fresh) await this.notify(actor, conversation, quote, 'QUOTE_ACCEPTED');
     return { quote: await this.view(quote), orderId };

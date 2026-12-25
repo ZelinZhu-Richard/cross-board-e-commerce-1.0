@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { IconButton } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { formatTime, Time } from '@/components/ui/time';
+import { NoteText } from './note-text';
 import { stepsAhead } from './order-flow';
 
 function Entry({ mark, last, children }: { mark: 'done' | 'next' | 'later' | 'stopped'; last: boolean; children: ReactNode }) {
@@ -62,7 +63,7 @@ export function Timeline({ order: o }: { order: OrderDetail }) {
             <Entry key={i} mark={stopped ? 'stopped' : 'done'} last={i === history.length - 1 && !upcoming.length}>
               <p className="flex flex-wrap items-baseline gap-x-2 font-medium">{e ? s(`${e.stage}.done`) : <>{label(h.payment!.label)} <span className="text-sm font-normal text-steel">{p('simulated')}</span></>}{h.payment && <Money amount={h.payment.amount} currency={h.payment.currency} className="text-sm font-normal" />}</p>
               <p className={when}>{e?.actorName && <span className="md:order-first">{t('by', { name: e.actorName })}</span>}<Time value={h.at} format="full" className="data order-first md:order-last md:w-44" /></p>
-              {e?.note && <p className="mt-2 w-fit max-w-prose rounded-md bg-mist px-3 py-2 text-sm wrap-anywhere whitespace-pre-wrap">{e.note}</p>}
+              {e?.note && <NoteText event={e} />}
               {e?.stage === 'SHIPPED' && o.carrier && o.trackingNumber && <Tracking carrier={o.carrier} number={o.trackingNumber} />}
             </Entry>
           );

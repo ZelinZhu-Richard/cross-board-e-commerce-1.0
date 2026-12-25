@@ -4,9 +4,9 @@ import { useFormatter, useTranslations } from 'next-intl';
 import type { RfqRow } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
 import { api } from '@/lib/api';
-import { Badge } from '@/components/ui/misc';
 import { Money } from '@/components/ui/money';
 import { Time } from '@/components/ui/time';
+import { RequestState } from './request-state';
 import { useLive } from './use-live';
 
 export function RequestList({ initial }: { initial: RfqRow[] }) {
@@ -14,7 +14,7 @@ export function RequestList({ initial }: { initial: RfqRow[] }) {
   const format = useFormatter();
   useLive('rfqs');
   const { data: rows } = useQuery({ queryKey: ['rfqs'], queryFn: ({ signal }) => api.get<RfqRow[]>('/rfqs', signal), initialData: initial, staleTime: 0 });
-  const status = (r: RfqRow) => (r.closed ? <Badge>{t('closed')}</Badge> : <Badge tone="ok">{t('open')}</Badge>);
+  const status = (r: RfqRow) => <RequestState state={r.state} />;
   const th = 'py-2 pr-6 text-left text-xs font-medium text-steel';
   return (
     <>

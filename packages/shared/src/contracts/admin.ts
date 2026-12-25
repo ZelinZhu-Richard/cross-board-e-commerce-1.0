@@ -21,14 +21,14 @@ export interface AdminOverview {
   ai: { budgetUsd: number; spentTodayUsd: number; configured: boolean; byFeature: { feature: string; calls: number; costUsd: number; failures: number }[]; daily: { date: string; costUsd: number }[] };
   translations7d: { done: number; needsReview: number; failed: number };
 }
-export interface AdminSupplierRow { orgId: string; slug: string; name: string; names: LocalizedText; country: string; status: VerificationStatus; licenseNumber: string | null; products: number; createdAt: string; statusNote: string | null }
+export interface AdminSupplierRow { orgId: string; slug: string; name: string; names: LocalizedText; country: string; status: VerificationStatus; licenseNumber: string | null; products: number; createdAt: string; statusNote: string | null; isDemo: boolean }
 export const decisionSchema = z.object({ status: z.enum(['VERIFIED', 'REJECTED']), note: z.string().trim().max(500).optional(),
   /** What the administrator was looking at. If the supplier changed it since, the decision stops with CONFLICT. */
   seen: z.object({ name: z.string().max(300), names: localizedTextSchema, licenseNumber: z.string().max(100).nullable() }),
 });
-export interface AdminProductRow { id: string; slug: string; title: LocalizedText; supplierName: string; status: ProductStatus; createdAt: string }
+export interface AdminProductRow { id: string; slug: string; title: LocalizedText; supplierName: string; status: ProductStatus; createdAt: string; isDemo: boolean }
 export const blockSchema = z.object({ blocked: z.boolean(), reason: z.string().trim().max(500).optional() });
-export interface AdminUserRow { id: string; name: string; email: string; orgName: string | null; orgType: string | null; disabled: boolean; createdAt: string }
+export interface AdminUserRow { id: string; name: string; email: string; orgName: string | null; orgType: string | null; disabled: boolean; createdAt: string; isDemo: boolean }
 export const disableSchema = z.object({ disabled: z.boolean() });
 /** What a report is about. `text` is the review or the one reported message; `person` wrote it. Null when it is gone. */
 export interface ReportTarget { names: LocalizedText; name: string; slug: string | null; visible: boolean; orgId: string | null; person: string | null; text: string | null }

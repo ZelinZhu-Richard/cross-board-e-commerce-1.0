@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import type { Currency } from '../money.js';
+import type { Figure } from '../figures.js';
+import type { Locale } from '../locale.js';
 import { idSchema, quantitySchema, type LocalizedText } from './common.js';
 import { addressSchema } from './auth.js';
-import type { ImageView, SupplierRef, VariantView } from './catalog.js';
+import type { ImageView, Picture, SupplierRef, VariantView } from './catalog.js';
 import type { SpecFields } from './deals.js';
 
 /*
@@ -78,15 +80,38 @@ export const paySchema = z.object({ paymentId: idSchema, idempotencyKey: z.strin
 export const cancelOrderSchema = z.object({ reason: z.string().trim().min(3).max(500) });
 export const orderAddressSchema = z.object({ address: addressSchema });
 
+/** The one thing that has to happen next and who does it. The server works it out; screens only show it. */
+export type OrderMove =
+  /** FIRST starts the order, BEFORE_SHIPPING holds up the shipment, AFTER is what is left once the goods have arrived. */
+  | { kind: 'PAY'; side: 'BUYER'; payment: PaymentView; when: 'FIRST' | 'BEFORE_SHIPPING' | 'AFTER' }
+  /** Ready to ship, but there is no address. */
+  | { kind: 'ADDRESS'; side: 'BUYER' }
+  | { kind: 'STAGE'; side: 'BUYER' | 'SUPPLIER'; stage: OrderStage }
+  /** Only for administrators, who are not told whether the order has a design: its approval, or the sample. */
+  | { kind: 'UNKNOWN' };
+
 export interface OrderRow {
   id: string; number: string; kind: OrderKind; status: OrderStatus; stage: OrderStage;
-  buyer: { id: string; name: string; names: LocalizedText }; supplier: SupplierRef;
-  title: LocalizedText; imageUrl: string | null; itemCount: number; currency: Currency; total: number; createdAt: string;
+  buyer: { id: string; name: string; names: LocalizedText; isDemo: boolean }; supplier: SupplierRef;
+  /** The picture and its AI label as they were when the order was made. A picture found to be AI-made later is labelled here too. */
+  title: LocalizedText; image: Picture | null; itemCount: number; currency: Currency; total: number; createdAt: string;
+  /** Null when nothing is left to do. */
+  next: OrderMove | null;
+  /** Steps finished, and all steps on this order's own path. */
+  steps: { done: number; total: number };
+}
+/** A progress note or cancel reason in another language. The original always stays beside it. */
+export interface NoteTranslation {
+  text: string;
+  /** Figures that do not match the original. Shown as a warning, never hidden. */
+  issues: { missing: Figure[]; unexpected: Figure[] } | null;
 }
 export interface PaymentView { id: string; sequence: number; label: string; amount: number; currency: Currency; status: 'DUE' | 'PAID' | 'REFUNDED' | 'VOID'; provider: 'SIMULATED'; paidAt: string | null }
 export interface OrderDetail extends OrderRow {
   mySide: 'BUYER' | 'SUPPLIER' | 'ADMIN';
-  items: { id: string; productId: string | null; productSlug: string | null; title: LocalizedText; options: VariantView['options']; imageUrl: string | null; quantity: number; unitPrice: number; lineTotal: number; reviewed: boolean }[];
+  items: { id: string; productId: string | null; productSlug: string | null; title: LocalizedText; options: VariantView['options']; image: Picture | null; quantity: number; unitPrice: number; lineTotal: number;
+    /** Someone at the buyer's company reviewed this product for this order, which can be done once. */
+    reviewed: boolean }[];
   subtotal: number;
   fees: { kind: string; label: string; amount: number }[];
   shippingCost: number;
@@ -94,18 +119,18 @@ export interface OrderDetail extends OrderRow {
   leadTimeDays: number | null;
   carrier: string | null;
   trackingNumber: string | null;
-  /** What the person who cancelled wrote. */
+  /** What the person who cancelled wrote. The CANCELLED event has the same words with their translation. */
   cancelReason: string | null;
   /** The platform cancelled it because nobody paid. Never taken from anything a person wrote. */
   cancelledUnpaid: boolean;
   /** An order from the cart holds stock until then. Null once it is paid, and for orders made from a quote. */
   payBy: string | null;
-  events: { stage: OrderStage; note: string | null; actorName: string | null; at: string }[];
+  events: { stage: OrderStage; note: string | null; noteLocale: Locale | null; noteTranslations: Partial<Record<Locale, NoteTranslation>>; actorName: string | null; at: string }[];
   payments: PaymentView[];
   conversationId: string | null;
   quoteNumber: string | null;
   spec: SpecFields | null;
-  designImage: string | null;
+  designImage: Picture | null;
   /** Stage the viewer can move to now, if any. */
   nextStage: OrderStage | null;
   canCancel: boolean;

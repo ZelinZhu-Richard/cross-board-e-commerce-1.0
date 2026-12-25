@@ -91,6 +91,7 @@
     "description": "Description",
     "quantity": "Quantity",
     "unitPrice": "Price each",
+    "hint": { "TARGET": "The buyer hopes to pay", "LIST": "Your list price for {count, number}:", "use": "Use", "useThis": "Use {price} as the price", "otherCurrency": "In another currency" },
     "removeItem": "Remove item",
     "addItem": "Add item",
     "fees": "One-time fees",

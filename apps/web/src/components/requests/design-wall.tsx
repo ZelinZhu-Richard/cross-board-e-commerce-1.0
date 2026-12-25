@@ -24,7 +24,7 @@ function Tile({ design: d, side, eager }: { design: DesignRow; side: OrgType; ea
       <div className="relative overflow-hidden rounded-md border bg-mist">
         {v.file ? <img src={v.file.url} alt={t('alt', { title: d.title, n: v.version })} width={v.file.width ?? 1024} height={v.file.height ?? 1024} loading={eager ? 'eager' : 'lazy'} className="h-auto max-h-[36rem] w-full object-cover" />
           : <div className={cn('grid aspect-square place-items-center p-6 text-center text-sm', v.status === 'FAILED' ? 'text-alert' : 'text-steel')}>{v.status === 'FAILED' ? t('failed') : <span className="flex flex-col items-center gap-2"><LoaderCircle className="size-6 animate-spin" aria-hidden />{t('drawing')}</span>}</div>}
-        {v.file && <Badge className="absolute bottom-2 left-2 border bg-white">{v.source === 'AI' ? c('aiImage') : t('uploaded')}</Badge>}
+        {v.file && <Badge className="absolute bottom-2 left-2 border bg-white">{v.source === 'AI' || v.file.isAi ? c('aiImage') : t('uploaded')}</Badge>}
       </div>
       <h2 className="mt-3 text-base leading-snug"><Link href={`/messages/${d.conversationId}?tab=designs`} className="break-words after:absolute after:inset-0 group-hover:underline">{d.title}</Link></h2>
       <p className="data text-xs text-steel"><span className="mr-3">{t('with', { name: d.otherName })}</span><span className="mr-3">{t('version', { n: v.version })}</span><Time value={v.createdAt} /></p>

@@ -31,10 +31,10 @@ export class SupplierService {
       this.prisma.$queryRaw<{ orgId: string; products: number; reviews: number; stars: number; categories: string[] }[]>`
         SELECT p."orgId", count(*)::int AS products, sum(p."ratingCount")::int AS reviews, sum(p."ratingAvg" * p."ratingCount")::float8 AS stars, array_agg(DISTINCT c.slug) AS categories
         FROM "Product" p JOIN "Category" c ON c.id = p."categoryId" WHERE p.status = 'PUBLISHED' AND p."orgId" = ANY(${ids}::text[]) GROUP BY 1`,
-      this.prisma.$queryRaw<{ orgId: string; url: string }[]>`
-        SELECT o.id AS "orgId", i.url FROM unnest(${ids}::text[]) AS o(id) CROSS JOIN LATERAL (
-          SELECT first.url, p."soldCount", p."publishedAt" FROM "Product" p
-          CROSS JOIN LATERAL (SELECT url FROM "ProductImage" WHERE "productId" = p.id ORDER BY "sortOrder", id LIMIT 1) first
+      this.prisma.$queryRaw<{ orgId: string; url: string; isAi: boolean }[]>`
+        SELECT o.id AS "orgId", i.url, i."isAi" FROM unnest(${ids}::text[]) AS o(id) CROSS JOIN LATERAL (
+          SELECT first.url, first."isAi", p."soldCount", p."publishedAt" FROM "Product" p
+          CROSS JOIN LATERAL (SELECT url, "isAi" FROM "ProductImage" WHERE "productId" = p.id ORDER BY "sortOrder", id LIMIT 1) first
           WHERE p."orgId" = o.id AND p.status = 'PUBLISHED' ORDER BY p."soldCount" DESC, p."publishedAt" DESC NULLS LAST, p.id LIMIT ${PREVIEWS}) i
         ORDER BY o.id, i."soldCount" DESC, i."publishedAt" DESC NULLS LAST`,
       this.responseMinutes(ids),
@@ -43,11 +43,14 @@ export class SupplierService {
     return new Map(orgs.map((o) => {
       const s = statsOf.get(o.id);
       const p = o.supplier;
+      // Two products may share a picture. It is AI-made if either says so.
+      const pictures = new Map<string, boolean>();
+      for (const i of previews) if (i.orgId === o.id) pictures.set(i.url, i.isAi || pictures.get(i.url) === true);
       return [o.id, {
         ...supplierRef(o), tagline: text(p?.tagline), logoUrl: p?.logoUrl ?? null, bannerUrl: p?.bannerUrl ?? null, foundedYear: p?.foundedYear ?? null,
         monthlyCapacity: p?.monthlyCapacity ?? null, capacityUnit: p?.capacityUnit ?? 'pcs', minOrderQty: p?.minOrderQty ?? null, leadTimeMinDays: p?.leadTimeMinDays ?? null, leadTimeMaxDays: p?.leadTimeMaxDays ?? null,
         capabilities: (p?.capabilities ?? []) as Capability[], categories: s?.categories ?? [], productCount: s?.products ?? 0, ratingAvg: s?.reviews ? s.stars / s.reviews : 0, ratingCount: s?.reviews ?? 0,
-        responseMinutes: response.get(o.id) ?? null, previewImages: [...new Set(previews.filter((i) => i.orgId === o.id).map((i) => i.url))],
+        responseMinutes: response.get(o.id) ?? null, previewImages: [...pictures].map(([url, isAi]) => ({ url, isAi })),
       }];
     }));
   }

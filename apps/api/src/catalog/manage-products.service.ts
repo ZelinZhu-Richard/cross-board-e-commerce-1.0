@@ -1,18 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { LOCALES, type ManagedProduct, type ManagedProductRow, type Page, type productInputSchema } from '@zelo/shared';
+import { LOCALES, type ManagedProduct, type ManagedProductRow, type Page, type productInputSchema, type stockSchema } from '@zelo/shared';
 import type { z } from 'zod';
 import type { OrgActor } from '../auth/session.js';
 import { AuditService } from '../core/audit.js';
 import { AppError, notFound } from '../core/errors.js';
 import { slugify } from '../core/ids.js';
 import { isUniqueViolation, PrismaService, type Tx } from '../core/prisma.js';
-import { asCurrency, asLocale, text, titleOf } from '../core/views.js';
+import { asCurrency, asLocale, picture, text, titleOf } from '../core/views.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { descriptionOf, detailInclude, specRows, tierRange, variantView, type DetailRow } from './catalog-views.js';
 import { contains, cleanQuery } from './text-match.js';
 import { checkImages } from './upload-check.js';
 
 type Input = z.output<typeof productInputSchema>;
+/** The category as a word for one of its products: tote-bags gives tote-bag. */
+const oneOf = (categorySlug: string) => categorySlug.replace(/s$/, '');
 type Status = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' | 'BLOCKED';
 const PAGE = 20;
 
@@ -57,12 +59,12 @@ export class ManageProductService {
       SELECT (SELECT count(*)::int FROM "Product" p WHERE ${where}) AS total, ARRAY(SELECT p.id FROM "Product" p WHERE ${where} ORDER BY p."updatedAt" DESC, p.id LIMIT ${PAGE} OFFSET ${(q.page - 1) * PAGE}) AS ids`;
     const rows = await this.prisma.product.findMany({
       where: { id: { in: found!.ids } }, orderBy: [{ updatedAt: 'desc' }, { id: 'asc' }],
-      include: { translations: { select: { locale: true, title: true } }, images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } }, priceTiers: true, variants: { select: { stock: true } } },
+      include: { translations: { select: { locale: true, title: true } }, images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true, isAi: true } }, priceTiers: true, variants: { select: { stock: true } } },
     });
     return {
       total: found!.total, page: q.page, pageSize: PAGE,
       items: rows.map((p) => ({
-        id: p.id, slug: p.slug, sku: p.sku, title: titleOf(p.translations), imageUrl: p.images[0]?.url ?? null, status: p.status, currency: asCurrency(p.currency), retailPrice: p.retailPrice, tierRange: tierRange(p.priceTiers), moq: p.moq,
+        id: p.id, slug: p.slug, sku: p.sku, title: titleOf(p.translations), image: picture(p.images[0]?.url, p.images[0]?.isAi), status: p.status, currency: asCurrency(p.currency), retailPrice: p.retailPrice, tierRange: tierRange(p.priceTiers), moq: p.moq,
         stock: p.variants.reduce((n, v) => n + v.stock, 0), soldCount: p.soldCount, updatedAt: p.updatedAt.toISOString(),
       })),
     };
@@ -81,7 +83,8 @@ export class ManageProductService {
     const aiImages = await this.check(actor, input);
     const id = await this.namingSku(actor, input.sku, null, () => this.prisma.$transaction(async (tx) => {
       const org = await tx.organization.findUniqueOrThrow({ where: { id: actor.org.id }, select: { country: true, isDemo: true } });
-      const p = await tx.product.create({ data: { ...this.columns(input), slug: slugify(input.title.en ?? ''), orgId: actor.org.id, shipFrom: org.country, isDemo: org.isDemo } });
+      const category = await tx.category.findUniqueOrThrow({ where: { id: input.categoryId }, select: { slug: true } });
+      const p = await tx.product.create({ data: { ...this.columns(input), slug: slugify(input.title.en ?? '', oneOf(category.slug)), orgId: actor.org.id, shipFrom: org.country, isDemo: org.isDemo } });
       await this.saveParts(tx, p.id, input, aiImages);
       return p.id;
     }));
@@ -108,22 +111,37 @@ export class ManageProductService {
       // Any change would lift the block: a blocked product turned into a draft could be published again.
       if (current === 'BLOCKED') throw new AppError('FORBIDDEN', 'An administrator took this product down');
       if (current === status) return;
-      const p = await tx.product.findUniqueOrThrow({ where: { id }, select: { publishedAt: true, translations: true, _count: { select: { images: true } } } });
+      const p = await tx.product.findUniqueOrThrow({ where: { id }, select: { slug: true, publishedAt: true, category: { select: { slug: true } }, translations: true, _count: { select: { images: true } } } });
       if (status === 'PUBLISHED') requirePublishable(p._count.images, p.translations);
+      const slug = status === 'PUBLISHED' && !p.publishedAt ? await this.firstAddress(tx, p) : p.slug;
       // The first publication date stays, so taking a product down and up again does not make it "new".
-      await tx.product.update({ where: { id }, data: { status, publishedAt: status === 'PUBLISHED' ? (p.publishedAt ?? new Date()) : p.publishedAt } });
+      await tx.product.update({ where: { id }, data: { status, slug, publishedAt: status === 'PUBLISHED' ? (p.publishedAt ?? new Date()) : p.publishedAt } });
       await this.audit.write(actor.userId, 'product.status', id, { from: current, to: status }, tx);
     });
     return this.get(actor, id);
   }
 
-  async setStock(actor: OrgActor, variantId: string, stock: number) {
-    const r = await this.prisma.productVariant.updateMany({ where: { id: variantId, product: { orgId: actor.org.id } }, data: { stock } });
-    if (!r.count) throw notFound();
+  /** Changes the stock only while it is still the figure the person saw, so a sale in between is not undone. */
+  async setStock(actor: OrgActor, variantId: string, { stock, stockBefore }: z.output<typeof stockSchema>) {
+    const mine = { id: variantId, product: { orgId: actor.org.id } };
+    const r = await this.prisma.productVariant.updateMany({ where: { ...mine, stock: stockBefore }, data: { stock } });
+    if (!r.count) {
+      const now = await this.prisma.productVariant.findFirst({ where: mine, select: { stock: true } });
+      if (!now) throw notFound();
+      // The same request sent twice has already done its work.
+      if (now.stock !== stock) throw new AppError('CONFLICT', 'The stock has changed since');
+    }
     return { ok: true };
   }
 
   // ---------------------------------------------------------------- saving
+
+  /** An address made before the product had an English title says only what kind of thing it is. It changes once, before anyone can have seen it. */
+  private async firstAddress(tx: Tx, p: { slug: string; category: { slug: string }; translations: { locale: string; title: string }[] }): Promise<string> {
+    const [, word, code] = /^(.+)-([0-9a-f]{6})$/.exec(p.slug) ?? [];
+    if (!word || (word !== 'item' && !(await tx.category.count({ where: { slug: { in: [word, `${word}s`] } } })))) return p.slug;
+    return slugify(p.translations.find((t) => t.locale === 'en')?.title ?? '', oneOf(p.category.slug), code);
+  }
 
   /** One writer at a time per product, and an administrator's block cannot slip in between check and change. */
   private async lock(tx: Tx, actor: OrgActor, id: string): Promise<Status> {
@@ -155,7 +173,11 @@ export class ManageProductService {
 
     await tx.productImage.deleteMany({ where: { productId } });
     // Once a picture is known to be AI-made, leaving the flag out does not remove its label.
-    await tx.productImage.createMany({ data: input.images.map((i, sortOrder) => ({ productId, url: i.url, alt: i.alt, credit: i.credit, isAi: i.isAi || aiImages.has(i.url), sortOrder })) });
+    for (const i of input.images) if (i.isAi) aiImages.add(i.url);
+    await tx.productImage.createMany({ data: input.images.map((i, sortOrder) => ({ productId, url: i.url, alt: i.alt, credit: i.credit, isAi: aiImages.has(i.url), sortOrder })) });
+    // Orders show the same picture, so they get the label too. It is never taken off again.
+    const labelled = input.images.map((i) => i.url).filter((url) => aiImages.has(url));
+    if (labelled.length) await tx.orderItem.updateMany({ where: { productId, imageUrl: { in: labelled }, imageIsAi: false }, data: { imageIsAi: true } });
     await this.saveVariants(tx, productId, input.variants);
   }
 

@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { ProductCard } from '@/components/catalog/product-card';
 import { useCountryName } from '@/components/market/use-country-name';
 import { useMe, usePreferences, type ShopMode } from '@/components/shell/preferences';
+import { Thumb } from '@/components/selling/thumb';
 import { Button } from '@/components/ui/button';
 import { Field, Textarea } from '@/components/ui/field';
 import { AiMark, Badge, OrgMark, T, Verified } from '@/components/ui/misc';
@@ -152,16 +153,16 @@ export function Makers({ suppliers, title, body, shown = new Set() }: { supplier
   const lead = list.find((s) => s.bannerUrl && !shown.has(photoOf(s.bannerUrl))) ?? list[0];
   if (!lead) return null;
   const rest = list.filter((s) => s !== lead);
-  const photoFor = (s: SupplierCard) => s.previewImages.find((u) => !shown.has(photoOf(u))) ?? s.previewImages[0];
+  const photoFor = (s: SupplierCard) => s.previewImages.find((i) => !shown.has(photoOf(i.url))) ?? s.previewImages[0];
   const place = (s: SupplierCard) => placeText(s.city, country(s.country), locale);
-  const photo = lead.bannerUrl ?? photoFor(lead);
+  const photo = lead.bannerUrl ? { url: lead.bannerUrl, isAi: false } : photoFor(lead);
   const demo = (s: SupplierCard) => s.isDemo && <Badge>{c('demo')}</Badge>;
   return (
     <section>
       <Heading title={title ?? t('title')} body={body ?? t('body')} href="/suppliers" link={t('all')} />
       <div className="grid grid-cols-1 gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <article className="group relative">
-          {photo && <img src={photo} alt="" loading="lazy" className="aspect-16/9 w-full rounded-md bg-mist object-cover" />}
+          {photo && <div className="relative"><img src={photo.url} alt="" loading="lazy" className="aspect-16/9 w-full rounded-md bg-mist object-cover" />{photo.isAi && <Badge className="absolute bottom-3 left-3 bg-white">{c('aiImage')}</Badge>}</div>}
           <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1"><h3 className="text-lg"><Link href={`/suppliers/${lead.slug}`} className="after:absolute after:inset-0 group-hover:underline"><T text={lead.names} fallback={lead.name} /></Link></h3>{lead.verified && <Verified />}{demo(lead)}</div>
           <p className="mt-1"><T text={lead.tagline} /></p>
           <p className="data mt-2 text-sm text-steel">{[place(lead), lead.foundedYear && t('since', { year: String(lead.foundedYear) }), lead.minOrderQty && c('units.moq', { count: lead.minOrderQty })].filter(Boolean).map((x, i) => <span key={i} className="mr-5 inline-block">{x}</span>)}</p>
@@ -169,7 +170,7 @@ export function Makers({ suppliers, title, body, shown = new Set() }: { supplier
         <ul className="divide-y border-y">
           {rest.slice(0, 5).map((s) => (
             <li key={s.id} className="group relative flex items-center gap-4 py-3.5 transition-colors hover:bg-mist">
-              {photoFor(s) ? <img src={sized(photoFor(s)!, 160)} alt="" loading="lazy" className="size-14 shrink-0 rounded-sm bg-mist object-cover" /> : <OrgMark name={pickText(s.names, locale) || s.name} logoUrl={s.logoUrl} className="size-14" />}
+              {photoFor(s) ? <Thumb image={photoFor(s)} className="size-14" /> : <OrgMark name={pickText(s.names, locale) || s.name} logoUrl={s.logoUrl} className="size-14" />}
               <div className="min-w-0 flex-1">
                 <h3 className="text-base leading-snug"><Link href={`/suppliers/${s.slug}`} className="after:absolute after:inset-0 group-hover:underline"><T text={s.names} fallback={s.name} /></Link></h3>
                 <p className="truncate text-sm text-steel"><T text={s.tagline} /></p>

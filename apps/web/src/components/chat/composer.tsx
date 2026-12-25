@@ -7,6 +7,7 @@ import { newId } from '@/lib/api';
 import { uploadTo } from '@/lib/upload';
 import { IconButton } from '@/components/ui/button';
 import { useToast } from '@/components/ui/feedback';
+import { AiMark } from '@/components/ui/misc';
 import { useRealtime } from '@/components/shell/realtime';
 
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,application/pdf,.docx,.xlsx,.zip';
@@ -81,7 +82,7 @@ export function Composer({ conversationId, replyTo, onCancelReply, insert, onSen
     <div className="border-t bg-white px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); void add(e.dataTransfer.files); }}>
       <div className="mx-auto max-w-3xl">
         {replyTo && <div className="mb-2 flex items-start gap-2 border-l-2 border-navy pl-3 text-sm"><p className="min-w-0 flex-1"><span className="block text-xs font-medium text-steel">{t('replyingTo', { name: replyTo.sender?.name ?? '' })}</span><span className="line-clamp-1">{replyTo.text}</span></p><IconButton label={t('cancelReply')} className="size-9" onClick={onCancelReply}><X className="size-4" /></IconButton></div>}
-        {files.length > 0 && <ul className="mb-2 flex flex-wrap gap-2">{files.map((f) => <li key={f.key} className="flex h-11 max-w-60 items-center gap-2 rounded-md border bg-mist pl-2 text-sm">{!f.file ? <LoaderCircle className="size-4 animate-spin" aria-label={t('uploading')} /> : f.file.mime.startsWith('image/') ? <img src={f.file.url} alt="" className="size-8 rounded-sm object-cover" /> : <FileText className="size-4 text-navy" aria-hidden />}<span className="truncate">{f.name}</span><IconButton label={t('removeFile', { name: f.name })} className="size-9" onClick={() => setFiles((x) => x.filter((d) => d.key !== f.key))}><X className="size-4" /></IconButton></li>)}</ul>}
+        {files.length > 0 && <ul className="mb-2 flex flex-wrap gap-2">{files.map((f) => <li key={f.key} className="flex h-11 max-w-60 items-center gap-2 rounded-md border bg-mist pl-2 text-sm">{!f.file ? <LoaderCircle className="size-4 animate-spin" aria-label={t('uploading')} /> : f.file.mime.startsWith('image/') ? <span className="relative shrink-0"><img src={f.file.url} alt="" className="size-8 rounded-sm object-cover" />{f.file.isAi && <AiMark />}</span> : <FileText className="size-4 text-navy" aria-hidden />}<span className="truncate">{f.name}</span><IconButton label={t('removeFile', { name: f.name })} className="size-9" onClick={() => setFiles((x) => x.filter((d) => d.key !== f.key))}><X className="size-4" /></IconButton></li>)}</ul>}
         <div className={`flex items-end gap-1 rounded-lg border p-1 focus-within:border-navy focus-within:outline-2 focus-within:outline-navy ${over ? 'border-navy bg-navy-tint' : 'border-line-strong'}`}>
           <IconButton label={t('attach')} onClick={() => picker.current?.click()}><Paperclip className="size-5" /></IconButton>
           <input ref={picker} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { void add(e.target.files); e.target.value = ''; }} />

@@ -1,18 +1,17 @@
 'use client';
 import type { ReactNode } from 'react';
-import { ImageIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { formatMoney, pickText, type BuyerOverview, type ConversationRow, type DesignRow, type Locale, type OrderDetail, type RfqRow } from '@zelo/shared';
+import { formatMoney, pickText, type BuyerOverview, type ConversationRow, type DesignRow, type Locale, type OrderRow, type Picture, type RfqRow } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
 import { Badge, OrgMark, PageHeading, T } from '@/components/ui/misc';
 import { Money } from '@/components/ui/money';
 import { Time } from '@/components/ui/time';
-import { progress } from '../orders/order-flow';
+import { useSystemText } from '../chat/system-text';
 import { OrderStatusBadge } from '../orders/status';
+import { Thumb } from '../selling/thumb';
 import { needsOf, type Need } from './needs';
-import { thumb } from './options';
 import { SpendChart } from './spend-chart';
 
 const more = 'inline-flex min-h-10 items-center text-sm text-navy underline-offset-4 hover:underline';
@@ -20,7 +19,7 @@ function Part({ id, title, link, children }: { id: string; title: string; link?:
   return <section aria-labelledby={id} className="min-w-0"><div className="mb-1 flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-b-2 border-ink"><h2 id={id} className="text-lg">{title}</h2>{link && <Link href={link.href} className={more}>{link.text}</Link>}</div>{children}</section>;
 }
 const Quiet = ({ children }: { children: ReactNode }) => <p className="py-4 text-sm text-steel">{children}</p>;
-const Photo = ({ url }: { url: string | null }) => (url ? <img src={thumb(url)} alt="" className="size-14 shrink-0 rounded-md bg-mist object-cover" /> : <span className="grid size-14 shrink-0 place-items-center rounded-md bg-mist text-steel"><ImageIcon className="size-5" aria-hidden /></span>);
+const Photo = ({ image }: { image: Picture | null }) => <Thumb image={image} px={300} className="size-14 rounded-md" />;
 
 function NeedRow({ need: n, chat }: { need: Need; chat: ConversationRow | undefined }) {
   const t = useTranslations('buying.dashboard');
@@ -28,7 +27,7 @@ function NeedRow({ need: n, chat }: { need: Need; chat: ConversationRow | undefi
   const name = n.kind === 'QUOTE' ? (pickText(chat?.other.names, locale) || n.name.plain) : pickText(n.order.supplier.names, locale) || n.order.supplier.name;
   return (
     <li className="flex flex-wrap items-center gap-x-5 gap-y-3 py-4">
-      {n.kind === 'QUOTE' && !chat?.productImage ? <OrgMark name={n.name.plain} className="size-14" /> : <Photo url={n.kind === 'QUOTE' ? chat!.productImage : n.order.imageUrl} />}
+      {n.kind === 'QUOTE' && !chat?.productImage ? <OrgMark name={n.name.plain} className="size-14" /> : <Photo image={n.kind === 'QUOTE' ? chat!.productImage : n.order.image} />}
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-medium">{t(`need.${n.kind}`, { name })}</p>
         <p className="mt-0.5 text-sm text-steel">{n.kind === 'QUOTE' ? t.rich('quoteLine', { number: n.number, when: () => <Time value={n.until} /> }) : <span className="flex flex-wrap gap-x-2.5"><T text={n.order.title} /><span className="data">{n.order.number}</span></span>}</p>
@@ -38,12 +37,12 @@ function NeedRow({ need: n, chat }: { need: Need; chat: ConversationRow | undefi
   );
 }
 
-function ActiveOrder({ order: o }: { order: OrderDetail }) {
+function ActiveOrder({ order: o }: { order: OrderRow }) {
   const t = useTranslations('buying');
-  const { done, total } = progress(o);
+  const { done, total } = o.steps;
   return (
     <li className="group relative grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-2 py-4 hover:bg-mist md:grid-cols-[3.5rem_minmax(0,1.5fr)_minmax(0,1fr)_auto]">
-      <Photo url={o.imageUrl} />
+      <Photo image={o.image} />
       <div className="min-w-0 text-sm"><p className="font-medium"><Link href={`/orders/${o.id}`} className="after:absolute after:inset-0 group-hover:underline"><T text={o.title} /></Link></p><p className="mt-0.5 flex flex-wrap gap-x-2.5 text-steel"><T text={o.supplier.names} fallback={o.supplier.name} /><span className="data">{o.number}</span></p></div>
       <div className="col-start-2 min-w-0 md:col-start-auto">
         <p className="flex flex-wrap items-center gap-x-2 text-sm">{o.status === 'IN_PROGRESS' ? <span className="font-medium">{t(`steps.${o.stage}.done`)}</span> : <OrderStatusBadge status={o.status} />}<span className="data text-xs text-steel">{t('dashboard.stepOf', { step: done, steps: total })}</span></p>
@@ -57,11 +56,12 @@ function ActiveOrder({ order: o }: { order: OrderDetail }) {
 function Chat({ row: r }: { row: ConversationRow }) {
   const t = useTranslations('buying.dashboard');
   const locale = useLocale() as Locale;
+  const say = useSystemText();
   const m = r.lastMessage;
   return (
     <li><Link href={`/messages/${r.id}`} className="flex gap-3.5 py-3.5 hover:bg-mist">
-      {r.productImage ? <img src={thumb(r.productImage)} alt="" className="size-11 shrink-0 rounded-md object-cover" /> : <OrgMark name={r.other.name} logoUrl={null} />}
-      <span className="min-w-0 flex-1 text-sm"><span className="flex items-baseline justify-between gap-3"><span className="truncate font-medium"><T text={r.other.names} fallback={r.other.name} /></span><Time value={r.lastMessageAt} format="day" className="shrink-0 text-xs text-steel" /></span><span className="mt-0.5 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-steel">{m?.text ? m.translations[locale] ?? m.text : t(`noText.${m?.kind ?? 'NONE'}`)}</span>{r.unread > 0 && <Badge tone="solid" className="rounded-full"><span aria-hidden>{r.unread}</span><span className="sr-only">{t('unread', { count: r.unread })}</span></Badge>}</span></span>
+      {r.productImage ? <Thumb image={r.productImage} className="size-11 rounded-md" /> : <OrgMark name={r.other.name} logoUrl={null} />}
+      <span className="min-w-0 flex-1 text-sm"><span className="flex items-baseline justify-between gap-3"><span className="truncate font-medium"><T text={r.other.names} fallback={r.other.name} /></span><Time value={r.lastMessageAt} format="day" className="shrink-0 text-xs text-steel" /></span><span className="mt-0.5 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-steel">{m?.text ? m.translations[locale] ?? m.text : m?.system ? say(m.system) : t(`noText.${m?.kind ?? 'NONE'}`)}</span>{r.unread > 0 && <Badge tone="solid" className="rounded-full"><span aria-hidden>{r.unread}</span><span className="sr-only">{t('unread', { count: r.unread })}</span></Badge>}</span></span>
     </Link></li>
   );
 }
@@ -79,13 +79,15 @@ function Designs({ designs }: { designs: DesignRow[] }) {
   return <ul className="grid grid-cols-2 gap-4 pt-4 sm:grid-cols-4 lg:grid-cols-2">{shown.map(({ d, v }) => <li key={d.id} className="group relative min-w-0 text-sm"><div className="relative"><img src={v.file!.url} alt="" loading="lazy" className="aspect-square w-full rounded-md border bg-mist object-cover" />{v.file!.isAi && <Badge className="absolute bottom-2 left-2 bg-white">{c('aiImage')}</Badge>}</div><p className="mt-2 truncate font-medium"><Link href={`/messages/${d.conversationId}`} className="after:absolute after:inset-0 group-hover:underline">{d.title}</Link></p><p className="truncate text-steel">{d.otherName}</p></li>)}</ul>;
 }
 
-export function BuyerDashboard({ overview: o, orders, chats, rfqs, designs }: { overview: BuyerOverview; orders: OrderDetail[]; chats: ConversationRow[]; rfqs: RfqRow[]; designs: DesignRow[] }) {
+export function BuyerDashboard({ overview: o, chats, rfqs, designs }: { overview: BuyerOverview; chats: ConversationRow[]; rfqs: RfqRow[]; designs: DesignRow[] }) {
   const t = useTranslations('buying.dashboard');
   const cart = useTranslations('buying.cart');
   const locale = useLocale() as Locale;
-  const needs = needsOf(o, orders);
+  const orders = o.activeOrders;
+  const needs = needsOf(o);
   const spent = o.monthly.some((m) => m.spend > 0);
-  const open = rfqs.filter((r) => !r.closed);
+  // A request that led to an order is followed among the orders.
+  const open = rfqs.filter((r) => r.state === 'OPEN');
   if (!needs.length && !orders.length && !chats.length && !rfqs.length && !designs.length && !spent) {
     return <><PageHeading title={t('title')} /><EmptyState title={t('startTitle')} body={t('startBody')} action={<div className="flex flex-wrap gap-2"><Button asChild><Link href="/market">{cart('browse')}</Link></Button><Button asChild variant="secondary"><Link href="/rfqs/new">{t('newRequest')}</Link></Button></div>} /></>;
   }

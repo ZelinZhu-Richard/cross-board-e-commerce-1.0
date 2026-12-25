@@ -20,14 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: found ? t('order.number', { number: found.order.number }) : t('orders.title') };
 }
 
-/** The agreed design's origin and the sheet's translation are kept with the conversation, not with the order. */
+/** The sheet's translation is kept with the conversation, not with the order. */
 async function readExtras(o: OrderDetail, locale: Locale): Promise<OrderExtras> {
-  const talk = o.conversationId ? await serverGet<ConversationDetail>(`/conversations/${o.conversationId}`).catch(() => null) : null;
-  const file = talk?.designs.flatMap((d) => d.versions).find((v) => v.file?.url === o.designImage)?.file;
+  const talk = o.conversationId && o.spec ? await serverGet<ConversationDetail>(`/conversations/${o.conversationId}`).catch(() => null) : null;
   const sheet = talk?.spec;
   // The sheet may have changed since the order was made. A translation is only used for words that are still the same.
   const words = Object.entries(sheet?.translations[locale] ?? {}).filter(([k]) => JSON.stringify(sheet!.fields[k as 'notes']) === JSON.stringify(o.spec?.[k as 'notes']));
-  return { demoBuyer: !!talk?.isDemo, designIsAi: file?.isAi ?? false, specTranslations: Object.fromEntries(words) };
+  return { specTranslations: Object.fromEntries(words) };
 }
 
 export default async function OrderPage({ params }: Props) {

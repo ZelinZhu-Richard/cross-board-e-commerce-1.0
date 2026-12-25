@@ -25,7 +25,7 @@ export async function createOrderFromQuote(tx: Tx, input: { quoteId: string; rev
   const spec = r.specVersion ? await tx.specRevision.findUniqueOrThrow({ where: { conversationId_version: { conversationId: c.id, version: r.specVersion } } }) : null;
   const designVersionId = await agreedVersionId(tx, c.id);
   const product = c.productId
-    ? await tx.product.findUnique({ where: { id: c.productId }, select: { id: true, translations: { select: { locale: true, title: true } }, images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } } } })
+    ? await tx.product.findUnique({ where: { id: c.productId }, select: { id: true, translations: { select: { locale: true, title: true } }, images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true, isAi: true } } } })
     : null;
   const items = r.items as unknown as Item[];
   const milestones = r.milestones as unknown as QuoteBody['milestones'];
@@ -40,7 +40,7 @@ export async function createOrderFromQuote(tx: Tx, input: { quoteId: string; rev
       currency: r.currency, subtotal: r.subtotal, fees: r.fees as Prisma.InputJsonValue, shippingCost: r.shippingCost, total: r.total, leadTimeDays: r.leadTimeDays,
       items: {
         create: items.map((i) => ({
-          productId: product?.id, title: lineTitle(i, title, items.length), options: { description: i.description }, imageUrl: product?.images[0]?.url,
+          productId: product?.id, title: lineTitle(i, title, items.length), options: { description: i.description }, imageUrl: product?.images[0]?.url, imageIsAi: product?.images[0]?.isAi,
           quantity: i.quantity, unitPrice: i.unitPrice, lineTotal: i.quantity * i.unitPrice,
         })),
       },

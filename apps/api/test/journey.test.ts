@@ -96,7 +96,7 @@ it('takes a buyer and a factory from the first message to the review', async () 
   // --- order
   const order = async (u: TestUser) => (await u.get(`/orders/${orderId}`).expect(200)).body as OrderDetail;
   const placed = await order(buyer);
-  expect(placed).toMatchObject({ status: 'AWAITING_PAYMENT', stage: 'PLACED', total, spec: fields, designImage: `/api/files/${uploadedFileId}`, quoteNumber: quote.number, conversationId: id, items: [{ title: { en: 'Harbor tote', zh: '港湾托特包' }, quantity: 1500, unitPrice: 421 }] });
+  expect(placed).toMatchObject({ status: 'AWAITING_PAYMENT', stage: 'PLACED', total, spec: fields, designImage: { url: `/api/files/${uploadedFileId}`, isAi: false }, quoteNumber: quote.number, conversationId: id, items: [{ title: { en: 'Harbor tote', zh: '港湾托特包' }, quantity: 1500, unitPrice: 421 }] });
   expect(placed.payments.map((p) => [p.label, p.amount, p.status, p.provider])).toEqual([['DEPOSIT', Math.floor(total * 0.3), 'DUE', 'SIMULATED'], ['BEFORE_SHIPMENT', total - Math.floor(total * 0.3), 'DUE', 'SIMULATED']]);
   const [deposit, final] = placed.payments;
   const pay = (paymentId: string, idempotencyKey: string) => buyer.post(`/orders/${orderId}/pay`, { paymentId, idempotencyKey });

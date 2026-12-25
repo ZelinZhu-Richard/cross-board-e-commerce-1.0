@@ -8,10 +8,11 @@ import { Link } from '@/i18n/routing';
 import { api, toQuery } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
-import { Badge, OrgMark, T } from '@/components/ui/misc';
+import { AiMark, Badge, OrgMark, T } from '@/components/ui/misc';
 import { Time } from '@/components/ui/time';
 import { Button } from '@/components/ui/button';
 import { useMe } from '@/components/shell/preferences';
+import { useSystemText } from './system-text';
 
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
@@ -19,11 +20,12 @@ function Row({ row: r, active }: { row: ConversationRow; active: boolean }) {
   const t = useTranslations('chat.list');
   const locale = useLocale() as Locale;
   const me = useMe()!;
+  const say = useSystemText();
   const m = r.lastMessage;
-  const words = m ? (m.text ? m.translations[locale] ?? m.text : t(`kinds.${m.kind}`)) : t('noMessages');
+  const words = m ? (m.text ? m.translations[locale] ?? m.text : m.system ? say(m.system) : t(`kinds.${m.kind}`)) : t('noMessages');
   return (
     <Link href={`/messages/${r.id}`} aria-current={active ? 'page' : undefined} className={cn('flex gap-3 px-4 py-3.5 outline-offset-[-2px] transition-colors hover:bg-mist', active && 'bg-navy-tint hover:bg-navy-tint')}>
-      <span className="relative shrink-0 self-start">{r.productImage ? <img src={r.productImage} alt="" className="size-11 rounded-md object-cover" /> : <OrgMark name={r.other.name} />}{r.other.online && <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-white bg-ok"><span className="sr-only">{t('online')}</span></span>}</span>
+      <span className="relative shrink-0 self-start">{r.productImage ? <><img src={r.productImage.url} alt="" className="size-11 rounded-md object-cover" />{r.productImage.isAi && <AiMark />}</> : <OrgMark name={r.other.name} />}{r.other.online && <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-white bg-ok"><span className="sr-only">{t('online')}</span></span>}</span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2"><span className="truncate text-sm font-semibold"><T text={r.other.names} fallback={r.other.name} /></span><Time value={r.lastMessageAt} format={isToday(r.lastMessageAt) ? 'time' : 'day'} className="shrink-0 text-xs text-steel" /></span>
         {r.subject !== r.other.name && r.subject !== me.org?.name && <span className="block truncate text-xs text-steel">{r.subject}</span>}

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { extractFigures, type Figure, type Locale, type MessageCard, type MessageKind, type MessageView, type SpecFields, type SpecView, type SystemEvent, type TranslationView } from '@zelo/shared';
+import { extractFigures, type Figure, type Locale, type MessageCard, type MessageKind, type MessageView, type SpecFields, type SpecView, type SystemEvent, type SystemNote, type TranslationView } from '@zelo/shared';
 import { PrismaService } from '../core/prisma.js';
 import { asLocale, imageView, text, titleOf } from '../core/views.js';
 import { designInclude, designView, quoteInclude, quoteView, rfqCardView, specView, type People } from '../deals/deal-views.js';
@@ -25,6 +25,13 @@ export function translationView(t: Prisma.MessageTranslationGetPayload<object>, 
   };
 }
 
+/** What a system line is about. Lists need it too, so that they can say what happened and not just that something did. */
+export function systemNote(m: { kind: MessageKind; payload: Prisma.JsonValue }): SystemNote | null {
+  if (m.kind !== 'SYSTEM') return null;
+  const { event, params } = m.payload as unknown as { event: SystemEvent; params?: SystemNote['params'] };
+  return { event, params: params ?? {} };
+}
+
 /** Builds complete messages, loading every card's live record in one query per kind. */
 @Injectable()
 export class MessageViews {
@@ -48,7 +55,7 @@ export class MessageViews {
       some(refs('SPEC'), (ids) => p.specRevision.findMany({ where: { id: { in: ids } } })),
       some(refs('QUOTE'), (ids) => p.quote.findMany({ where: { id: { in: ids } }, include: quoteInclude })),
       some(refs('DESIGN'), (ids) => p.designVersion.findMany({ where: { id: { in: ids } }, select: { id: true, design: { include: designInclude } } })),
-      some(refs('ORDER'), (ids) => p.order.findMany({ where: { id: { in: ids } }, select: { id: true, number: true, status: true, total: true, currency: true } })),
+      some(refs('ORDER'), (ids) => p.order.findMany({ where: { id: { in: ids } }, select: { id: true, number: true, status: true, total: true, currency: true, items: { orderBy: { id: 'asc' }, select: { title: true } } } })),
     ]);
     // A request's details became version 1 of the details sheet, which is where their translations are.
     const firstSheets = await some(rows.filter((r) => r.kind === 'RFQ').map((r) => r.conversationId), (ids) => p.specRevision.findMany({ where: { conversationId: { in: ids }, version: 1 }, select: { conversationId: true, translations: true } }));
@@ -74,7 +81,7 @@ export class MessageViews {
           const design = x ? designView(x.design, names, orgOf) : null;
           return { type: 'DESIGN', design, version: design?.versions.find((v) => v.id === id) ?? null };
         }
-        case 'ORDER': return { type: 'ORDER', order: maps.order.get(id) ?? null };
+        case 'ORDER': { const x = maps.order.get(id); return { type: 'ORDER', order: x ? { id: x.id, number: x.number, status: x.status, total: x.total, currency: x.currency, title: text(x.items[0]?.title), itemCount: x.items.length } : null }; }
         default: return null;
       }
     };
@@ -84,7 +91,7 @@ export class MessageViews {
       figures: r.figures as unknown as Figure[],
       translations: Object.fromEntries(r.translations.map((t) => [t.locale, translationView(t, t.correctedBy ? names.get(t.correctedBy) : null)])) as Partial<Record<Locale, TranslationView>>,
       files: r.files.map(fileView), card: card(r),
-      system: r.kind === 'SYSTEM' ? { event: (r.payload as { event: SystemEvent }).event, params: (r.payload as { params?: Record<string, string | number> }).params ?? {} } : null,
+      system: systemNote(r),
       replyTo: r.replyTo ? { id: r.replyTo.id, seq: r.replyTo.seq, senderName: r.replyTo.sender?.name ?? null, excerpt: (r.replyTo.text ?? '').slice(0, 140) } : null,
       createdAt: r.createdAt.toISOString(),
     }));

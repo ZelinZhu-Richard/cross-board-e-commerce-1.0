@@ -757,6 +757,8 @@ model OrderItem {
   title       Json
   options     Json            @default("{}")
   imageUrl    String?
+  /// The label belongs to the picture in imageUrl, so it stays with the order. Set later when that same picture turns out to be AI-made.
+  imageIsAi   Boolean         @default(false)
   quantity    Int
   unitPrice   Int
   lineTotal   Int
@@ -787,6 +789,11 @@ model OrderEvent {
   orderId   String
   stage     OrderStage
   note      String?
+  noteLocale String?
+  /// Company of whoever wrote the note. Its AI limit pays for the translation, also after a restart.
+  noteOrgId String?
+  /// {"zh": {"text": "...", "issues": null | {"missing": [...], "unexpected": [...]}}}, see NoteTranslation
+  noteTranslations Json   @default("{}")
   actorId   String?
   createdAt DateTime   @default(now())
   order     Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)

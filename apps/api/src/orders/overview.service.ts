@@ -42,6 +42,6 @@ export class OverviewService {
       if (!latest || !waitingFor) return [];
       return [{ quoteId: q.id, number: q.number, conversationId: q.conversationId, supplierName: q.conversation.supplierOrg.name, total: latest.total, currency: latest.currency, validUntil: latest.validUntil, waitingFor }];
     });
-    return { currency, spend30d: recent.reduce((s, r) => s + convert(r._sum.amount, r.currency), 0), monthly, activeOrders: active.map(orderRow), openQuotes, conversations, openRfqs, designs };
+    return { currency, spend30d: recent.reduce((s, r) => s + convert(r._sum.amount, r.currency), 0), monthly, activeOrders: active.map((o) => orderRow(o, 'BUYER')), openQuotes, conversations, openRfqs, designs };
   }
 }

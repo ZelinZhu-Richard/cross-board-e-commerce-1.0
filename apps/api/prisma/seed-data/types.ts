@@ -61,7 +61,7 @@ export interface OrderSeed {
   items: { product: string; variant?: number; quantity: number }[];
   /** Time of each stage after PLACED, in the order stageFlow() gives for this kind of order. */
   stages: When[];
-  cancelled?: { at: When; reason: string };
+  cancelled?: { at: When; reason: string; reasonTr: string };
   carrier?: string; tracking?: string; address: string;
 }
 export interface ReviewSeed { order: string; product: string; by: string; at: When; rating: number; body: string; tr: string }

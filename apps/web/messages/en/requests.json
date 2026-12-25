@@ -140,6 +140,7 @@
     "noneBody": "Choose fewer conditions to see more suppliers.",
     "clear": "Clear conditions"
   },
+  "states": { "OPEN": "Open", "ORDERED": "Ordered", "DELIVERED": "Delivered", "CLOSED": "Closed" },
   "list": {
     "title": "Quote requests",
     "new": "New request",
@@ -152,8 +153,6 @@
     "lowest": "Lowest total",
     "lowestNote": "The lowest total among offers still open or accepted. It may not cover the same shipping or fees as the others, so open the request to compare. Offers in different currencies are ranked with a reference exchange rate.",
     "status": "Status",
-    "open": "Open",
-    "closed": "Closed",
     "notGiven": "Not given",
     "noDate": "No date",
     "noneYet": "None yet",
@@ -162,15 +161,15 @@
     "emptyBody": "Describe what you need once and send it to several suppliers. Their offers come back here, side by side."
   },
   "detail": {
+    "ordered": "You ordered from this request",
+    "stillOpen": "The other suppliers can still send offers. Close the request when you need no more of them, and tell them in the conversation.",
     "request": "Quote request",
     "all": "All quote requests",
-    "open": "Open",
-    "closed": "Closed",
     "sent": "Sent",
     "answerBy": "Answers by",
     "close": "Close request",
     "closeTitle": "Close this request?",
-    "closeBody": "It moves to closed in your list and cannot be opened again. Conversations and offers stay, so you can still accept one. Suppliers are not told, so let them know in the conversation if you have decided.",
+    "closeBody": "It moves to closed in your list and cannot be opened again. Conversations and offers stay, so you can still accept one. Suppliers get no notice. The request in their conversation only shows as closed, so tell them if you have decided.",
     "closedDone": "Request closed"
   },
   "offers": {

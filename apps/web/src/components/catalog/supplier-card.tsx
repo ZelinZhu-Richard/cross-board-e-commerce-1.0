@@ -4,6 +4,7 @@ import { pickText, placeText, type Locale, type SupplierCard as Supplier } from 
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/cn';
 import { Badge, OrgMark, Rating, T, Verified } from '@/components/ui/misc';
+import { Thumb } from '@/components/selling/thumb';
 import { SaveButton } from './save-button';
 
 /** A maker at a glance: who, what they can do, and how fast they answer. */
@@ -11,7 +12,7 @@ export function SupplierCard({ supplier: s, className }: { supplier: Supplier; c
   const t = useTranslations('common');
   const locale = useLocale() as Locale;
   const format = useFormatter();
-  const images = [...new Set(s.previewImages)].slice(0, 3);
+  const images = s.previewImages.slice(0, 3);
   const facts: [string, string][] = [];
   if (s.minOrderQty) facts.push([t('card.minOrder'), format.number(s.minOrderQty)]);
   if (s.leadTimeMinDays !== null && s.leadTimeMaxDays !== null) facts.push([t('card.production'), t('units.dayRange', { min: s.leadTimeMinDays, max: s.leadTimeMaxDays })]);
@@ -27,7 +28,7 @@ export function SupplierCard({ supplier: s, className }: { supplier: Supplier; c
         <SaveButton kind="suppliers" item={s} className="relative z-10 -mt-1.5 -mr-1.5" />
       </div>
       <p className="line-clamp-2 text-sm empty:hidden"><T text={s.tagline} /></p>
-      {images.length > 0 ? <div className="grid grid-cols-3 gap-1.5">{images.map((u) => <img key={u} src={u.replace('w=1200&h=1200', 'w=300&h=300')} alt="" loading="lazy" className="aspect-square w-full rounded-sm bg-mist object-cover" />)}</div> : s.productCount === 0 && <p className="text-sm text-steel">{t('card.noProducts')}</p>}
+      {images.length > 0 ? <div className="grid grid-cols-3 gap-1.5">{images.map((i) => <Thumb key={i.url} image={i} px={300} className="aspect-square h-auto w-full" />)}</div> : s.productCount === 0 && <p className="text-sm text-steel">{t('card.noProducts')}</p>}
       {facts.length > 0 && <dl className="mt-auto grid grid-cols-3 gap-3 border-t pt-3">{facts.map(([k, v]) => <div key={k}><dt className="text-xs text-steel">{k}</dt><dd className="data text-sm font-medium">{v}</dd></div>)}</dl>}
       {s.ratingCount > 0 && <Rating value={s.ratingAvg} count={s.ratingCount} />}
     </article>

@@ -89,7 +89,7 @@ export function SpecForm({ draft, current, conversationId, onDone, onStale }: { 
         const props = { name: f, defaultValue: shownValue(f, start), placeholder: t.has(`examples.${f}`) ? t(`examples.${f}`) : undefined };
         return <Field key={f} label={t(`fields.${f}`)} error={errors[f]}>{LONG.has(f) ? <Textarea {...props} rows={2} className="min-h-18" /> : <Input {...props} type={f === 'deliverBy' ? 'date' : 'text'} inputMode={f === 'quantity' ? 'numeric' : undefined} />}</Field>;
       })}
-      <div className="sticky bottom-0 -mx-5 flex gap-2 border-t bg-white px-5 py-3"><Button type="submit" busy={busy} disabled={!!newer}>{t('save')}</Button><Button variant="quiet" onClick={onDone}>{c('cancel')}</Button></div>
+      <div className="sticky -bottom-8 -mx-5 -mb-8 flex gap-2 border-t bg-white px-5 py-3"><Button type="submit" busy={busy} disabled={!!newer}>{t('save')}</Button><Button variant="quiet" onClick={onDone}>{c('cancel')}</Button></div>
     </form>
   );
 }

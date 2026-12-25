@@ -6,14 +6,14 @@ import { AuditService } from '../core/audit.js';
 import { AppError, notFound } from '../core/errors.js';
 import { isUniqueViolation, PrismaService, type Tx } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
-import { asLocale, imageView, supplierRef, supplierRefSelect, text, titleOf } from '../core/views.js';
+import { asLocale, imageView, supplierRef, supplierRefSelect, text, titleOf, picture } from '../core/views.js';
 import { designInclude, designView, quoteInclude, quoteView, specView } from '../deals/deal-views.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { NotificationService } from '../notifications/notifications.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import { AccessService } from './access.js';
 import { MessageTranslator } from './message-translator.js';
-import { messageInclude, MessageViews, translationView } from './message-views.js';
+import { messageInclude, MessageViews, systemNote, translationView } from './message-views.js';
 
 export interface NewMessage {
   conversationId: string;
@@ -72,7 +72,8 @@ export class ChatService {
     // Writing means having read what came before.
     if (row.senderId && row.senderOrgId) this.realtime.toConversation(row.conversation, 'conversation:read', { conversationId: row.conversationId, userId: row.senderId, orgId: row.senderOrgId, seq: row.seq });
     await this.translator.enqueue(row.translations.filter((t) => t.status === 'PENDING').map((t) => t.id));
-    if (row.senderId && row.kind !== 'SYSTEM') void this.notifyMessage(row.conversation, row.senderId, row.senderOrgId, row.sender?.name ?? '').catch((e: Error) => this.log.warn(e.message));
+    // An order card needs no notice of its own: accepting the quote sent one, and opening a chat about an order says nothing yet.
+    if (row.senderId && row.kind !== 'SYSTEM' && row.kind !== 'ORDER') void this.notifyMessage(row.conversation, row.senderId, row.senderOrgId, row.sender?.name ?? '').catch((e: Error) => this.log.warn(e.message));
     return view!;
   }
 
@@ -147,8 +148,9 @@ export class ChatService {
   }
 
   async start(actor: OrgActor, input: z.output<typeof startConversationSchema>): Promise<ConversationDetail> {
-    if (actor.org.type !== 'BUYER') throw new AppError('FORBIDDEN', 'Only buyers start conversations');
+    if (actor.org.type !== 'BUYER' && !input.orderId) throw new AppError('FORBIDDEN', 'Only buyers start conversations');
     await this.redis.limit('new-conversation', actor.userId, 30, 3600);
+    if (input.orderId) return this.startFromOrder(actor, input.orderId, input);
     const product = input.productId ? await this.prisma.product.findFirst({ where: { id: input.productId, status: 'PUBLISHED' }, include: { translations: true } }) : null;
     if (input.productId && !product) throw notFound();
     const supplierOrgId = product?.orgId ?? input.supplierOrgId!;
@@ -165,6 +167,32 @@ export class ChatService {
       return { id: c.id, card };
     });
     if (card) await this.announce(card.id);
+    if (input.text) await this.send(actor, id, { clientId: input.clientId, text: input.text });
+    return this.detail(actor, id);
+  }
+
+  /**
+   * The one conversation an order belongs to. Orders from the cart start without one, and either company
+   * may open it: this is the only way a supplier can write first, and only to a company that ordered from it.
+   */
+  private async startFromOrder(actor: OrgActor, orderId: string, input: { clientId: string; text?: string }): Promise<ConversationDetail> {
+    const { id, card } = await this.prisma.$transaction(async (tx) => {
+      // The lock makes both companies, or two clicks, take turns: the second one finds the conversation of the first.
+      await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${orderId} FOR UPDATE`;
+      const o = await tx.order.findUnique({ where: { id: orderId }, include: { items: { select: { productId: true } } } });
+      if (!o || (o.buyerOrgId !== actor.org.id && o.supplierOrgId !== actor.org.id)) throw notFound();
+      if (o.conversationId) return { id: o.conversationId, card: null };
+      const products = [...new Set(o.items.flatMap((i) => i.productId ?? []))];
+      const productId = products.length === 1 ? products[0]! : null;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${o.buyerOrgId}|${o.supplierOrgId}|${productId ?? ''}`}, 0))`;
+      // If the two already talk about what was ordered, the order belongs in that conversation.
+      const open = await tx.conversation.findMany({ where: { buyerOrgId: o.buyerOrgId, supplierOrgId: o.supplierOrgId, rfqId: null, archivedAt: null, OR: [{ productId: null }, { productId: { in: products } }] }, orderBy: { lastMessageAt: 'desc' }, select: { id: true, productId: true } });
+      // The subject is the order number, which both sides can read and find on the order page.
+      const c = open.find((x) => x.productId) ?? open[0] ?? (await tx.conversation.create({ data: { buyerOrgId: o.buyerOrgId, supplierOrgId: o.supplierOrgId, productId, subject: o.number } }));
+      await tx.order.update({ where: { id: orderId }, data: { conversationId: c.id } });
+      return { id: c.id, card: await this.append(tx, { conversationId: c.id, clientId: `srv:order:${orderId}`, kind: 'ORDER', senderId: actor.userId, senderOrgId: actor.org.id, refId: orderId }) };
+    });
+    if (card) { await this.announce(card.id); await this.changed(id); }
     if (input.text) await this.send(actor, id, { clientId: input.clientId, text: input.text });
     return this.detail(actor, id);
   }
@@ -215,7 +243,7 @@ export class ChatService {
       orderBy: { lastMessageAt: 'desc' }, take: 200,
       include: {
         buyerOrg: { select: supplierRefSelect }, supplierOrg: { select: supplierRefSelect },
-        product: { select: { images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } } } },
+        product: { select: { images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true, isAi: true } } } },
         messages: { orderBy: { seq: 'desc' }, take: 1, include: { translations: true } },
         readStates: { where: { userId: actor.userId } },
         quotes: { where: { status: 'OPEN' }, select: { id: true }, take: 1 }, orders: { where: { status: { not: 'CANCELLED' } }, select: { id: true }, take: 1 },
@@ -231,8 +259,8 @@ export class ChatService {
       return {
         id: r.id, subject: r.subject,
         other: { orgId: other.id, name: other.name, names: other.names, slug: r.buyerOrgId === mine ? other.slug : null, country: other.country, verified: other.verified, online: orgOnline.has(other.id) },
-        productImage: r.product?.images[0]?.url ?? null,
-        lastMessage: last ? { seq: last.seq, kind: last.kind, text: last.text, translations: Object.fromEntries(last.translations.flatMap((t) => { const s = t.correctedText ?? t.text; return s ? [[t.locale, s]] : []; })), senderOrgId: last.senderOrgId, at: last.createdAt.toISOString() } : null,
+        productImage: picture(r.product?.images[0]?.url, r.product?.images[0]?.isAi),
+        lastMessage: last ? { seq: last.seq, kind: last.kind, text: last.text, translations: Object.fromEntries(last.translations.flatMap((t) => { const s = t.correctedText ?? t.text; return s ? [[t.locale, s]] : []; })), system: systemNote(last), senderOrgId: last.senderOrgId, at: last.createdAt.toISOString() } : null,
         unread: unread.get(r.id) ?? 0, stage: r.orders.length ? 'ORDERED' : r.quotes.length ? 'QUOTED' : 'TALKING', archived: r.archivedAt !== null, lastMessageAt: r.lastMessageAt.toISOString(),
       };
     });

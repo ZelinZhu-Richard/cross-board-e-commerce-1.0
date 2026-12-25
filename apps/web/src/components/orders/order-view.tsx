@@ -16,7 +16,8 @@ import { StartChat } from '@/components/chat/start-chat';
 import { SpecRows } from '@/components/deals/spec-rows';
 import { AddressText } from '../buying/address-form';
 import { DemoBadge, SupplierName } from '../buying/company';
-import { thumb, VariantText } from '../buying/options';
+import { VariantText } from '../buying/options';
+import { Thumb } from '../selling/thumb';
 import { NextMove } from './next-move';
 import { AddressDialog, CancelDialog, ReviewDialog } from './order-dialogs';
 import { firstDue } from './order-flow';
@@ -28,7 +29,7 @@ import { Timeline } from './timeline';
 import { useOrder } from './use-order';
 
 /** What the order itself does not say, read from its conversation. */
-export interface OrderExtras { demoBuyer: boolean; designIsAi: boolean; specTranslations: Partial<Record<string, string>> }
+export interface OrderExtras { specTranslations: Partial<Record<string, string>> }
 
 const Block = ({ id, title, aside, children, className }: { id: string; title: string; aside?: ReactNode; children: ReactNode; className?: string }) => (
   <section aria-labelledby={id} className={className}><div className="mb-4 flex min-h-10 flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-1.5"><h2 id={id} className="text-lg">{title}</h2>{aside}</div>{children}</section>
@@ -52,7 +53,7 @@ function Items({ order: o, onReview }: { order: OrderDetail; onReview: (item: Or
             <tr key={i.id} className="align-top">
               <td className="py-3.5 pr-4">
                 <div className="flex gap-4">
-                  {i.imageUrl ? <img src={thumb(i.imageUrl)} alt="" className="size-16 shrink-0 rounded-md bg-mist object-cover" /> : <div className="size-16 shrink-0 rounded-md bg-mist" />}
+                  <Thumb image={i.image} px={300} className="size-16 rounded-md" />
                   <div className="min-w-0">
                     <p className="font-medium wrap-anywhere">{i.productSlug ? <Link href={`/product/${i.productSlug}`} className="-my-2.5 inline-block py-2.5 underline-offset-4 hover:underline"><T text={i.title} /></Link> : <T text={i.title} />}</p>
                     <p className="mt-0.5 text-steel"><VariantText options={i.options} /></p>
@@ -127,16 +128,16 @@ export function OrderScreen({ id, extras }: { id: string; extras: OrderExtras })
   };
   const addressOpen = o.status === 'AWAITING_PAYMENT' || o.status === 'IN_PROGRESS';
   const canReview = buyer && o.status === 'DELIVERED' && o.items.some((i) => i.productId && !o.items.some((x) => x.productId === i.productId && x.reviewed));
-  const buyerName = <span className="flex flex-wrap items-center gap-2.5 font-semibold"><T text={o.buyer.names} fallback={o.buyer.name} />{extras.demoBuyer && <DemoBadge />}</span>;
+  const buyerName = <span className="flex flex-wrap items-center gap-2.5 font-semibold"><T text={o.buyer.names} fallback={o.buyer.name} />{o.buyer.isDemo && <DemoBadge />}</span>;
   const party = (label: string, name: ReactNode) => <div className="flex flex-wrap items-baseline gap-x-2 text-sm"><dt className="text-steel">{label}</dt><dd>{name}</dd></div>;
   const chat = o.conversationId ? <Button asChild variant="secondary"><Link href={`/messages/${o.conversationId}`}><MessageSquareText className="size-4.5" aria-hidden />{t('openChat')}</Link></Button>
-    : buyer ? <StartChat supplierOrgId={o.supplier.id} variant="secondary">{t('askSupplier')}</StartChat> : null;
+    : o.mySide === 'ADMIN' ? null : <StartChat orderId={o.id} variant="secondary">{t(buyer ? 'askSupplier' : 'askBuyer')}</StartChat>;
   return (
     <>
       <Link href="/orders" className="-ml-1 inline-flex min-h-10 items-center gap-1.5 px-1 text-sm text-navy underline-offset-4 hover:underline"><ArrowLeft className="size-4" aria-hidden />{t('back')}</Link>
       <header className="mt-2 mb-7 flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <div className="grid min-w-0 flex-1 basis-80 grid-cols-[5rem_minmax(0,1fr)] items-center gap-x-5 gap-y-3 md:grid-cols-[7rem_minmax(0,1fr)] md:gap-y-2">
-          {o.imageUrl ? <img src={thumb(o.imageUrl)} alt="" className="size-20 rounded-md bg-mist object-cover md:row-span-2 md:size-28" /> : <div aria-hidden className="size-20 rounded-md bg-mist md:row-span-2 md:size-28" />}
+          <Thumb image={o.image} px={300} className="size-20 rounded-md md:row-span-2 md:size-28" />
           <h1 className="text-xl md:self-end md:text-2xl"><T text={o.title} /></h1>
           <div className="col-span-2 min-w-0 md:col-span-1 md:col-start-2 md:self-start">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><OrderStatusBadge status={o.status} /><span className="data font-medium">{t('number', { number: o.number })}</span><span>{kinds(o.kind)}</span><span className="text-steel">{t('placedOn')} <Time value={o.createdAt} /></span>{o.quoteNumber && <span className="data text-steel">{t('fromQuote', { number: o.quoteNumber })}</span>}</p>
@@ -162,7 +163,7 @@ export function OrderScreen({ id, extras }: { id: string; extras: OrderExtras })
             <Block id="agreed" title={t('agreed')}>
               <p className="-mt-1 mb-5 text-sm text-steel">{t('agreedBody')}</p>
               <div className="flex flex-col gap-8 md:flex-row">
-                {o.designImage && <figure className="shrink-0 md:w-72"><a href={o.designImage} target="_blank" rel="noreferrer" className="relative block"><img src={o.designImage} alt={t('design')} className="w-full rounded-md border bg-mist" />{extras.designIsAi && <Badge className="absolute bottom-2 left-2 bg-white">{c('aiImage')}</Badge>}</a><figcaption className="mt-2 text-xs text-steel">{t('design')}{extras.designIsAi && <span className="block">{c('aiImageHint')}</span>}</figcaption></figure>}
+                {o.designImage && <figure className="shrink-0 md:w-72"><a href={o.designImage.url} target="_blank" rel="noreferrer" className="relative block"><img src={o.designImage.url} alt={t('design')} className="w-full rounded-md border bg-mist" />{o.designImage.isAi && <Badge className="absolute bottom-2 left-2 bg-white">{c('aiImage')}</Badge>}</a><figcaption className="mt-2 text-xs text-steel">{t('design')}{o.designImage.isAi && <span className="block">{c('aiImageHint')}</span>}</figcaption></figure>}
                 {o.spec && <SpecRows fields={o.spec} translations={extras.specTranslations} className="min-w-0 flex-1 content-start" />}
               </div>
             </Block>
@@ -173,7 +174,6 @@ export function OrderScreen({ id, extras }: { id: string; extras: OrderExtras })
           <Block id="deliver-to" title={t('deliverTo')} aside={buyer && addressOpen && o.shippingAddress && <Button size="sm" variant="quiet" className="-mr-3 h-10" onClick={() => setOpen('address')}>{t('changeAddress')}</Button>}>
             {o.shippingAddress ? <AddressText address={o.shippingAddress} /> : <div className="flex flex-col items-start gap-3 text-sm"><p>{buyer ? t('noAddressBuyer') : o.mySide === 'SUPPLIER' ? t('noAddressSupplier') : t('noAddressAdmin')}</p>{buyer && addressOpen && <Button size="sm" variant="secondary" className="h-10" onClick={() => setOpen('address')}>{t('addAddress')}</Button>}</div>}
           </Block>
-          {o.mySide === 'SUPPLIER' && !o.conversationId && <p className="text-sm text-steel">{t('noChatYet')}</p>}
           {o.canCancel && <Button variant="danger" className="self-start" onClick={() => setOpen('cancel')}>{t('cancel')}</Button>}
         </div>
       </div>

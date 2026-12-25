@@ -111,13 +111,12 @@ class Thread {
     }
   }
 
-  /** A request arrives as its card, its details as ordinary text, and the first version of the spec sheet. */
+  /** A request arrives as its card with the whole text, and the first version of the spec sheet. */
   private rfq(from: Person, at: Date) {
     const r = RFQS.find((x) => x.key === this.c.rfq)!;
     const rfqId = id('rfq', r.key);
     const translated = this.readsOther(r.locale);
-    this.say({ kind: 'RFQ', at, key: `srv:rfq:${rfqId}`, from, refId: rfqId, text: r.title, tr: translated ? r.titleTr : undefined });
-    this.say({ kind: 'TEXT', at, key: `srv:rfq-details:${rfqId}`, from, text: r.details, tr: translated ? r.detailsTr : undefined });
+    this.say({ kind: 'RFQ', at, key: `srv:rfq:${rfqId}`, from, refId: rfqId, text: `${r.title}\n\n${r.details}`, tr: translated ? `${r.titleTr}\n\n${r.detailsTr}` : undefined });
     this.saveSpec(from, at, r.fields, translated ? r.fieldsTr : {});
   }
 
@@ -197,7 +196,7 @@ class Thread {
       reviews: [],
     });
     this.system(at, `quote:${quote.id}:closed`, from.orgId, 'QUOTE_ACCEPTED', { number: quote.number, version: offer.version });
-    this.say({ kind: 'ORDER', at, key: `srv:order:${orderId}`, orgId: from.orgId, refId: orderId });
+    this.say({ kind: 'ORDER', at, key: `srv:order:${orderId}`, from, refId: orderId });
   }
 
   private pay(from: Person, at: Date, sequence: number) {

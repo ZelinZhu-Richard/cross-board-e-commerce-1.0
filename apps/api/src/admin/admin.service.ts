@@ -21,11 +21,11 @@ const userInclude = { memberships: { orderBy: { createdAt: 'asc' }, take: 1, inc
 
 const supplierRow = (o: Prisma.OrganizationGetPayload<{ include: typeof supplierInclude }>): AdminSupplierRow => ({
   orgId: o.id, slug: o.slug, name: o.name, names: text(o.names), country: o.country, status: o.supplier?.status ?? 'UNVERIFIED', licenseNumber: o.supplier?.licenseNumber ?? null,
-  products: o._count.products, createdAt: o.createdAt.toISOString(), statusNote: o.supplier?.statusNote ?? null,
+  products: o._count.products, createdAt: o.createdAt.toISOString(), statusNote: o.supplier?.statusNote ?? null, isDemo: o.isDemo,
 });
-const productRow = (p: Prisma.ProductGetPayload<{ include: typeof productInclude }>): AdminProductRow => ({ id: p.id, slug: p.slug, title: titleOf(p.translations), supplierName: p.org.name, status: p.status, createdAt: p.createdAt.toISOString() });
+const productRow = (p: Prisma.ProductGetPayload<{ include: typeof productInclude }>): AdminProductRow => ({ id: p.id, slug: p.slug, title: titleOf(p.translations), supplierName: p.org.name, status: p.status, createdAt: p.createdAt.toISOString(), isDemo: p.isDemo });
 const userRow = (u: Prisma.UserGetPayload<{ include: typeof userInclude }>): AdminUserRow => ({
-  id: u.id, name: u.name, email: u.email, orgName: u.memberships[0]?.org.name ?? null, orgType: u.memberships[0]?.org.type ?? null, disabled: u.disabledAt !== null, createdAt: u.createdAt.toISOString(),
+  id: u.id, name: u.name, email: u.email, orgName: u.memberships[0]?.org.name ?? null, orgType: u.memberships[0]?.org.type ?? null, disabled: u.disabledAt !== null, createdAt: u.createdAt.toISOString(), isDemo: u.isDemo,
 });
 
 /**

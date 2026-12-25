@@ -7,14 +7,18 @@ import { AppError, notFound } from '../core/errors.js';
 import { PrismaService, type Tx } from '../core/prisma.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationService } from '../notifications/notifications.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { CartService, holdProducts, TX_OPTIONS } from './cart.service.js';
-import { detailInclude, orderDetail, orderRow, rowInclude, tookStock, type OrderDetailData, type Side } from './order-views.js';
-import { canCancel, reachableStages } from './stages.js';
+import { OrderTranslator, written } from './order-translator.js';
+import { detailInclude, orderDetail, orderRow, rowInclude, tookStock, type OrderDetailData } from './order-views.js';
+import { canCancel, holdsShipment, reachableStages, type Side } from './stages.js';
 
 const PAGE_SIZE = 20;
 type Params = Record<string, string | number>;
 /** What to tell people once a change is saved. */
-interface Effect { notice: { type: NotificationType; params?: Params }; line?: { event: SystemEvent; key: string; params?: Params } }
+interface Effect { notice: { type: NotificationType; params?: Params }; line?: { event: SystemEvent; key: string; params?: Params };
+  /** The step whose note needs a translation. */
+  noteOn?: OrderStage }
 interface ListQuery { side?: 'buying' | 'selling'; status?: OrderStatus; page: number }
 
 const states = (message: string) => new AppError('ORDER_STATE', message);
@@ -23,7 +27,7 @@ const states = (message: string) => new AppError('ORDER_STATE', message);
 export class OrdersService implements OnApplicationBootstrap, OnApplicationShutdown {
   private timer?: NodeJS.Timeout;
   private readonly log = new Logger('Orders');
-  constructor(private readonly prisma: PrismaService, private readonly chat: ChatService, private readonly notifications: NotificationService, private readonly cart: CartService) {}
+  constructor(private readonly prisma: PrismaService, private readonly chat: ChatService, private readonly notifications: NotificationService, private readonly cart: CartService, private readonly realtime: RealtimeService, private readonly translator: OrderTranslator) {}
 
   // ---------------------------------------------------------------- reading
 
@@ -37,14 +41,15 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
       this.prisma.order.count({ where }),
       this.prisma.order.findMany({ where, include: rowInclude, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], skip: (q.page - 1) * PAGE_SIZE, take: PAGE_SIZE }),
     ]);
-    return { items: rows.map(orderRow), total, page: q.page, pageSize: PAGE_SIZE };
+    const viewer: Side = !actor.org ? 'ADMIN' : side === 'buying' ? 'BUYER' : 'SUPPLIER';
+    return { items: rows.map((o) => orderRow(o, viewer)), total, page: q.page, pageSize: PAGE_SIZE };
   }
 
   async detail(actor: Actor, id: string): Promise<OrderDetail> {
     const o = await this.prisma.order.findUnique({ where: { id }, include: detailInclude });
     const side = this.sideOf(actor, o);
     const users = await this.prisma.user.findMany({ where: { id: { in: o!.events.flatMap((e) => e.actorId ?? []) } }, select: { id: true, name: true } });
-    return orderDetail(o!, side, actor.userId, new Map(users.map((u) => [u.id, u.name])));
+    return orderDetail(o!, side, new Map(users.map((u) => [u.id, u.name])));
   }
 
   /** Outsiders get "not found", so order numbers cannot be probed. */
@@ -75,7 +80,10 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
   }
 
   /** The change is already saved, so a failure to announce it is logged and not reported as a failed change. */
-  private async announce(actor: OrgActor, o: OrderDetailData, side: 'BUYER' | 'SUPPLIER', { notice, line }: Effect) {
+  private async announce(actor: OrgActor, o: OrderDetailData, side: 'BUYER' | 'SUPPLIER', { notice, line, noteOn }: Effect) {
+    // Colleagues have the order open too. They see the change at once; only the other company gets a notification about it.
+    this.realtime.toConversation(o, 'order:changed', { orderId: o.id });
+    if (noteOn) this.translator.enqueue({ orderId: o.id, stage: noteOn });
     const other = side === 'BUYER' ? o.supplierOrgId : o.buyerOrgId;
     const tell = this.notifications.toOrg(other, notice.type, { number: o.number, ...notice.params }, `/orders/${o.id}`, actor.userId);
     const post = async (conversationId: string) => {
@@ -110,18 +118,18 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
       const { stage, note } = input;
       if (STAGE_ACTOR[stage] && STAGE_ACTOR[stage] !== side) throw new AppError('FORBIDDEN', 'The other company does this step');
       if (!reachableStages(o, !!note).includes(stage)) throw states('The order cannot move to this step now');
-      const data: Prisma.OrderUpdateInput = { events: { create: { stage, note: note || null, actorId: actor.userId } } };
+      const data: Prisma.OrderUpdateInput = { events: { create: { stage, actorId: actor.userId, ...(note ? written(note, actor.org.id) : {}) } } };
       if (stage === 'SHIPPED') Object.assign(data, { status: 'SHIPPED', ...this.shipment(o, input) });
       if (stage === 'DELIVERED') { data.status = 'DELIVERED'; await this.countSold(tx, o); }
       await tx.order.update({ where: { id }, data });
-      return { notice: { type: 'ORDER_UPDATED', params: { stage } }, line: { event: 'ORDER_STAGE', key: `stage:${stage}`, params: { stage } } };
+      return { notice: { type: 'ORDER_UPDATED', params: { stage } }, line: { event: 'ORDER_STAGE', key: `stage:${stage}`, params: { stage } }, noteOn: note ? stage : undefined };
     });
   }
 
   private shipment(o: OrderDetailData, { carrier, trackingNumber }: { carrier?: string; trackingNumber?: string }) {
     if (!carrier || !trackingNumber) throw new AppError('VALIDATION', 'Enter the carrier and tracking number', { ...(carrier ? {} : { carrier: 'Required' }), ...(trackingNumber ? {} : { trackingNumber: 'Required' }) });
-    if (o.payments.some((p) => p.label === 'BEFORE_SHIPMENT' && p.status !== 'PAID')) throw states('The payment before shipment is still due');
-    if (!o.shippingAddress) throw states('The buyer has not given a shipping address');
+    const held = holdsShipment(o);
+    if (held) throw states(held === 'PAYMENT' ? 'The payment before shipment is still due' : 'The buyer has not given a shipping address');
     return { carrier, trackingNumber };
   }
 
@@ -135,13 +143,13 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
   cancel(actor: OrgActor, id: string, reason: string) {
     return this.change(actor, id, null, async (tx, o) => {
       if (!canCancel(o)) throw states('The order can no longer be cancelled');
-      await this.close(tx, o, reason, actor.userId);
-      return { notice: { type: 'ORDER_UPDATED', params: { stage: 'CANCELLED', reason } }, line: { event: 'ORDER_CANCELLED', key: 'cancel', params: { reason } } };
+      await this.close(tx, o, { reason, actorId: actor.userId, orgId: actor.org.id });
+      return { notice: { type: 'ORDER_UPDATED', params: { stage: 'CANCELLED', reason } }, line: { event: 'ORDER_CANCELLED', key: 'cancel', params: { reason } }, noteOn: 'CANCELLED' };
     });
   }
 
-  /** Puts the goods back on the shelf and closes the payments. No actor means the platform did it. The caller holds the order's row lock. */
-  private async close(tx: Tx, o: OrderDetailData, reason: string | null, actorId: string | null) {
+  /** Puts the goods back on the shelf and closes the payments. Nobody in `by` means the platform did it. The caller holds the order's row lock. */
+  private async close(tx: Tx, o: OrderDetailData, by: { reason: string; actorId: string; orgId: string } | null) {
     const stock = new Map<string, number>();
     for (const i of o.items) if (i.variantId && tookStock(i.options)) stock.set(i.variantId, (stock.get(i.variantId) ?? 0) + i.quantity);
     await holdProducts(tx, [...stock.keys()]);
@@ -149,9 +157,9 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
     for (const [variantId, n] of [...stock].sort(([a], [b]) => (a < b ? -1 : 1))) await tx.productVariant.updateMany({ where: { id: variantId }, data: { stock: { increment: n } } });
     const refunded = (await tx.payment.updateMany({ where: { orderId: o.id, status: 'PAID' }, data: { status: 'REFUNDED' } })).count > 0;
     await tx.payment.updateMany({ where: { orderId: o.id, status: 'DUE' }, data: { status: 'VOID' } });
-    const events: { stage: OrderStage; note?: string | null; actorId: string | null }[] = [{ stage: 'CANCELLED', note: reason, actorId }];
-    if (refunded) events.push({ stage: 'REFUNDED', actorId });
-    await tx.order.update({ where: { id: o.id }, data: { status: 'CANCELLED', cancelReason: reason, events: { create: events } } });
+    const actorId = by?.actorId ?? null;
+    const events: Prisma.OrderEventCreateWithoutOrderInput[] = [{ stage: 'CANCELLED', actorId, ...(by ? written(by.reason, by.orgId) : {}) }, ...(refunded ? [{ stage: 'REFUNDED' as const, actorId }] : [])];
+    await tx.order.update({ where: { id: o.id }, data: { status: 'CANCELLED', cancelReason: by?.reason ?? null, events: { create: events } } });
   }
 
   // ---------------------------------------------------------------- unpaid orders
@@ -171,11 +179,12 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
       const o = await this.prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${id} FOR UPDATE`;
         const order = await tx.order.findFirst({ where: { id, ...overdue }, include: detailInclude });
-        if (order) await this.close(tx, order, null, null);
+        if (order) await this.close(tx, order, null);
         return order;
       }, TX_OPTIONS);
       if (!o) continue;
       released++;
+      this.realtime.toConversation(o, 'order:changed', { orderId: o.id });
       const params = { number: o.number, stage: 'CANCELLED' };
       for (const r of await Promise.allSettled([o.buyerOrgId, o.supplierOrgId].map((org) => this.notifications.toOrg(org, 'ORDER_UPDATED', params, `/orders/${o.id}`)))) if (r.status === 'rejected') this.log.warn(String(r.reason));
     }

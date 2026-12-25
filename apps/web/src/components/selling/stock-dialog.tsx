@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { pickText, type Locale, type ManagedProduct, type ManagedProductRow } from '@zelo/shared';
-import { api } from '@/lib/api';
+import { api, ApiFailure } from '@/lib/api';
 import { toCount } from '@/lib/parse';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
@@ -12,7 +12,7 @@ import { Dialog } from '@/components/ui/overlay';
 
 type Variant = ManagedProduct['variants'][number];
 
-/** Counts for one product. Reads the latest numbers first and again before saving, so a sale in between is seen. */
+/** Counts for one product. Each is saved with the figure the person saw, so a sale in between is shown to them and never undone. */
 export function StockDialog({ open, product, onClose, onSaved }: { open: boolean; product: ManagedProductRow; onClose: () => void; onSaved: () => void }) {
   const t = useTranslations('selling.stock');
   const e = useTranslations('selling.errors');
@@ -41,22 +41,28 @@ export function StockDialog({ open, product, onClose, onSaved }: { open: boolean
     const changed = variants.filter((v) => typed[v.id!] !== undefined && toCount(typed[v.id!]!) !== before(v));
     if (!changed.length) { toast.ok(t('none')); onClose(); return; }
     setBusy(true);
+    // Lines refetched below must not become the new starting point unseen: what the person was shown stays the measure.
+    const known: Record<string, number> = { ...Object.fromEntries(variants.map((v) => [v.id!, v.stock])), ...seen };
+    const surprises: Variant[] = [];
     try {
-      const now = new Map((await read()).variants.map((v) => [v.id, v.stock]));
-      const surprises = changed.filter((v) => now.has(v.id) && now.get(v.id) !== before(v) && now.get(v.id) !== toCount(typed[v.id!]!));
+      for (const v of changed) {
+        const stock = toCount(typed[v.id!]!)!;
+        try { await api.patch(`/manage/variants/${v.id}`, { stock, stockBefore: before(v) }); known[v.id!] = stock; }
+        catch (err) { if (err instanceof ApiFailure && err.code === 'CONFLICT') surprises.push(v); else throw err; }
+      }
       if (surprises.length) {
-        const latest = Object.fromEntries(surprises.map((v) => [v.id!, now.get(v.id)!]));
-        setSeen((s) => ({ ...s, ...latest }));
+        const now = new Map((await read()).variants.map((v) => [v.id, v.stock]));
+        const latest = Object.fromEntries(surprises.flatMap((v) => (now.has(v.id) ? [[v.id!, now.get(v.id)!]] : [])));
+        setSeen({ ...known, ...latest });
         setMoved(latest);
+        onSaved();
         return;
       }
-      for (const v of changed) await api.patch(`/manage/variants/${v.id}`, { stock: toCount(typed[v.id!]!) });
       toast.ok(t('saved'));
       onSaved();
       onClose();
     } catch (err) {
-      // The refetch below must not become the new starting point unseen: what the person was shown stays the measure.
-      setSeen((s) => ({ ...Object.fromEntries(variants.map((v) => [v.id!, v.stock])), ...s }));
+      setSeen(known);
       toast.fail(err);
       onSaved();
     } finally { setBusy(false); }

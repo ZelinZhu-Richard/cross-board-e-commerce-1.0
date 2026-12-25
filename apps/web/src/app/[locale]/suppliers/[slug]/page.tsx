@@ -31,7 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = await getStore(slug);
   const title = pickText(s.names, locale) || s.name;
   const description = pickText(s.tagline, locale) || undefined;
-  const picture = s.bannerUrl ?? s.previewImages[0];
+  // A shared link has no room for a label, so an AI picture is left out.
+  const picture = s.bannerUrl ?? s.previewImages.find((i) => !i.isAi)?.url;
   return {
     title, description,
     alternates: { canonical: `/${locale}/suppliers/${s.slug}`, languages: Object.fromEntries(LOCALES.map((l) => [LOCALE_META[l].bcp47, `/${l}/suppliers/${s.slug}`])) },

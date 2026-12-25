@@ -25,7 +25,7 @@ export class ManageController {
   @Get('products/:id') get(@Me() actor: OrgActor, @Param('id', Key) id: string) { return this.products.get(actor, id); }
   @Put('products/:id') update(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(productInputSchema) body: z.output<typeof productInputSchema>) { return this.products.update(actor, id, body); }
   @Post('products/:id/status') status(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(productStatusSchema) body: z.output<typeof productStatusSchema>) { return this.products.setStatus(actor, id, body.status); }
-  @Patch('variants/:id') stock(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(stockSchema) body: z.output<typeof stockSchema>) { return this.products.setStock(actor, id, body.stock); }
+  @Patch('variants/:id') stock(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(stockSchema) body: z.output<typeof stockSchema>) { return this.products.setStock(actor, id, body); }
 
   @Get('storefront') storefront(@Me() actor: OrgActor) { return this.storefronts.get(actor); }
   @Put('storefront') saveStorefront(@Me() actor: OrgActor, @ZBody(storefrontInputSchema) body: z.output<typeof storefrontInputSchema>) { return this.storefronts.update(actor, body); }

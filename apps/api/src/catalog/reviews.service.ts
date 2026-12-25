@@ -8,6 +8,7 @@ import { PrismaService } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
 import { asLocale, text } from '../core/views.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 
 const PAGE = 10;
 const include = { user: { select: { name: true } } } as const satisfies Prisma.ReviewInclude;
@@ -27,7 +28,7 @@ const reviewView = (r: Prisma.ReviewGetPayload<{ include: typeof include }>): Re
 @Injectable()
 export class ReviewService {
   private readonly log = new Logger('Reviews');
-  constructor(private readonly prisma: PrismaService, private readonly redis: RedisService, private readonly translation: TranslationService) {}
+  constructor(private readonly prisma: PrismaService, private readonly redis: RedisService, private readonly translation: TranslationService, private readonly realtime: RealtimeService) {}
 
   async page(slug: string, page: number): Promise<Page<ReviewView>> {
     const product = await this.prisma.product.findFirst({ where: { slug, status: 'PUBLISHED' }, select: { id: true } });
@@ -57,6 +58,8 @@ export class ReviewService {
         UPDATE "Product" SET ("ratingAvg", "ratingCount") = (SELECT COALESCE(avg(rating), 0)::float8, count(*)::int FROM "Review" WHERE "productId" = ${productId}) WHERE id = ${productId}`;
       return review;
     });
+    // A colleague with the order open must not be offered a second review.
+    this.realtime.toOrg(actor.org.id, 'order:changed', { orderId: input.orderId });
     void this.translate(row.id, input.body, locale, actor).catch((e: Error) => this.log.warn(e.message));
     return reviewView(row);
   }

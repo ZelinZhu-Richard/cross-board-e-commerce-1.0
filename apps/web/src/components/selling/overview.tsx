@@ -1,9 +1,9 @@
 'use client';
-import { type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { formatMoney, pickText, type Locale, type ManagedProductRow, type ManagedStorefront, type OrderDetail, type OrderRow, type OrderStage, type Page, type SupplierOverview } from '@zelo/shared';
+import { formatMoney, pickText, type Locale, type ManagedProductRow, type ManagedStorefront, type OrderRow, type Page, type SupplierOverview } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,8 @@ import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
 import { Badge, T } from '@/components/ui/misc';
 import { Money } from '@/components/ui/money';
 import { useMe } from '@/components/shell/preferences';
-import { stepFromDetail, stepFromRow } from './order-step';
+import { useRealtime } from '@/components/shell/realtime';
+import { supplierStep } from './order-step';
 import { RevenueChart } from './revenue-chart';
 import { GAP_LINK, shopGaps } from './shop-gaps';
 import { Thumb } from './thumb';
@@ -36,15 +37,20 @@ const Todo = ({ href, title, hint, lead }: { href: string; title: ReactNode; hin
   </li>
 );
 
-/** The orders that wait for this supplier, not for the buyer. Unclear ones are looked up one by one. */
+/** The orders that wait for this supplier, not for the buyer. */
 function useOrderSteps() {
+  const client = useQueryClient();
+  const { socket } = useRealtime();
   const list = useQuery({ queryKey: ['orders', 'selling', 'IN_PROGRESS', 1], queryFn: ({ signal }) => api.get<Page<OrderRow>>('/orders?side=selling&status=IN_PROGRESS', signal) });
+  useEffect(() => {
+    if (!socket) return;
+    const refresh = () => { void client.invalidateQueries({ queryKey: ['orders', 'selling'] }); void client.invalidateQueries({ queryKey: ['selling', 'overview'] }); };
+    socket.on('order:changed', refresh);
+    return () => { socket.off('order:changed', refresh); };
+  }, [socket, client]);
   const rows = list.data?.items ?? [];
-  const unclear = rows.filter((o) => stepFromRow(o) === 'check');
-  const details = useQueries({ queries: unclear.map((o) => ({ queryKey: ['order', o.id], queryFn: ({ signal }: { signal: AbortSignal }) => api.get<OrderDetail>(`/orders/${o.id}`, signal) })) });
-  const found = new Map(unclear.map((o, i) => [o.id, details[i]?.data ? stepFromDetail(details[i].data) : null]));
-  const steps = rows.flatMap((order): { order: OrderRow; step: OrderStage }[] => { const s = stepFromRow(order); const step = s === 'check' ? found.get(order.id) : s; return step ? [{ order, step }] : []; });
-  return { pending: list.isPending || details.some((d) => d.isPending), error: list.error ?? details.find((d) => d.error)?.error ?? null, retry: () => { void list.refetch(); details.forEach((d) => d.error && void d.refetch()); }, steps, shown: rows.length, total: list.data?.total ?? 0 };
+  const steps = rows.flatMap((order) => { const step = supplierStep(order); return step ? [{ order, step }] : []; });
+  return { pending: list.isPending, error: list.error, retry: () => void list.refetch(), steps, shown: rows.length, total: list.data?.total ?? 0 };
 }
 
 /** The supplier's front page: what needs an answer, how sales are going, and what the storefront still lacks. */
@@ -81,7 +87,7 @@ export function SellingOverview() {
           <ul className="divide-y border-y empty:hidden">
             {o.waitingReply > 0 && <Todo href="/messages" title={t('waiting', { count: o.waitingReply })} hint={t('openMessages')} />}
             {o.openQuotes > 0 && <Todo href="/messages" title={t('quotes', { count: o.openQuotes })} hint={t('quotesHint')} />}
-            {orders.steps.map(({ order, step }) => <Todo key={order.id} href={`/orders/${order.id}`} lead={<Thumb url={order.imageUrl} />} title={t(`step.${step}`)} hint={<><span className="data">{order.number}</span>, {name(order.buyer)}, <T text={order.title} /></>} />)}
+            {orders.steps.map(({ order, step }) => <Todo key={order.id} href={`/orders/${order.id}`} lead={<Thumb image={order.image} />} title={t(`step.${step}`)} hint={<><span className="data">{order.number}</span>, {name(order.buyer)}, <T text={order.title} /></>} />)}
           </ul>
           {orders.error ? <div className="mt-4"><ErrorState error={orders.error} onRetry={orders.retry} /></div> : (
             <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4">
@@ -107,7 +113,7 @@ export function SellingOverview() {
               <thead><tr className="border-b text-left text-steel"><th className="py-2 font-normal">{t('product')}</th><th className="px-3 py-2 text-right font-normal">{t('sold')}</th><th className="py-2 text-right font-normal">{t('sales')}</th></tr></thead>
               <tbody>{o.topProducts.map((p) => (
                 <tr key={p.productId} className="border-b">
-                  <td className="py-2.5"><Link href={`/selling/products/${p.productId}`} className="flex items-center gap-3 font-medium hover:underline"><Thumb url={p.imageUrl} /><span className="line-clamp-2"><T text={p.title} fallback={list('untitled')} /></span></Link></td>
+                  <td className="py-2.5"><Link href={`/selling/products/${p.productId}`} className="flex items-center gap-3 font-medium hover:underline"><Thumb image={p.image} /><span className="line-clamp-2"><T text={p.title} fallback={list('untitled')} /></span></Link></td>
                   <td className="data px-3 py-2.5 text-right">{format.number(p.units)}</td>
                   <td className="py-2.5 text-right"><Money amount={p.revenue} currency={o.currency} /></td>
                 </tr>

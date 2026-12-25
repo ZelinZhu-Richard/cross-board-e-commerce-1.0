@@ -144,7 +144,7 @@
     "DESIGN_APPROVED": "Design “{title}”, version {version}, approved by one side",
     "DESIGN_AGREED": "Both sides approved “{title}”, version {version}",
     "ORDER_CREATED": "Order {number} created",
-    "PAYMENT_MADE": "Payment recorded for order {number} (simulated)",
+    "PAYMENT_MADE": "Order {number}: payment of {amount} recorded (simulated)",
     "ORDER_STAGE": "Order {number}: {stage}",
     "ORDER_CANCELLED": "Order {number} cancelled",
     "MEMBER_JOINED": "{name} joined the conversation"

@@ -1,7 +1,11 @@
 import { ImageOff } from 'lucide-react';
+import type { Picture } from '@zelo/shared';
 import { cn } from '@/lib/cn';
+import { AiMark } from '@/components/ui/misc';
 
-/** Small square photo next to a name. Decorative: the name beside it says what it is. */
-export const Thumb = ({ url, className }: { url: string | null | undefined; className?: string }) =>
-  url ? <img src={url.replace(/w=1200&h=1200/, 'w=160&h=160')} alt="" loading="lazy" className={cn('size-12 shrink-0 rounded-sm bg-mist object-cover', className)} />
-    : <span aria-hidden className={cn('grid size-12 shrink-0 place-items-center rounded-sm bg-mist text-steel', className)}><ImageOff className="size-5" /></span>;
+/** Small photo next to a name, labelled when AI made it. Otherwise decorative: the name beside it says what it is. `px` is the size that is loaded. */
+export function Thumb({ image, px = 160, className }: { image: Picture | null | undefined; px?: number; className?: string }) {
+  const box = 'size-12 shrink-0 rounded-sm bg-mist';
+  if (!image) return <span aria-hidden className={cn('grid place-items-center text-steel', box, className)}><ImageOff className="size-5" /></span>;
+  return <span className={cn('relative block overflow-hidden', box, className)}><img src={image.url.replace('w=1200&h=1200', `w=${px}&h=${px}`)} alt="" loading="lazy" className="size-full object-cover" />{image.isAi && <AiMark />}</span>;
+}

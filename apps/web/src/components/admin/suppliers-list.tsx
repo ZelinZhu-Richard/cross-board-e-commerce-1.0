@@ -6,7 +6,6 @@ import { api } from '@/lib/api';
 import { Time } from '@/components/ui/time';
 import { actionKey, auditFacts } from './audit-text';
 import { ConfirmButton } from './confirm-button';
-import { isDemoId } from './demo';
 import { DemoBadge, StatusBadge } from './status';
 
 /** The name or number may have been replaced since this page was read. The server refuses a decision about details no one looked at. */
@@ -58,7 +57,7 @@ export function SuppliersList({ rows, history }: { rows: AdminSupplierRow[]; his
         return (
           <li key={s.orgId} id={s.orgId} className="grid gap-x-10 gap-y-4 border-b py-5 lg:grid-cols-[minmax(0,1fr)_auto]">
             <div className="min-w-0">
-              <h2 className="flex flex-wrap items-center gap-2 text-base"><span className="min-w-0 break-words">{name}</span><StatusBadge status={s.status} />{isDemoId(s.orgId) && <DemoBadge />}</h2>
+              <h2 className="flex flex-wrap items-center gap-2 text-base"><span className="min-w-0 break-words">{name}</span><StatusBadge status={s.status} />{s.isDemo && <DemoBadge />}</h2>
               {other && <p className="text-sm text-steel">{other}</p>}
               <dl className="data mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr]">
                 <div className="max-sm:col-span-2"><dt className="text-xs text-steel">{t('license')}</dt><dd className="font-semibold break-all select-all">{s.licenseNumber ?? <span className="font-normal text-steel">{t('noLicense')}</span>}</dd></div>

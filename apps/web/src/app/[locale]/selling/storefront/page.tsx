@@ -17,7 +17,7 @@ export default async function StorefrontPage({ params }: Props) {
     const shop = await serverGet<ManagedStorefront>('/manage/storefront');
     // At most eight. One that cannot be read is listed by its id, so it can still be taken out.
     const found = await Promise.allSettled(shop.featuredProductIds.map((id) => serverGet<ManagedProduct>(`/manage/products/${encodeURIComponent(id)}`)));
-    const featured = found.flatMap((r): Featured[] => (r.status === 'fulfilled' ? [{ id: r.value.id, title: r.value.title, imageUrl: r.value.images[0]?.url ?? null, status: r.value.status, sku: r.value.sku }] : []));
+    const featured = found.flatMap((r): Featured[] => (r.status === 'fulfilled' ? [{ id: r.value.id, title: r.value.title, image: r.value.images[0] ?? null, status: r.value.status, sku: r.value.sku }] : []));
     return <StorefrontEditor initial={shop} featured={featured} />;
   });
 }

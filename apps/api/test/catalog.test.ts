@@ -237,7 +237,15 @@ describe('suppliers', () => {
     const empty = await t.user('SUPPLIER');
     const all = (await t.guest.get('/suppliers')).body;
     expect(all.items.map((s: SupplierCard) => s.id)).toEqual([german.me.org!.id, supplier.me.org!.id]);
-    expect(all.items[0]).toMatchObject({ categories: ['hats'], productCount: 2, previewImages: [expect.any(String), expect.any(String)] });
+    expect(all.items[0]).toMatchObject({ categories: ['hats'], productCount: 2, previewImages: [{ url: expect.any(String), isAi: false }, { url: expect.any(String), isAi: false }] });
+    // The label comes with the picture, also when only one of two products sharing it says so.
+    const hats = await t.prisma.product.findMany({ where: { orgId: german.me.org!.id }, orderBy: { slug: 'asc' } });
+    await t.prisma.productImage.updateMany({ where: { productId: hats[0]!.id }, data: { isAi: true } });
+    const previews = async () => ((await t.guest.get(`/suppliers/${german.me.org!.slug}`)).body as SupplierCard).previewImages.map((i) => i.isAi).sort();
+    expect(await previews()).toEqual([false, true]);
+    const [ai] = await t.prisma.productImage.findMany({ where: { productId: hats[0]!.id } });
+    await t.prisma.productImage.updateMany({ where: { productId: hats[1]!.id }, data: { url: ai!.url } });
+    expect(await previews()).toEqual([true]);
     const ids = async (q: string) => (await t.guest.get(`/suppliers?${q}`)).body.items.map((s: SupplierCard) => s.id);
     expect(await ids('q=hats since')).toEqual([german.me.org!.id]);
     expect(await ids('category=bags')).toEqual([supplier.me.org!.id]);
@@ -291,6 +299,8 @@ describe('reviews', () => {
     const saved = await t.prisma.product.findUniqueOrThrow({ where: { id: p.id } });
     expect(saved).toMatchObject({ ratingAvg: 3.5, ratingCount: 4 });
     expect(saved.updatedAt).toEqual(before);
+    // Whoever wrote it, nobody at the company is offered a second one.
+    for (const who of [buyer, mate]) expect((await who.get(`/orders/${orders[0]!.id}`)).body.items[0].reviewed).toBe(true);
     const page = await until(async () => { const r = (await t.guest.get(`/products/${p.slug}/reviews`)).body; return r.items.every((x: { translations: object }) => 'zh' in x.translations) ? r : null; });
     expect(page).toMatchObject({ total: 4, page: 1 });
     expect(['Maria L.', '张**']).toContain(page.items[0].author);

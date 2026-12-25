@@ -136,6 +136,11 @@ describe('products', () => {
     expect(p.images.map((i) => i.isAi)).toEqual([true, true]);
     const saved = await owner.put(`/manage/products/${p.id}`, { ...form(p), images: p.images.map((i) => ({ ...i, isAi: false })) });
     expect(saved.body.images.map((i: { isAi: boolean }) => i.isAi)).toEqual([true, true]);
+    expect((await owner.get(`/manage/products?q=${p.sku}`)).body.items[0].image).toEqual({ url: mine.url, isAi: true });
+    // The storefront has no place for a label.
+    const shop = (await owner.get('/manage/storefront')).body as ManagedStorefront;
+    const { status: _a, statusNote: _b, slug: _c, ...fields } = shop;
+    for (const url of [mine.url, 'https://example.test/ai.jpg']) expect((await owner.put('/manage/storefront', { ...fields, bannerUrl: url })).body.fields, url).toHaveProperty('bannerUrl');
   });
 
   it('refuses bad input with the field named', async () => {
@@ -159,7 +164,7 @@ describe('products', () => {
   it('hides products from other companies, buyers and guests', async () => {
     const p = await make();
     const tries = (who: Pick<TestUser, 'get' | 'put' | 'post' | 'patch'>) => Promise.all([
-      who.get(`/manage/products/${p.id}`), who.put(`/manage/products/${p.id}`, form(p)), who.post(`/manage/products/${p.id}/status`, { status: 'ARCHIVED' }), who.patch(`/manage/variants/${p.variants[0]!.id}`, { stock: 0 }),
+      who.get(`/manage/products/${p.id}`), who.put(`/manage/products/${p.id}`, form(p)), who.post(`/manage/products/${p.id}/status`, { status: 'ARCHIVED' }), who.patch(`/manage/variants/${p.variants[0]!.id}`, { stock: 0, stockBefore: 40 }),
     ]);
     expect((await tries(rival)).map((r) => r.status)).toEqual([404, 404, 404, 404]);
     expect((await tries(buyer)).map((r) => r.status)).toEqual([403, 403, 403, 403]);
@@ -167,10 +172,55 @@ describe('products', () => {
     expect((await owner.get(`/manage/products/${p.id}`)).body).toEqual(p);
   });
 
+  it('does not undo a sale made while the stock window was open', async () => {
+    const p = await make();
+    const id = p.variants[0]!.id;
+    const set = (stock: number, stockBefore: number) => agent.patch(`/manage/variants/${id}`, { stock, stockBefore });
+    const now = async () => (await t.prisma.productVariant.findUniqueOrThrow({ where: { id } })).stock;
+    // Someone saw 40 and types 50, but 4 were sold meanwhile.
+    await t.prisma.productVariant.update({ where: { id }, data: { stock: { decrement: 4 } } });
+    expect(await set(50, 40)).toMatchObject({ status: 409, body: { code: 'CONFLICT' } });
+    expect(await now()).toBe(36);
+    await set(50, 36).expect(200);
+    // The same click again is not a conflict with itself.
+    await set(50, 36).expect(200);
+    expect(await now()).toBe(50);
+    // Two people at once: one wins, the other is told.
+    expect((await Promise.all([set(10, 50), set(20, 50)])).map((r) => r.status).sort()).toEqual([200, 409]);
+    expect((await agent.patch('/manage/variants/missing', { stock: 1, stockBefore: 0 })).status).toBe(404);
+  });
+
+  it('gives products written in Chinese a readable address that settles on first publication', async () => {
+    const zh = await make({ title: { zh: '帆布托特包' }, description: { zh: '结实轻便' } });
+    expect(zh.slug).toMatch(/^tote-[0-9a-f]{6}$/);
+    expect((await publish(zh.id)).body.slug).toBe(zh.slug);
+    // An English title that comes after publication leaves the address alone, also when it goes down and up again.
+    await owner.put(`/manage/products/${zh.id}`, { ...form(zh), title: { zh: '帆布托特包', en: 'Harbor tote' } }).expect(200);
+    await owner.post(`/manage/products/${zh.id}/status`, { status: 'DRAFT' });
+    expect((await publish(zh.id)).body.slug).toBe(zh.slug);
+    expect((await t.guest.get(`/products/${zh.slug}`)).status).toBe(200);
+
+    const later = await make({ title: { zh: '帆布托特包' }, description: { zh: '结实轻便' } });
+    await owner.put(`/manage/products/${later.id}`, { ...form(later), title: { zh: '帆布托特包', en: 'Harbor tote' } }).expect(200);
+    expect((await publish(later.id)).body.slug).toBe(`harbor-tote-${later.slug.slice(-6)}`);
+    // Drafts from before this rule start with "item".
+    const old = await make({ title: { zh: '帆布托特包' }, description: { zh: '结实轻便' } });
+    await t.prisma.product.update({ where: { id: old.id }, data: { slug: 'item-abc123' } });
+    expect((await publish(old.id)).body.slug).toBe('tote-abc123');
+    // One that had a name of its own keeps it, even if the title changed before publication.
+    const named = await make({ title: { en: 'Canvas shopper' } });
+    await owner.put(`/manage/products/${named.id}`, { ...form(named), title: { en: 'Market bag' } }).expect(200);
+    expect((await publish(named.id)).body.slug).toBe(named.slug);
+    expect((await t.user('SUPPLIER', { name: '广州星辰箱包' })).me.org!.slug).toMatch(/^factory-[0-9a-f]{6}$/);
+  });
+
   it('sets stock and lists products with search and status', async () => {
     const p = await make({ sku: 'FIND_ME%1', title: { zh: '特别款渔夫帽' } });
-    await agent.patch(`/manage/variants/${p.variants[1]!.id}`, { stock: 60 }).expect(200);
-    for (const stock of [-1, 1.5, '5']) expect((await agent.patch(`/manage/variants/${p.variants[1]!.id}`, { stock })).status).toBe(400);
+    const id = p.variants[1]!.id;
+    const set = (stock: unknown, stockBefore?: number) => agent.patch(`/manage/variants/${id}`, { stock, stockBefore });
+    await set(60, 3).expect(200);
+    for (const stock of [-1, 1.5, '5']) expect((await set(stock, 60)).status).toBe(400);
+    expect((await set(70)).status).toBe(400);
     const rows = async (q: string) => (await owner.get(`/manage/products?${q}`)).body;
     expect(await rows(`q=${encodeURIComponent('渔夫帽')}`)).toMatchObject({ total: 1, items: [{ id: p.id, stock: 100, tierRange: { min: 700, max: 900 }, status: 'DRAFT' }] });
     expect((await rows(`q=${encodeURIComponent('find_me%')}`)).total).toBe(1);
@@ -336,6 +386,7 @@ describe('overview', () => {
     expect(o.daily.reduce((s, d) => s + d.revenue, 0)).toBe(13_000);
     expect(o.daily.at(-1)).toMatchObject({ date: new Date().toISOString().slice(0, 10), revenue: 3000, orders: 1 });
     expect(o.daily.reduce((s, d) => s + d.orders, 0)).toBe(3);
+    expect(o.topProducts[0]!.image).toEqual({ url: 'https://example.test/a.jpg', isAi: false });
     expect(o.topProducts).toMatchObject([{ productId: cap.id, units: 10, revenue: 20_000 }, { productId: tote.id, units: 10, revenue: 10_000 }]);
     expect(o.lowStock.map((v) => [v.sku, v.stock])).toEqual([['RED', 3], ['RED', 3]]);
     expect((await rival.get('/manage/overview')).body).toMatchObject({ revenue30d: 0, openOrders: 0 });

@@ -10,7 +10,7 @@ import { uploadTo } from '@/lib/upload';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { EmptyState, useToast } from '@/components/ui/feedback';
-import { Badge } from '@/components/ui/misc';
+import { AiMark, Badge } from '@/components/ui/misc';
 import { Dialog } from '@/components/ui/overlay';
 import { Time } from '@/components/ui/time';
 import { usePreferences } from '@/components/shell/preferences';
@@ -54,7 +54,7 @@ function DesignForm({ conversationId, base, onDone }: { conversationId: string; 
         {!own && config.ai.images && refs.length < 4 && <label className={pick}><ImagePlus className="size-4.5" aria-hidden />{t('addReference')}<input type="file" multiple accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => void add(e.target.files, 'ref')} /></label>}
         {busy === 'file' && <LoaderCircle className="size-5 animate-spin" aria-label={c('loading')} />}
       </div>
-      {(own || refs.length > 0) && <ul className="flex flex-wrap gap-2">{(own ? [own] : refs).map((f) => <li key={f.id} className="relative"><img src={f.url} alt={f.name} className="size-20 rounded-md border object-cover" /><button type="button" aria-label={t('removeFile', { name: f.name })} onClick={() => (own ? setOwn(null) : setRefs((r) => r.filter((x) => x.id !== f.id)))} className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-ink text-white"><X className="size-4" aria-hidden /></button></li>)}</ul>}
+      {(own || refs.length > 0) && <ul className="flex flex-wrap gap-2">{(own ? [own] : refs).map((f) => <li key={f.id} className="relative"><img src={f.url} alt={f.name} className="size-20 rounded-md border object-cover" />{f.isAi && <AiMark />}<button type="button" aria-label={t('removeFile', { name: f.name })} onClick={() => (own ? setOwn(null) : setRefs((r) => r.filter((x) => x.id !== f.id)))} className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full bg-ink text-white"><X className="size-4" aria-hidden /></button></li>)}</ul>}
       {!own && <p className="text-sm text-steel">{config.ai.images ? t('aiNotice') : t('aiOff')}</p>}
       <Button type="submit" className="self-start" busy={busy === 'send'} disabled={busy === 'file' || (!own && !config.ai.images)}>{own ? t('share') : base ? t('drawChange') : t('draw')}</Button>
     </form>
@@ -63,7 +63,7 @@ function DesignForm({ conversationId, base, onDone }: { conversationId: string; 
 
 function Picture({ v, title, className }: { v: DesignVersionView; title: string; className?: string }) {
   const t = useTranslations('deals.design');
-  if (v.file) return <a href={v.file.url} target="_blank" rel="noopener noreferrer" className={cn('relative block overflow-hidden rounded-md bg-mist', className)}><img src={v.file.url} alt={`${title}, ${t('version', { n: v.version })}`} className="aspect-square w-full object-cover" />{v.source === 'AI' && <Badge className="absolute bottom-2 left-2 bg-white">{t('concept')}</Badge>}</a>;
+  if (v.file) return <a href={v.file.url} target="_blank" rel="noopener noreferrer" className={cn('relative block overflow-hidden rounded-md bg-mist', className)}><img src={v.file.url} alt={`${title}, ${t('version', { n: v.version })}`} className="aspect-square w-full object-cover" />{(v.source === 'AI' || v.file.isAi) && <Badge className="absolute bottom-2 left-2 bg-white">{t('concept')}</Badge>}</a>;
   return <div className={cn('grid aspect-square place-items-center rounded-md bg-mist p-4 text-center text-sm text-steel', className)}>{v.status === 'GENERATING' ? <span className="flex flex-col items-center gap-2" role="status"><LoaderCircle className="size-6 animate-spin" aria-hidden />{t('drawing')}</span> : <span className="text-alert">{t('failed')}</span>}</div>;
 }
 
@@ -86,7 +86,7 @@ function OneDesign({ design: d, side, conversationId, onChanged }: { design: Des
     <section>
       <div className="mb-3 flex items-start justify-between gap-3"><h3 className="text-base">{d.title}</h3>{d.agreedVersionId === v.id ? <Badge tone="ok">{t('agreed')}</Badge> : <Badge>{t('version', { n: v.version })}</Badge>}</div>
       {compare && base ? <div className="grid grid-cols-2 gap-2"><figure><Picture v={base} title={d.title} /><figcaption className="mt-1 text-xs text-steel">{t('version', { n: base.version })}</figcaption></figure><figure><Picture v={v} title={d.title} /><figcaption className="mt-1 text-xs text-steel">{t('version', { n: v.version })}</figcaption></figure></div> : <Picture v={v} title={d.title} />}
-      {versions.length > 1 && <div className="mt-2 flex gap-2 overflow-x-auto p-0.5" role="group" aria-label={t('versions')}>{versions.map((x) => <button key={x.id} onClick={() => setPicked(x.id)} aria-pressed={x.id === v.id} aria-label={t('version', { n: x.version })} className="relative size-14 shrink-0 overflow-hidden rounded-md border bg-mist text-xs font-medium aria-pressed:outline-2 aria-pressed:outline-navy">{x.file ? <img src={x.file.url} alt="" className="size-full object-cover" /> : x.version}{x.id === d.agreedVersionId && <Check className="absolute right-0.5 bottom-0.5 size-4 rounded-full bg-ok p-0.5 text-white" aria-hidden />}</button>)}</div>}
+      {versions.length > 1 && <div className="mt-2 flex gap-2 overflow-x-auto p-0.5" role="group" aria-label={t('versions')}>{versions.map((x) => <button key={x.id} onClick={() => setPicked(x.id)} aria-pressed={x.id === v.id} aria-label={t('version', { n: x.version })} className="relative size-14 shrink-0 overflow-hidden rounded-md border bg-mist text-xs font-medium aria-pressed:outline-2 aria-pressed:outline-navy">{x.file ? <><img src={x.file.url} alt="" className="size-full object-cover" />{(x.source === 'AI' || x.file.isAi) && <AiMark />}</> : x.version}{x.id === d.agreedVersionId && <Check className="absolute right-0.5 bottom-0.5 size-4 rounded-full bg-ok p-0.5 text-white" aria-hidden />}</button>)}</div>}
       <p className="mt-3 text-xs text-steel">{t(v.source === 'AI' ? 'askedBy' : 'sharedBy', { name: v.createdBy.name })} <Time value={v.createdAt} format="full" /></p>
       {v.instructions && <div className="mt-1 text-sm"><p className="whitespace-pre-wrap">{translated ?? v.instructions}</p>{translated && <p className="mt-0.5 text-xs whitespace-pre-wrap text-steel">{v.instructions}</p>}</div>}
       {v.status === 'READY' && <ul className="mt-3 flex flex-col gap-1 text-sm">{([side, other] as const).map((s) => <li key={s} className={cn('flex items-center gap-2', v.approvedBy.includes(s) ? 'text-ok' : 'text-steel')}><Check className={cn('size-4', !v.approvedBy.includes(s) && 'opacity-30')} aria-hidden />{v.approvedBy.includes(s) ? t(s === side ? 'youApproved' : 'theyApproved') : t(s === side ? 'youNotYet' : 'theyNotYet')}</li>)}</ul>}

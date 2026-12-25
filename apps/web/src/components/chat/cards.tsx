@@ -8,6 +8,7 @@ import { Badge, T } from '@/components/ui/misc';
 import { Money } from '@/components/ui/money';
 import { Button } from '@/components/ui/button';
 import { Time } from '@/components/ui/time';
+import { Thumb } from '../selling/thumb';
 import { SpecRows } from '../deals/spec-rows';
 import { QuoteStatusBadge } from '../deals/quote-status';
 import type { DealTab } from '../deals/deal-panel';
@@ -15,6 +16,7 @@ import type { DealTab } from '../deals/deal-panel';
 const size = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 
 export function Files({ files }: { files: FileView[] }) {
+  const c = useTranslations('common');
   if (!files.length) return null;
   const pictures = files.filter((f) => f.mime.startsWith('image/'));
   const documents = files.filter((f) => !f.mime.startsWith('image/'));
@@ -23,8 +25,9 @@ export function Files({ files }: { files: FileView[] }) {
       {pictures.length > 0 && (
         <div className={cn('grid gap-1.5', pictures.length > 1 && 'grid-cols-2')}>
           {pictures.map((f) => (
-            <a key={f.id} href={f.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-md bg-mist">
+            <a key={f.id} href={f.url} target="_blank" rel="noopener noreferrer" className="relative block overflow-hidden rounded-md bg-mist">
               <img src={f.url} alt={f.name} width={f.width ?? undefined} height={f.height ?? undefined} loading="lazy" className={cn('w-full object-cover', pictures.length > 1 ? 'aspect-square' : 'max-h-80')} />
+              {f.isAi && <Badge className="absolute bottom-2 left-2 bg-white">{c('aiImage')}</Badge>}
             </a>
           ))}
         </div>
@@ -55,7 +58,7 @@ export function Card({ card, message, onOpen }: { card: MessageCard; message: Me
       if (!p) return <Missing />;
       return (
         <Link href={`/product/${p.slug}`} className={cn(frame, 'flex gap-3 p-3 hover:border-navy')}>
-          {p.image && <img src={p.image.url} alt="" className="size-18 rounded-md object-cover" loading="lazy" />}
+          {p.image && <Thumb image={p.image} px={300} className="size-18 rounded-md" />}
           <span className="min-w-0 self-center"><span className="line-clamp-2 text-sm font-semibold"><T text={p.title} /></span><span className="data mt-1 block text-xs text-steel">{t('moq', { count: p.moq })}</span></span>
         </Link>
       );
@@ -63,7 +66,7 @@ export function Card({ card, message, onOpen }: { card: MessageCard; message: Me
     case 'RFQ': {
       const r = card.rfq;
       if (!r) return <Missing />;
-      return <div className={frame}><div className="flex items-start justify-between gap-3"><p className="font-semibold">{t('rfq')}</p><Badge>{r.number}</Badge></div>{!message.text && <p className="mt-1 text-sm">{r.title}</p>}<SpecRows className="mt-3" fields={r.fields} translations={card.fieldTranslations[locale]} only={SPEC_FIELDS.filter((f) => f !== 'notes')} />{r.closed ? <p className="mt-3 text-sm font-medium">{t('rfqClosed')}</p> : r.closesAt && <p className="mt-3 text-xs text-steel">{t('answerBy')} <Time value={r.closesAt} /></p>}</div>;
+      return <div className={frame}><div className="flex items-start justify-between gap-3"><p className="font-semibold">{t('rfq')}</p><Badge>{r.number}</Badge></div>{!message.text && <p className="mt-1 text-sm">{r.title}</p>}<SpecRows className="mt-3" fields={r.fields} translations={card.fieldTranslations[locale]} only={SPEC_FIELDS.filter((f) => f !== 'notes' && !(f === 'product' && r.fields.product === r.title))} />{r.closed ? <p className="mt-3 text-sm font-medium">{t('rfqClosed')}</p> : r.closesAt && <p className="mt-3 text-xs text-steel">{t('answerBy')} <Time value={r.closesAt} /></p>}</div>;
     }
     case 'SPEC': {
       const s = card.spec;
@@ -87,7 +90,7 @@ export function Card({ card, message, onOpen }: { card: MessageCard; message: Me
             <div><p className="font-semibold">{r.version === 1 ? t('quote') : t('counter')}</p><p className="data text-xs text-steel">{q.number}, {t('version', { n: r.version })}</p></div>
             {latest ? <QuoteStatusBadge quote={q} /> : <Badge>{t('replaced')}</Badge>}
           </div>
-          <ul className="mt-3 space-y-1 text-sm">{r.items.slice(0, 3).map((i, n) => <li key={n} className="flex justify-between gap-3"><span className="min-w-0 truncate">{i.description}</span><span className="data shrink-0">{i.quantity.toLocaleString()} × <Money amount={i.unitPrice} currency={r.currency} /></span></li>)}</ul>
+          <ul className="mt-3 space-y-1 text-sm">{r.items.slice(0, 3).map((i, n) => <li key={n} className="flex justify-between gap-3"><span className="line-clamp-3 min-w-0 break-words">{i.description}</span><span className="data shrink-0">{i.quantity.toLocaleString()} × <Money amount={i.unitPrice} currency={r.currency} /></span></li>)}</ul>
           {r.items.length > 3 && <p className="mt-1 text-xs text-steel">{t('moreItems', { count: r.items.length - 3 })}</p>}
           <div className="mt-3 flex items-baseline justify-between border-t pt-3"><span className="text-sm text-steel">{t('total')}</span><Money amount={r.total} currency={r.currency} className="text-lg font-semibold" /></div>
           {latest && <Button size="sm" className="mt-3 w-full" variant={q.waitingFor ? 'primary' : 'secondary'} onClick={() => onOpen('quotes', q.id)}>{t('openQuote')}</Button>}
@@ -105,7 +108,7 @@ export function Card({ card, message, onOpen }: { card: MessageCard; message: Me
           <div className="p-4">
             <div className="flex items-start justify-between gap-3"><p className="font-semibold">{card.design.title}</p><Badge>{t('version', { n: v.version })}</Badge></div>
             {v.status === 'FAILED' && <p className="mt-1 text-sm text-alert">{t('drawFailed')}</p>}
-            {v.source === 'AI' && <p className="mt-1 text-xs text-steel">{t('concept')}</p>}
+            {(v.source === 'AI' || v.file?.isAi) && <p className="mt-1 text-xs text-steel">{t('concept')}</p>}
             <Button size="sm" variant="secondary" className="mt-3" onClick={() => onOpen('designs', card.design!.id)}>{t('openDesign')}</Button>
           </div>
         </div>
@@ -114,7 +117,7 @@ export function Card({ card, message, onOpen }: { card: MessageCard; message: Me
     case 'ORDER': {
       const o = card.order;
       if (!o) return <Missing />;
-      return <div className={frame}><div className="flex items-start justify-between gap-3"><p className="font-semibold">{t('order')}</p><Badge tone="ok">{t(`orderStatus.${o.status}`)}</Badge></div><div className="mt-2 flex items-baseline justify-between"><span className="data text-sm text-steel">{o.number}</span><Money amount={o.total} currency={o.currency as Currency} className="text-lg font-semibold" /></div><Button asChild size="sm" variant="secondary" className="mt-3"><Link href={`/orders/${o.id}`}>{t('openOrder')}</Link></Button></div>;
+      return <div className={frame}><div className="flex items-start justify-between gap-3"><p className="font-semibold">{t('order')}</p><Badge tone={o.status === 'CANCELLED' ? 'alert' : 'ok'}>{t(`orderStatus.${o.status}`)}</Badge></div><p className="mt-1 text-sm"><T text={o.title} />{o.itemCount > 1 && <span className="block text-xs text-steel">{t('moreItems', { count: o.itemCount - 1 })}</span>}</p><div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4"><span className="data text-sm text-steel">{o.number}</span><Money amount={o.total} currency={o.currency as Currency} className="text-lg font-semibold" /></div><Button asChild size="sm" variant="secondary" className="mt-3"><Link href={`/orders/${o.id}`}>{t('openOrder')}</Link></Button></div>;
     }
   }
   void message;

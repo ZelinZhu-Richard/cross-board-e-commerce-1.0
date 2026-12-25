@@ -100,7 +100,7 @@ describe('another company', () => {
     const p = await product('Private edits');
     const before = await get(`/manage/products/${p.id}`, supplier);
     for (const [who, status] of [[rival, 404], [buyer, 403], [admin, 403], [t.guest, 401]] as const) {
-      const res = await Promise.all([who.get(`/manage/products/${p.id}`), who.put(`/manage/products/${p.id}`, p.body), who.post(`/manage/products/${p.id}/status`, { status: 'ARCHIVED' }), who.patch(`/manage/variants/${p.variantId}`, { stock: 0 })]);
+      const res = await Promise.all([who.get(`/manage/products/${p.id}`), who.put(`/manage/products/${p.id}`, p.body), who.post(`/manage/products/${p.id}/status`, { status: 'ARCHIVED' }), who.patch(`/manage/variants/${p.variantId}`, { stock: 0, stockBefore: 5 })]);
       expect(res.map((r) => r.status)).toEqual([status, status, status, status]);
     }
     const picture = await (await import('sharp')).default({ create: { width: 8, height: 8, channels: 3, background: '#224466' } }).png().toBuffer();

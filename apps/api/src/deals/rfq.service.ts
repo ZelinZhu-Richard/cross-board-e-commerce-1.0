@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { Injectable, Logger } from '@nestjs/common';
-import { convertMinor, type Currency, rfqSchema, type RfqDetail, type RfqRow } from '@zelo/shared';
+import { convertMinor, type Currency, rfqSchema, type RfqCardView, type RfqDetail, type RfqRow } from '@zelo/shared';
 import type { z } from 'zod';
 import type { OrgActor } from '../auth/session.js';
 import { ChatService } from '../chat/chat.service.js';
@@ -10,7 +10,7 @@ import { reference } from '../core/ids.js';
 import { PrismaService } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
 import { asCurrency, supplierRef, supplierRefSelect } from '../core/views.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import type { Prisma, Rfq } from '../generated/prisma/client.js';
 import { NotificationService } from '../notifications/notifications.js';
 import { DealTranslator } from './deal-translator.js';
 import { quoteInclude, quoteView, rfqCardView, type QuoteRow } from './deal-views.js';
@@ -18,7 +18,7 @@ import { filledFields } from './spec.service.js';
 import { storableInput } from './storable.js';
 
 const REPEAT_MS = 30_000;
-interface Sent { conversationId: string; supplierOrgId: string; messageIds: string[] }
+interface Sent { conversationId: string; supplierOrgId: string; messageId: string }
 const allQuotes = { orderBy: { createdAt: 'desc' }, include: quoteInclude } as const satisfies Prisma.Conversation$quotesArgs;
 
 /** The quote that speaks for a supplier: the newest still on the table, else the agreed one, else the newest. */
@@ -31,6 +31,16 @@ function supplierPrice(q: QuoteRow | undefined): { amount: number; currency: Cur
   if (q.status === 'OPEN' && q.revisions[0]!.validUntil <= new Date()) return null;
   const r = q.status === 'ACCEPTED' ? q.revisions.find((x) => x.id === q.acceptedRevisionId) : q.revisions.find((x) => x.proposedByOrgId === q.conversation.supplierOrgId);
   return r ? { amount: r.total, currency: asCurrency(r.currency) } : null;
+}
+/** The request as its buyer sees it, with what came of it. */
+function outcome(r: Rfq & { conversations: { id: string; supplierOrg: Parameters<typeof supplierRef>[0]; quotes: QuoteRow[] }[] }): RfqCardView & Pick<RfqDetail, 'state' | 'orders'> {
+  const card = rfqCardView(r);
+  const orders = r.conversations.flatMap((c) => c.quotes.flatMap((q) => {
+    const { id, name, names } = supplierRef(c.supplierOrg);
+    return q.order ? [{ id: q.order.id, number: q.order.number, status: q.order.status, conversationId: c.id, supplier: { id, name, names } }] : [];
+  }));
+  const live = orders.filter((o) => o.status !== 'CANCELLED');
+  return { ...card, orders, state: live.length ? (live.every((o) => o.status === 'DELIVERED') ? 'DELIVERED' : 'ORDERED') : card.closed ? 'CLOSED' : 'OPEN' };
 }
 const inUsd = (p: { amount: number; currency: Currency }) => convertMinor(p.amount, p.currency, 'USD');
 
@@ -70,10 +80,10 @@ export class RfqService {
         const productId = product?.orgId === supplierOrgId ? product.id : null;
         const c = await tx.conversation.create({ data: { buyerOrgId: actor.org.id, supplierOrgId, subject: input.title, rfqId: rfq.id, productId } });
         const from = { conversationId: c.id, senderId: actor.userId, senderOrgId: actor.org.id };
-        const card = await this.chat.append(tx, { ...from, clientId: `srv:rfq:${rfq.id}`, kind: 'RFQ', refId: rfq.id, text: input.title }, targets.get(supplierOrgId));
-        const details = await this.chat.append(tx, { ...from, clientId: `srv:rfq-details:${rfq.id}`, kind: 'TEXT', text: input.details }, targets.get(supplierOrgId));
+        // One message: the card shows the figures and this text says the rest, so nothing arrives twice and all of it is translated and searchable.
+        const { id: messageId } = await this.chat.append(tx, { ...from, clientId: `srv:rfq:${rfq.id}`, kind: 'RFQ', refId: rfq.id, text: `${input.title}\n\n${input.details}` }, targets.get(supplierOrgId));
         if (Object.keys(fields).length) specIds.push((await tx.specRevision.create({ data: { conversationId: c.id, version: 1, fields, locale: input.locale, createdById: actor.userId }, select: { id: true } })).id);
-        sent.push({ conversationId: c.id, supplierOrgId, messageIds: [card.id, details.id] });
+        sent.push({ conversationId: c.id, supplierOrgId, messageId });
       }
       return { id: rfq.id, sent, specIds };
     }, { timeout: 20_000, maxWait: 5_000 });
@@ -86,17 +96,17 @@ export class RfqService {
   /** The request is saved by now: trouble reaching one supplier's screens must not hide it or stop the rest. */
   private async deliver(actor: OrgActor, s: Sent, title: string) {
     try {
-      for (const messageId of s.messageIds) await this.chat.announce(messageId);
+      await this.chat.announce(s.messageId);
       await this.notifications.toOrg(s.supplierOrgId, 'RFQ_RECEIVED', { from: actor.name, subject: title }, `/messages/${s.conversationId}`);
     } catch (e) { this.log.error(`delivery to conversation ${s.conversationId}: ${(e as Error).message}`); }
   }
 
   async list(actor: OrgActor): Promise<RfqRow[]> {
-    const rows = await this.prisma.rfq.findMany({ where: { buyerOrgId: actor.org.id }, orderBy: { createdAt: 'desc' }, take: 100, include: { conversations: { select: { quotes: allQuotes } } } });
+    const rows = await this.prisma.rfq.findMany({ where: { buyerOrgId: actor.org.id }, orderBy: { createdAt: 'desc' }, take: 100, include: { conversations: { orderBy: { createdAt: 'asc' }, select: { id: true, supplierOrg: { select: supplierRefSelect }, quotes: allQuotes } } } });
     return rows.map((r) => {
       const quotes = r.conversations.flatMap((c) => mainQuote(c.quotes) ?? []);
       const prices = quotes.map(supplierPrice).filter((p) => p !== null).sort((a, b) => inUsd(a) - inUsd(b));
-      return { ...rfqCardView(r), createdAt: r.createdAt.toISOString(), suppliers: r.conversations.length, quotes: quotes.length, bestTotal: prices[0] ?? null };
+      return { ...outcome(r), createdAt: r.createdAt.toISOString(), suppliers: r.conversations.length, quotes: quotes.length, bestTotal: prices[0] ?? null };
     });
   }
 
@@ -111,7 +121,7 @@ export class RfqService {
     if (!r) throw notFound();
     const { names } = await this.views.people(r.conversations.flatMap((c) => c.quotes.flatMap((q) => q.revisions.map((v) => v.createdById))));
     return {
-      ...rfqCardView(r), createdAt: r.createdAt.toISOString(),
+      ...outcome(r), createdAt: r.createdAt.toISOString(),
       responses: r.conversations.map((c) => {
         const { city: _, ...supplier } = supplierRef(c.supplierOrg);
         const quote = mainQuote(c.quotes);

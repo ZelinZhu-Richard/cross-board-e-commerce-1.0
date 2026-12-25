@@ -42,7 +42,7 @@ export class AuthService {
         const name = input.companyName || input.name;
         const org = await tx.organization.create({
           data: {
-            type: input.accountType!, name, names: { [input.locale]: name }, slug: slugify(name), country: input.country ?? (input.locale === 'zh' ? 'CN' : 'US'),
+            type: input.accountType!, name, names: { [input.locale]: name }, slug: slugify(name, input.accountType === 'SUPPLIER' ? 'factory' : 'company'), country: input.country ?? (input.locale === 'zh' ? 'CN' : 'US'),
             members: { create: { userId: user.id, role: 'OWNER' } }, supplier: input.accountType === 'SUPPLIER' ? { create: {} } : undefined,
           },
         });

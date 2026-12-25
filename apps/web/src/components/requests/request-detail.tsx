@@ -7,11 +7,13 @@ import { Link } from '@/i18n/routing';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/feedback';
-import { Badge } from '@/components/ui/misc';
+import { T } from '@/components/ui/misc';
 import { Dialog } from '@/components/ui/overlay';
 import { Time } from '@/components/ui/time';
 import { SpecRows } from '@/components/deals/spec-rows';
+import { OrderStatusBadge } from '@/components/orders/status';
 import { OfferTable } from './offer-table';
+import { RequestState } from './request-state';
 import { useLive } from './use-live';
 
 export function RequestDetail({ initial, conversations: rows }: { initial: RfqDetail; conversations: ConversationRow[] }) {
@@ -38,6 +40,7 @@ export function RequestDetail({ initial, conversations: rows }: { initial: RfqDe
       leave();
     } catch (e) { toast.fail(e); } finally { setBusy(false); }
   };
+  const ordered = r.orders.filter((o) => o.status !== 'CANCELLED');
   const lang = r.locale === 'zh' ? 'zh-Hans' : 'en';
   // The name of the product is the title already.
   const shown = SPEC_FIELDS.filter((f) => r.fields[f] !== undefined && !(f === 'product' && r.fields.product === r.title));
@@ -50,12 +53,19 @@ export function RequestDetail({ initial, conversations: rows }: { initial: RfqDe
         <div className="min-w-0 max-w-3xl">
           <h1 ref={heading} tabIndex={-1} lang={lang} className="text-2xl break-words">{r.title}</h1>
           <p className="data mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-steel">
-            <Badge tone={r.closed ? 'neutral' : 'ok'}>{t(r.closed ? 'closed' : 'open')}</Badge><span>{r.number}</span>
+            <RequestState state={r.state} /><span>{r.number}</span>
             <span>{t('sent')} <Time value={r.createdAt} /></span>{r.closesAt && <span>{t('answerBy')} <Time value={r.closesAt} /></span>}
           </p>
         </div>
         {!r.closed && <Button ref={closeButton} variant="secondary" onClick={() => setAsking(true)}>{t('close')}</Button>}
       </header>
+      {ordered.length > 0 && (
+        <section aria-labelledby="ordered-heading" className="mt-6 rounded-md bg-ok-tint px-4 py-3 md:px-5">
+          <h2 id="ordered-heading" className="text-base">{t('ordered')}</h2>
+          <ul className="mt-1">{ordered.map((o) => <li key={o.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"><Link href={`/orders/${o.id}`} className="inline-flex min-h-10 items-center font-medium underline-offset-4 hover:underline"><T text={o.supplier.names} fallback={o.supplier.name} /><span className="data ml-3 font-normal">{o.number}</span></Link><OrderStatusBadge status={o.status} /></li>)}</ul>
+          {!r.closed && r.responses.length > 1 && <p className="mt-1 max-w-prose text-sm">{t('stillOpen')}</p>}
+        </section>
+      )}
       <section aria-label={t('request')} className="grid gap-x-16 gap-y-8 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <p lang={lang} className="max-w-prose break-words whitespace-pre-wrap">{r.details}</p>
         {shown.length > 0 && <SpecRows fields={r.fields} translations={asWritten} only={shown} className="content-start" />}

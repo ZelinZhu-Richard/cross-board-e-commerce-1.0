@@ -5,7 +5,6 @@ import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/cn';
 import { serverGet } from '@/lib/server-api';
 import { getOverview, requireAdmin } from '@/components/admin/data';
-import { isDemoId } from '@/components/admin/demo';
 import { formatUsd, sharePercent } from '@/components/admin/format';
 import { AdminHeading } from '@/components/admin/heading';
 import { SpendChart } from '@/components/admin/spend-chart';
@@ -43,7 +42,7 @@ export default async function AdminOverviewPage({ params }: Props) {
             <h3 className="border-b pb-2 text-sm font-medium text-steel">{t('toVerify', { count: pending.length })}</h3>
             <ul>{pending.slice(0, SHOWN).map((s) => (
               <li key={s.orgId} className={waiting}>
-                <div className="min-w-0"><p className="flex flex-wrap items-center gap-2 font-medium">{pickText(s.names, locale) || s.name}{isDemoId(s.orgId) && <DemoBadge />}</p><p className="data text-sm break-all text-steel">{s.licenseNumber ? t('license', { number: s.licenseNumber }) : t('noLicense')}</p></div>
+                <div className="min-w-0"><p className="flex flex-wrap items-center gap-2 font-medium">{pickText(s.names, locale) || s.name}{s.isDemo && <DemoBadge />}</p><p className="data text-sm break-all text-steel">{s.licenseNumber ? t('license', { number: s.licenseNumber }) : t('noLicense')}</p></div>
                 <Button asChild variant="secondary" size="sm" className="h-10"><Link href={`/admin/suppliers#${s.orgId}`}>{t('check')}</Link></Button>
               </li>
             ))}</ul>

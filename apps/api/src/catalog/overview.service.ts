@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { convertMinor, type SupplierOverview } from '@zelo/shared';
 import type { OrgActor } from '../auth/session.js';
 import { PrismaService } from '../core/prisma.js';
-import { asCurrency, titleOf } from '../core/views.js';
+import { asCurrency, picture, titleOf } from '../core/views.js';
 import { SupplierService } from './suppliers.service.js';
 
 const DAY = 86_400_000;
@@ -66,7 +66,7 @@ export class OverviewService {
     const total = new Map<string, { units: number; revenue: number }>();
     for (const s of sold) { const t = total.get(s.productId) ?? { units: 0, revenue: 0 }; total.set(s.productId, { units: t.units + s.units, revenue: t.revenue + s.revenue }); }
     const best = [...total].sort((a, b) => b[1].revenue - a[1].revenue || b[1].units - a[1].units).slice(0, 5);
-    const rows = await this.prisma.product.findMany({ where: { id: { in: best.map(([id]) => id) } }, select: { id: true, translations: { select: { locale: true, title: true } }, images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } } } });
-    return best.flatMap(([productId, t]) => { const p = rows.find((r) => r.id === productId); return p ? [{ productId, title: titleOf(p.translations), imageUrl: p.images[0]?.url ?? null, ...t }] : []; });
+    const rows = await this.prisma.product.findMany({ where: { id: { in: best.map(([id]) => id) } }, select: { id: true, translations: { select: { locale: true, title: true } }, images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true, isAi: true } } } });
+    return best.flatMap(([productId, t]) => { const p = rows.find((r) => r.id === productId); return p ? [{ productId, title: titleOf(p.translations), image: picture(p.images[0]?.url, p.images[0]?.isAi), ...t }] : []; });
   }
 }

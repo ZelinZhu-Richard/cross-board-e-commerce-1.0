@@ -71,7 +71,7 @@ export const ORDERS: OrderSeed[] = [
   },
   {
     key: 'suede-loafers', kind: 'RETAIL', by: 'yutong', supplier: 'xuanyu', placedAt: [21, '20:10'], address: 'toronto',
-    items: [{ product: 'tan-suede-bit-loafers', variant: 3, quantity: 1 }], stages: [], cancelled: { at: [20, '14:15'], reason: '尺码选错了，重新下单' },
+    items: [{ product: 'tan-suede-bit-loafers', variant: 3, quantity: 1 }], stages: [], cancelled: { at: [20, '14:15'], reason: '尺码选错了，重新下单', reasonTr: 'Wrong size, ordering again' },
   },
 ];
 

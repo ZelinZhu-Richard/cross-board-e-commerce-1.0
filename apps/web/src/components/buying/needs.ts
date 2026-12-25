@@ -1,5 +1,4 @@
-import type { BuyerOverview, OrderDetail, OrderRow } from '@zelo/shared';
-import { nextMove } from '../orders/order-flow';
+import type { BuyerOverview, OrderRow } from '@zelo/shared';
 
 type Money = { amount: number; currency: OrderRow['currency'] };
 export type Need =
@@ -7,12 +6,12 @@ export type Need =
   | { kind: 'PAY' | 'ADDRESS' | 'DESIGN_APPROVED' | 'SAMPLE_APPROVED' | 'DELIVERED'; id: string; href: string; order: OrderRow; money: Money };
 
 /** What only this buyer can move forward: offers that run out first, then money, then approvals and deliveries. */
-export function needsOf(overview: BuyerOverview, orders: OrderDetail[]): Need[] {
+export function needsOf(overview: Pick<BuyerOverview, 'openQuotes' | 'activeOrders'>): Need[] {
   const quotes = overview.openQuotes.filter((q) => q.waitingFor === 'BUYER').sort((a, b) => a.validUntil.localeCompare(b.validUntil))
     .map((q): Need => ({ kind: 'QUOTE', id: q.quoteId, conversationId: q.conversationId, href: `/messages/${q.conversationId}`, name: { plain: q.supplierName }, number: q.number, money: { amount: q.total, currency: q.currency }, until: q.validUntil }));
   const RANK = ['PAY', 'ADDRESS', 'DESIGN_APPROVED', 'SAMPLE_APPROVED', 'DELIVERED'];
-  const steps = orders.flatMap((o): Need[] => {
-    const move = nextMove(o);
+  const steps = overview.activeOrders.flatMap((o): Need[] => {
+    const move = o.next;
     if (!move || move.kind === 'UNKNOWN' || move.side !== 'BUYER') return [];
     const base = { id: o.id, href: `/orders/${o.id}`, order: o, money: { amount: o.total, currency: o.currency } };
     if (move.kind === 'PAY') return [{ ...base, kind: 'PAY', money: { amount: move.payment.amount, currency: move.payment.currency } }];

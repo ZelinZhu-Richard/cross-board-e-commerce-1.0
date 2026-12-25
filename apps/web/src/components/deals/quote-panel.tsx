@@ -14,6 +14,7 @@ import { Dialog } from '@/components/ui/overlay';
 import { Time } from '@/components/ui/time';
 import { SpecRows } from './spec-rows';
 import { QuoteForm } from './quote-form';
+import { priceHints, quoteStart } from './quote-start';
 import { QuoteStatusBadge } from './quote-status';
 
 /** One offer in full. With `before`, whatever changed since that offer is marked in words and weight. */
@@ -121,10 +122,7 @@ export function QuotePanel({ conversation: c, focusId, draft, onDraftDone }: { c
   const [writing, setWriting] = useState(false);
   const refresh = () => void client.invalidateQueries({ queryKey: ['conversation', c.id] });
   const close = () => { setWriting(false); onDraftDone(); };
-  const start: QuoteDraft = draft ?? {
-    currency: c.spec?.fields.targetPrice?.currency ?? 'USD', leadTimeDays: 30,
-    items: c.spec?.fields.product || c.product ? [{ description: c.spec?.fields.product ?? c.product!.title.en ?? c.product!.title.zh ?? '', quantity: c.spec?.fields.quantity ?? c.product?.moq ?? 1, unitPrice: 0 }] : undefined,
-  };
+  const start = draft ?? quoteStart(c);
   const supplier = c.mySide === 'SUPPLIER';
   return (
     <div className="flex flex-col gap-8">
@@ -132,7 +130,7 @@ export function QuotePanel({ conversation: c, focusId, draft, onDraftDone }: { c
       {c.quotes.map((q) => <OneQuote key={q.id} quote={q} spec={c.spec} side={c.mySide} highlighted={q.id === focusId} onChanged={refresh} />)}
       {!c.quotes.length && <EmptyState title={t('emptyTitle')} body={supplier ? t('emptySupplier') : t('emptyBuyer')} action={supplier ? <Button onClick={() => setWriting(true)}>{t('new')}</Button> : undefined} className="px-5 py-6 md:px-5" />}
       <Dialog open={writing || !!draft} onOpenChange={(o) => !o && close()} title={t('newTitle')} description={draft ? t('fromChat') : t('newBody')} className="md:w-[min(94vw,44rem)]">
-        <QuoteForm start={start} spec={c.spec} onMoved={refresh} target={{ conversationId: c.id }} onCancel={close} onStale={() => { close(); refresh(); }} onDone={() => { close(); refresh(); }} />
+        <QuoteForm start={start} hintsFor={(quantity) => priceHints(c, quantity)} spec={c.spec} onMoved={refresh} target={{ conversationId: c.id }} onCancel={close} onStale={() => { close(); refresh(); }} onDone={() => { close(); refresh(); }} />
       </Dialog>
     </div>
   );

@@ -91,6 +91,7 @@
     "description": "品名及说明",
     "quantity": "数量",
     "unitPrice": "单价",
+    "hint": { "TARGET": "买家目标价", "LIST": "您的标价（数量 {count, number}）", "use": "采用", "useThis": "采用 {price} 作为单价", "otherCurrency": "币种不同" },
     "removeItem": "删除此项",
     "addItem": "添加一项",
     "fees": "一次性费用",

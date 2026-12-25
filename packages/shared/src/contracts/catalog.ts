@@ -27,7 +27,7 @@ import { currencySchema, idSchema, localeSchema, localizedTextSchema, minorSchem
  * POST /manage/products                ProductInput -> ManagedProduct
  * PUT  /manage/products/:id            ProductInput -> ManagedProduct
  * POST /manage/products/:id/status     { status: 'DRAFT'|'PUBLISHED'|'ARCHIVED' } -> ManagedProduct
- * PATCH /manage/variants/:id           { stock } -> {ok}
+ * PATCH /manage/variants/:id           { stock, stockBefore } -> {ok}      409 CONFLICT if the stock is no longer stockBefore
  * POST /manage/products/assist         ListingAssistInput -> ListingAssistResult  (AI draft only, never saves)
  * GET  /manage/storefront              -> StorefrontInput & { status, statusNote }
  * PUT  /manage/storefront              StorefrontInput -> same
@@ -74,7 +74,9 @@ export const productQuerySchema = z.object({
 });
 export type ProductQuery = z.input<typeof productQuerySchema>;
 
-export interface ImageView { url: string; alt: LocalizedText; isAi: boolean; credit: string | null }
+/** A picture where only the picture itself is shown. One made by AI is labelled wherever it appears. */
+export interface Picture { url: string; isAi: boolean }
+export interface ImageView extends Picture { alt: LocalizedText; credit: string | null }
 
 export interface SupplierRef {
   id: string;
@@ -154,7 +156,7 @@ export interface SupplierCard extends SupplierRef {
   ratingCount: number;
   /** Median minutes to first reply over the last 90 days; null without enough data. */
   responseMinutes: number | null;
-  previewImages: string[];
+  previewImages: Picture[];
 }
 export const supplierQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
@@ -257,12 +259,13 @@ export type ManagedProduct = z.output<typeof productInputSchema> & { id: string;
   /** What the administrator wrote when taking the product down. */
   blockReason: string | null };
 export interface ManagedProductRow {
-  id: string; slug: string; sku: string; title: LocalizedText; imageUrl: string | null; status: ProductStatus;
+  id: string; slug: string; sku: string; title: LocalizedText; image: Picture | null; status: ProductStatus;
   currency: Currency; retailPrice: number | null; tierRange: { min: number; max: number } | null; moq: number;
   stock: number; soldCount: number; updatedAt: string;
 }
 export const productStatusSchema = z.object({ status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']) });
-export const stockSchema = z.object({ stock: z.int().min(0).max(10_000_000) });
+/** `stockBefore` is the figure the person was looking at. If it has moved since, by a sale for example, the answer is CONFLICT and nothing changes. */
+export const stockSchema = z.object({ stock: z.int().min(0).max(10_000_000), stockBefore: z.int().min(0) });
 
 export const listingAssistSchema = z.object({
   /** Whatever the supplier typed, in any language. */
@@ -314,7 +317,7 @@ export interface SupplierOverview {
   waitingReply: number;
   openQuotes: number;
   lowStock: { variantId: string; productId: string; title: LocalizedText; sku: string; stock: number }[];
-  topProducts: { productId: string; title: LocalizedText; imageUrl: string | null; units: number; revenue: number }[];
+  topProducts: { productId: string; title: LocalizedText; image: Picture | null; units: number; revenue: number }[];
   responseMinutes: number | null;
 }
 
