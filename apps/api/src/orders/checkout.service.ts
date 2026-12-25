@@ -1,0 +1,115 @@
+import { Injectable, Logger } from '@nestjs/common';
+import type { checkoutSchema } from '@zelo/shared';
+import type { z } from 'zod';
+import type { OrgActor } from '../auth/session.js';
+import { AppError } from '../core/errors.js';
+import { reference } from '../core/ids.js';
+import { PrismaService, type Tx } from '../core/prisma.js';
+import { titleOf } from '../core/views.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import { NotificationService } from '../notifications/notifications.js';
+import { cartRows, holdProducts, lockCart, TX_OPTIONS } from './cart.service.js';
+import { snapshotOptions } from './order-views.js';
+import { groupKey, MAX_TOTAL, priceCart, totalsOf, usesStock, type PricedGroup, type PricedLine } from './pricing.js';
+
+type Input = z.output<typeof checkoutSchema>;
+
+@Injectable()
+export class CheckoutService {
+  private readonly log = new Logger('Checkout');
+  constructor(private readonly prisma: PrismaService, private readonly notifications: NotificationService) {}
+
+  /**
+   * Buys the supplier groups listed in `expected`, all or nothing. Other groups stay in the cart.
+   * The cart lock makes two copies of one request run one after the other; the second finds the
+   * first one's CheckoutRequest and returns its orders.
+   */
+  async checkout(actor: OrgActor, input: Input): Promise<{ orderIds: string[] }> {
+    const { orders, created } = await this.prisma.$transaction(async (tx) => {
+      await lockCart(tx, actor.userId);
+      const key = { userId: actor.userId, idempotencyKey: input.idempotencyKey };
+      const before = await tx.checkoutRequest.findUnique({ where: { userId_idempotencyKey: key } });
+      if (before) return { orders: await this.ordersOf(tx, before.id), created: false };
+
+      await holdProducts(tx, (await tx.cartItem.findMany({ where: { userId: actor.userId }, select: { variantId: true } })).map((l) => l.variantId));
+      const groups = this.agreedGroups(priceCart(await cartRows(tx, actor.userId)), input.expected);
+      const lines = groups.flatMap((g) => g.lines);
+      const { id: checkoutId } = await tx.checkoutRequest.create({ data: key });
+      await this.takeStock(tx, lines);
+      for (const g of groups) {
+        // Samples follow their own path, so they become their own order.
+        for (const part of [g.lines.filter((l) => !l.row.isSample), g.lines.filter((l) => l.row.isSample)]) {
+          if (part.length) await tx.order.create({ data: this.orderData(actor, checkoutId, g, part, input.address) });
+        }
+      }
+      await tx.cartItem.deleteMany({ where: { userId: actor.userId, id: { in: lines.map((l) => l.row.id) } } });
+      if (input.saveAddress) await this.saveAddress(tx, actor.userId, input.address);
+      return { orders: await this.ordersOf(tx, checkoutId), created: true };
+    }, TX_OPTIONS);
+
+    if (created) {
+      await Promise.all(orders.map((o) => this.notifications.toOrg(o.supplierOrgId, 'ORDER_PLACED', { number: o.number, from: o.buyerOrg.name }, `/orders/${o.id}`, actor.userId)))
+        .catch((e: Error) => this.log.warn(e.message));
+    }
+    return { orderIds: orders.map((o) => o.id) };
+  }
+
+  private ordersOf(tx: Tx, checkoutId: string) {
+    return tx.order.findMany({ where: { checkoutId }, orderBy: { id: 'asc' }, select: { id: true, number: true, supplierOrgId: true, buyerOrg: { select: { name: true } } } });
+  }
+
+  /** The groups the buyer agreed to, or the reason they cannot be bought as seen. */
+  private agreedGroups(cart: PricedGroup[], expected: Input['expected']): PricedGroup[] {
+    if (!cart.length) throw new AppError('CART_EMPTY', 'The cart is empty');
+    const byKey = new Map(cart.map((g) => [groupKey(g.supplierOrgId, g.currency), g]));
+    const picked = new Map<string, PricedGroup>();
+    for (const e of expected) {
+      const key = groupKey(e.supplierOrgId, e.currency);
+      const g = byKey.get(key);
+      const problem = g?.lines.find((l) => l.issue);
+      // A product that is no longer sold reads the same to a buyer as one that ran out.
+      if (problem) throw new AppError(problem.issue === 'BELOW_MOQ' ? 'BELOW_MOQ' : 'OUT_OF_STOCK', 'A line cannot be bought', { [problem.row.id]: problem.issue! });
+      if (!g || g.total !== e.total) throw new AppError('PRICE_CHANGED', 'The total is different now');
+      if (g.total > MAX_TOTAL) throw new AppError('VALIDATION', 'The order is too large to place online');
+      picked.set(key, g);
+    }
+    return [...picked.values()];
+  }
+
+  /** Always in variant order, so two checkouts wanting the same goods queue instead of deadlocking. */
+  private async takeStock(tx: Tx, lines: PricedLine[]) {
+    const wanted = new Map<string, number>();
+    for (const { row } of lines) if (usesStock(row)) wanted.set(row.variantId, (wanted.get(row.variantId) ?? 0) + row.quantity);
+    for (const [id, quantity] of [...wanted].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      const taken = await tx.productVariant.updateMany({ where: { id, stock: { gte: quantity } }, data: { stock: { decrement: quantity } } });
+      if (!taken.count) throw new AppError('OUT_OF_STOCK', 'Someone else just bought the last ones');
+    }
+  }
+
+  private orderData(actor: OrgActor, checkoutId: string, g: PricedGroup, lines: PricedLine[], address: Input['address']): Prisma.OrderUncheckedCreateInput {
+    const { subtotal, shipping, total } = totalsOf(lines);
+    const { label: _label, isDefault: _isDefault, ...shippingAddress } = address;
+    return {
+      number: reference('O'), kind: lines[0]!.row.isSample ? 'SAMPLE' : lines.some((l) => l.priceKind === 'WHOLESALE') ? 'WHOLESALE' : 'RETAIL',
+      checkoutId, buyerOrgId: actor.org.id, supplierOrgId: g.supplierOrgId, placedById: actor.userId, isDemo: actor.isDemo,
+      currency: g.currency, subtotal, shippingCost: shipping, total, shippingAddress, leadTimeDays: Math.max(...lines.map((l) => l.row.product.leadTimeMaxDays)),
+      items: {
+        create: lines.map(({ row, unitPrice, lineTotal }) => ({
+          productId: row.productId, variantId: row.variantId, title: titleOf(row.product.translations) as Prisma.InputJsonObject,
+          options: snapshotOptions(row.variant.options, usesStock(row)), imageUrl: row.product.images[0]?.url, quantity: row.quantity, unitPrice, lineTotal,
+        })),
+      },
+      events: { create: { stage: 'PLACED', actorId: actor.userId } },
+      payments: { create: { sequence: 1, label: 'FULL', amount: total, currency: g.currency } },
+    };
+  }
+
+  private async saveAddress(tx: Tx, userId: string, address: Input['address']) {
+    const { isDefault, label, ...place } = address;
+    const same = await tx.address.findFirst({ where: { userId, ...place, line2: place.line2 ?? null, region: place.region ?? null } });
+    // A full address book must not stop a purchase.
+    if (same || (await tx.address.count({ where: { userId } })) >= 50) return;
+    if (isDefault) await tx.address.updateMany({ where: { userId }, data: { isDefault: false } });
+    await tx.address.create({ data: { ...place, label, isDefault: isDefault ?? false, userId } });
+  }
+}
