@@ -470,6 +470,8 @@ model MessageTranslation {
   /// Set when a person fixes the translation. The machine version stays in text.
   correctedText String?
   correctedBy   String?
+  /// Company that made the correction. Kept even after that person leaves it.
+  correctedByOrgId String?
   /// Result of the figure check: {"missing": [...], "unexpected": [...]}
   figureIssues  Json?
   model         String?

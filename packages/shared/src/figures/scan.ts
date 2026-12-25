@@ -23,6 +23,7 @@ const DAY = '(3[01]|[12]\\d|0?[1-9])(?!\\d)(st|nd|rd|th)?(?![A-Za-z])';
 const RE = {
   url: /(?:https?:\/\/|www\.)[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]{1,2000}/iy,
   email: /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]{1,63}(?:\.[A-Za-z0-9-]{1,63}){1,4}/y,
+  long: /\d[\d,.]{59,}/y,
   iso: /((?:19|20)\d{2})([-/.])(\d{1,2})\2(\d{1,2})(?![\d])/y,
   zhDate: new RegExp(
     `(?:(${HY}|\\d{2}(?=\\s?年\\s?\\d))\\s?年\\s?)?(${HN})\\s?月(?:份)?(?:\\s?(${HN})(?:\\s?[日号]|(?=\\s?(?:之?前|以前|左右|发|出货|交货|到货|开始|[-~至到]\\s?${HN}\\s?[日号]))))?(?:\\s?[-~至到]\\s?(${HN})\\s?[日号])?`,
@@ -39,6 +40,17 @@ const RE = {
   enDayMonth: new RegExp(`${DAY.replace('(?![A-Za-z])', '')}(?:\\s?(?:-|to)\\s?${DAY.replace('(?![A-Za-z])', '')})?(?:\\s(?:of\\s)?|-)?(${MON})(?![A-Za-z])`, 'iy'),
   enWeekday: /(?:(mon|tues|wednes|thurs|fri|satur|sun)days?)(?![A-Za-z])/iy,
   enWeekdayAbbr: /(Mon|Tues?|Wed|Thu(?:rs?)?|Fri)(?![A-Za-z])/y,
+  /** 10.15号 is October 15. */
+  dotDate: /(1[0-2]|0?[1-9])\.(3[01]|[12]\d|0?[1-9])\s?[号日](?![码色线召])/y,
+  /** 26年秋冬, 25春夏款, SS26, "FW 2026". */
+  zhSeason: /(20\d{2}|2\d|3\d)年?(?=\s?(?:新款)?(?:春|夏|秋|冬)(?:[春夏秋冬]|季|款|装|新|$|[\s,，。]))/y,
+  enSeason: /(?:SS|AW|FW|S\/S|A\/W|F\/W)\s?['-]?(20\d{2}|2\d|3\d)(?!\d|[A-Za-z])/y,
+  /** 40HQ, 20GP, 40' HQ, 20': container lengths in feet. */
+  container: /(20|40|45|53)(?:\s?(?:'(?!')|ft|foot|feet|尺)?\s?-?(?:HQ|HC|GP|DV|OT|RF)(?![A-Za-z0-9])|'(?!['A-Za-z0-9]))/y,
+  quarterHour: /([一三])刻钟/y,
+  aroundClock: /(?:7\s?[x*]\s?24|24\s?[x*]\s?7)(?!\d)(?:\s?(?:小时|hours?|hrs?))?/iy,
+  /** 满1000减100, 满500包邮: a spend threshold. The yuan goes without saying. */
+  spend: /满\s?\d[\d,.]*[万千]?\s?(?:立?减|返|送|包邮|免邮|免运费|打)/g,
   slashDate: /(\d{1,2})\/(\d{1,2})(?:\/((?:19|20)\d{2}|2[4-9]|3\d))?(?![\d/])/y,
   ratio: /(\d{1,3})\s?[:比]\s?(\d{1,3})(?![\d:])/y,
   clock: /([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?![\d:])\s?(am|pm|a\.m\.|p\.m\.)?/iy,
@@ -56,7 +68,7 @@ const RE = {
   zhQuarter: /([一二三四1-4])季度/y,
   vagueZh: /(?:好?几|数)[十百千万亿]+(?!分之|量)[多来余]?/y,
   aboveZh: /[上过近超破成](百|千|万|百万|千万)(?!分)/y,
-  thisTwo: /[这前过那]两(天|周|个月|年)?/y,
+  thisTwo: /(?:[这前那]两(天|周|个月|年)?|过两(天|周|个月|年))/y,
   every: /每\s?(天|日|周|星期|个星期|月|个月|年|小时|个小时)?/y,
   half: /half/iy,
   enOrdinal: /(\d{1,3})(st|nd|rd|th)(?![A-Za-z])/iy,
@@ -69,7 +81,7 @@ const RE = {
   vagueEn: /(?:a\sfew|several|many|some)\s(?:hundreds?|thousands?|millions?|dozens?)(?![A-Za-z])/iy,
   dayOrTwo: /(an?\s(day|week|month|year|hour))\sor\s(?:two|2)(?![A-Za-z0-9])/iy,
   gsmPhrase: /每平(?:方米?|米)\s?(?:约|大概|是|为)?\s?(\d{2,4}(?:\.\d)?|[一二两三四五六七八九十百]{2,6})\s?克/y,
-  perTime: /(?:per|each|every)\s(day|week|month|year|hour)(?![A-Za-z])/iy,
+  perTime: /(?:per|each|every|all|(?:(?:over|across|during|throughout|within|for|in)\s)?the(?:\s(?:full|whole|entire))?)\s(day|week|month|year|hour)(?![A-Za-z])/iy,
   xl: /(X{2,5}|\d{1,2}X)L(?![A-Za-z0-9])/y,
   size: /(EU|EUR|US|UK|FR|IT|JP|CN|欧码|美码|英码)\s?(?:size\s?|码\s?|[:#]\s?)?(\d{1,2}(?:\.5)?)(?![\dA-Za-z%/]|[.,]\d)(?:\s?(-|~|to|至|到)\s?(\d{1,2}(?:\.5)?)(?![\dA-Za-z%/]|[.,]\d))?\s?码?/iy,
   pantone: /(?:pantone|潘通|PMS)(?:\s?(?:色号|色卡|color|colour|no\.?))?\s{0,2}[#:]?\s{0,2}(\d{2}-\d{4}|\d{3,4}|[A-Za-z]{3,8}(?=\s?(?:TCX|TPX|TPG|C|U)(?![A-Za-z])))(?:\s?(TCX|TPX|TPG|TN|CP|C|U)(?![A-Za-z0-9]))?/iy,
@@ -80,6 +92,8 @@ const RE = {
   standard: /(ISO|EN|ASTM|DIN|BS|GB|GB\/T|FZ\/T|QB\/T|AATCC|JIS|SA|UL)(?:\s|-)?([A-Z]?\d{1,6}(?:[-.]\d{1,4}){0,2}(?::\d{4})?)(?![A-Za-z0-9])/y,
   brand: /(YKK|SBS|RIRI|LAMPO|YCC|SAB)(?![A-Za-z])/y,
   multiDot: /\d{1,8}(?:\.\d{1,8}){2,8}/y,
+  permille: /(\d{1,3}(?:\.\d{1,3})?)\s?‰/y,
+  liang: /([二三四五六七八九])两(?![个件双条只顶套款种箱天周年次色])/y,
   karat: /(9|10|14|18|22|24)\s?k(?=\s?-?(?:gold|rose|white|plated|金|镀|玫瑰))/iy,
   denier: /(\d{2,4})(?:\s?-?(?:denier)(?![A-Za-z])|旦)/iy,
   yuanTail: /([1-9一二两三四五六七八九]|\d{2})(毛钱?|角钱?)?/y,
@@ -97,10 +111,12 @@ const RE = {
   enHalfTail: /\s(?:and\sa\shalf|and\sone\shalf)(?![A-Za-z])/iy,
   inch: /\s?(?:["″”]|'')/y,
   zhMoney: new RegExp(`\\s?(${alternation(ZH_MONEY.keys())})`, 'y'),
-  mao: /\s?(毛|角)(?!巾|衣|呢|球|绒|料|边|度|落)/y,
+  mao: /\s?(毛|角)(?!巾|衣|呢|球|绒|料|边|度|落|形|型|帽|扣|星|架|铁|裤|包|袋|标|领|眼|钉)/y,
   zhMeasure: new RegExp(`\\s?个?(${alternation(ZH_MEASURE.keys())})`, 'y'),
   enMoney: new RegExp(`(?:\\s{0,2}|-)(${alternation(EN_MONEY.keys())})(?![A-Za-z0-9])`, 'iy'),
   enMeasure: new RegExp(`(?:\\s{0,2}|-)(${alternation(EN_MEASURE.keys())})(?![A-Za-z0-9²³])`, 'iy'),
+  /** "two more weeks", "5 full days" */
+  moreTime: /\s(?:more|extra|additional|further|full|whole)(?=\s(?:(?:working|business)\s)?(?:minute|hour|day|week|month|year)s?(?![A-Za-z]))/iy,
   prefix: new RegExp(`(${alternation(MONEY_PREFIX.keys())})\\s?[:]?\\s?`, 'iy'),
   per: /\s?(?:\/|(?<![A-Za-z])per\s|每)\s?(公斤|千克|斤|克|吨|磅|米|码|升|平方米|平米|平方|立方米|立方|打|(?:kgs?|kilo|kilogram|jin|catty|g|gram|ton|lb|pound|oz|ounce|meters?|metres?|m|yards?|yds?|sqm|m2|m²|sq\sm|square\smeter|square\smetre|sq\sft|cbm|m3|m³|liter|litre|l|dozen|doz|dz)(?![A-Za-z0-9]))/iy,
 };
@@ -114,6 +130,19 @@ const RATE_BEFORE = /(?:有|哪|那|这|某)$/;
 /** "within a week" commits to a time; "500 pcs a week" is a rate that Chinese writes as 每周. */
 const COMMITS =
   /(?:\b(?:in|within|about|around|after|for|takes?|need|over|under|than|least|half|wait|another|almost|nearly|roughly|approximately|only|just|be|is))\s$/i;
+
+/** Two things just named: 黑白(两色), 左右(两边), 帆布和皮革(两种). */
+const NAMED_PAIR = /(?:[黑白红蓝绿黄灰粉棕紫橙金银]{2}|前后|左右|上下|内外|正反|长短|大小|[和跟与及][^\s\d,，、;。]{1,8})$/;
+
+/**
+ * Exact decimal or calendar equals: 半斤 is 250 g, 半年 is six months. Not inches, and not working
+ * days or hours, where a converted figure is a different promise.
+ */
+const BASE: Record<string, [base: string, factor: Rat]> = {
+  mm: ['mm', ONE], cm: ['mm', rat(10)], m: ['mm', rat(1000)], km: ['mm', rat(1_000_000)],
+  mg: ['mg', ONE], g: ['mg', rat(1000)], kg: ['mg', rat(1_000_000)], t: ['mg', rat(1_000_000_000)],
+  ml: ['ml', ONE], l: ['ml', rat(1000)], day: ['day', ONE], week: ['day', rat(7)], month: ['month', ONE], year: ['month', rat(12)],
+};
 
 const pad = (n: number | string): string => String(n).padStart(2, '0');
 const HAN_IDIOMS = new Map<string, [string, ...string[]][]>();
@@ -143,9 +172,12 @@ export function scan(text: string, locale: Locale): Scanned[] {
   const found: Scanned[] = [];
   let quoteOpen = false;
   let curlyOpen = false;
-  const sizeWords = new Set(s.match(/(?<![A-Za-z0-9])(?:XS|S|M|L|XL|X{2,4}L|\dXL)(?![A-Za-z])/g) ?? []);
   /** "10 S, 20 M, 30 L" is a size breakdown, not metres and litres. */
-  const sizeContext = sizeWords.size >= 2;
+  const sizeContext =
+    new Set(s.match(/(?<![A-Za-z0-9])(?:XS|S|M|L|XL|X{2,4}L|\dXL)(?![A-Za-z])/g) ?? []).size >= 2 ||
+    new Set(s.match(/(?<![A-Za-z])(?:XS|S|M|L|XL|X{2,4}L)(?![A-Za-z])/g) ?? []).size >= 3;
+
+  const clothContext = /[布料卷匹]/.test(s);
 
   function push(
     kind: FigureKind, key: string, start: number, end: number, display: string,
@@ -358,6 +390,12 @@ export function scan(text: string, locale: Locale): Scanned[] {
     return end;
   }
 
+  /** The bare amounts of 满1000减100. */
+  const spending = new Set<number>();
+  for (const m of s.matchAll(RE.spend)) {
+    for (const n of s.slice(m.index, m.index + m[0].length + 1).matchAll(/\d[\d,.]*/g)) spending.add(m.index + n.index);
+  }
+
   function pushSplit(a: number, b: number, start: number, end: number): void {
     push('number', `${a}/${b}`, start, end, `${a}/${b}`, { parts: [`percent:${a}`, `percent:${b}`] });
   }
@@ -386,7 +424,7 @@ export function scan(text: string, locale: Locale): Scanned[] {
     const rest = s.slice(q + skip + 1, q + skip + 5);
     const guarded = (word: string, after: string): boolean => ZH_UNIT_GUARD[word]?.test(after) === true;
     if (c === '折' && !guarded('折', rest) && !lt(rat(100), value)) return { unit: { k: 'zhe' }, end: q + skip + 1, word: '折' };
-    if (c === '成' && !guarded('成', rest) && !lt(rat(10), value)) return { unit: { k: 'cheng' }, end: q + skip + 1, word: '成' };
+    if (c === '成' && !guarded('成', rest) && !lt(rat(100), value)) return { unit: { k: 'cheng' }, end: q + skip + 1, word: '成' };
     if (c === '号' && !guarded('号', rest)) return { unit: { k: 'day' }, end: q + skip + 1, word: '号' };
     if (c === '日' && !/^(?:之?内|以内|游)/.test(rest) && !/^[元币]/.test(rest)) return { unit: { k: 'day' }, end: q + skip + 1, word: '日' };
     if (c === '年' && !guarded('年', rest)) return { unit: { k: 'year' }, end: q + skip + 1, word: '年' };
@@ -405,7 +443,7 @@ export function scan(text: string, locale: Locale): Scanned[] {
         let unit = ZH_MEASURE.get((m[1] ?? '').toLowerCase());
         if (unit?.k === 'measure' && unit.c === 'g' && gsmContext(start)) unit = { k: 'measure', c: 'gsm', f: ONE };
         // 40尺柜 is the 40-foot container, not 40 Chinese feet.
-        if (m[1] === '尺' && /^(?:高|平|冻|货|集装|标准)?(?:柜|箱)/.test(s.slice(q + m[0].length, q + m[0].length + 5))) unit = { k: 'measure', c: 'ft', f: ONE };
+        if (m[1] === '尺' && /^(?:高|平|冻|货|集装|标准|大|小|整)?(?:柜|箱)/.test(s.slice(q + m[0].length, q + m[0].length + 5))) unit = { k: 'measure', c: 'ft', f: ONE };
         if (unit) return { unit, end: q + m[0].length, word: m[1] ?? '' };
       }
       // 10多个月 / 两个多月: the 多 sits after 个.
@@ -426,6 +464,7 @@ export function scan(text: string, locale: Locale): Scanned[] {
       const unit = EN_MONEY.get((money[1] ?? '').toLowerCase());
       if (unit) return { unit, end: q + money[0].length, word: money[1] ?? '' };
     }
+    q += at(RE.moreTime, s, q)?.[0].length ?? 0;
     const m = at(RE.enMeasure, s, q);
     if (m) {
       const word = m[1] ?? '';
@@ -523,6 +562,14 @@ export function scan(text: string, locale: Locale): Scanned[] {
         }
       }
     }
+    // 九毛九 is 0.99.
+    if (word === '毛' && isInt(last)) {
+      const t = at(RE.metreTail, s, end);
+      if (t && !counterAt(s, end + 1) && !at(RE.zhMeasure, s, end + 1)) {
+        plus = rat(hanInt(t[0]), 10);
+        end += 1;
+      }
+    }
     // 一米五 is 1.5 m.
     if (unit?.k === 'measure' && word === '米' && isInt(last)) {
       const t = at(RE.metreTail, s, end);
@@ -563,6 +610,9 @@ export function scan(text: string, locale: Locale): Scanned[] {
       } else if (num.style === 'han' && !counted && s.slice(start, num.end) === '十' && isHan(s.charAt(num.end))) tier = 'hidden';
       if (eq(value, HALF) && tier === 'strong') alts.push('percent:50');
       if (num.dozen && one === false && eq(value, rat(12))) alts.push('measure:per:dozen');
+      if (spending.has(start)) alts.push(`money:CNY:${str(value)}`);
+      // 黑白两色, 帆布和皮革两种材质: the two are named already, so "two" may go.
+      if (tier === 'strong' && num.bare && num.style === 'han' && eq(value, rat(2)) && NAMED_PAIR.test(s.slice(Math.max(0, start - 12), start)) && /^(?:种|款|色|个颜色|类|项|面|边|侧|层|头|方)/.test(s.slice(num.end, num.end + 3))) tier = 'weak';
       if (/^[支]/.test(s.slice(num.end, num.end + 1))) alts.push(`code:${str(value)}S`);
       push('number', str(value), start, end, pretty(value), { tier, alts });
       return;
@@ -590,8 +640,12 @@ export function scan(text: string, locale: Locale): Scanned[] {
         return;
       }
       case 'cheng':
-        push('percent', str(mul(value, rat(10))), start, end, `${pretty(mul(value, rat(10)))}%`);
+        {
+        // 九五成新 is 95% new.
+        const share = lt(value, rat(11)) ? mul(value, rat(10)) : value;
+        push('percent', str(share), start, end, `${pretty(share)}%`);
         return;
+      }
       case 'year': {
         if (isInt(value) && value.n >= 1900n && value.n <= 2100n) push('date', str(value), start, end, str(value), { alts: [bareNumber] });
         else pushMeasure('year', value, start, end, tier, alts);
@@ -610,7 +664,7 @@ export function scan(text: string, locale: Locale): Scanned[] {
       case 'ma': {
         const yards = `measure:yd:${str(value)}`;
         // 42码 is a shoe size. Reading it as yards needs a big number or fabric in the message.
-        const maybeYards = lt(rat(50), value) || /[布料卷匹]/.test(s);
+        const maybeYards = lt(rat(50), value) || clothContext;
         const cloth = /^\s?(?:布|面料|料|帆布|棉|皮)/.test(s.slice(end, end + 4));
         if (cloth) push('measure', `yd:${str(value)}`, start, end, `${pretty(value)} yd`);
         else push('number', str(value), start, end, pretty(value), { alts: [`code:EU${str(value)}`, ...(maybeYards ? [yards] : [])] });
@@ -637,6 +691,8 @@ export function scan(text: string, locale: Locale): Scanned[] {
   function pushMeasure(c: string, value: Rat, start: number, end: number, tier: Tier, alts: string[]): void {
     const label = UNIT_LABEL[c];
     const name = label ? (eq(value, ONE) ? label[0] : label[1]) : c;
+    const base = BASE[c];
+    if (base) alts = [...alts, `equal:${base[0]}:${str(mul(value, base[1]))}`];
     push('measure', `${c}:${str(value)}`, start, end, name.startsWith('°') ? `${pretty(value)}${name}` : `${pretty(value)} ${name}`, { tier, alts });
   }
 
@@ -764,16 +820,25 @@ export function scan(text: string, locale: Locale): Scanned[] {
 
   const isWordChar = (c: string): boolean => isLetter(c) || isDigit(c);
 
+  /** The last run read. Remembering it keeps a-b-c-d-... linear. */
+  let run = { start: 0, end: 0, digit: -1 };
+
   /** End of a run like BP-2201-BK. Separators count only between word characters. */
   function tokenEnd(i: number): number {
+    if (i >= run.start && i < run.end) return run.end;
     let p = i;
+    let digit = -1;
     while (p < s.length) {
       const c = s.charAt(p);
-      if (isWordChar(c)) p++;
+      if (isWordChar(c)) {
+        if (isDigit(c)) digit = p;
+        p++;
+      }
       else if ((c === '-' || c === '_') && isWordChar(s.charAt(p + 1))) p++;
       else if (c === '.' && isDigit(s.charAt(p - 1)) && isDigit(s.charAt(p + 1))) p++;
       else break;
     }
+    run = { start: i, end: p, digit };
     return p;
   }
 
@@ -787,11 +852,12 @@ export function scan(text: string, locale: Locale): Scanned[] {
     const next = s.charAt(numEnd);
     if (isLetter(next)) {
       const letters = /^[A-Za-z]+/.exec(s.slice(numEnd, numEnd + 30))?.[0] ?? '';
+      if (sizeContext && /^(?:XS|S|M|L|XL)$/.test(letters)) return 0;
       if (/^[a-z]{3,}$/.test(letters) || EN_COUNTERS.has(letters.toLowerCase())) return 0;
       let end = numEnd + letters.length;
       // 600D-900D is two codes; 2201A-BK is one.
       const full = tokenEnd(i);
-      if (!/-\d+(?:\.\d+)?[A-Za-z]/.test(s.slice(end, Math.min(full, end + 12)))) end = full;
+      if (!/-\d+(?:\.\d+)?[A-Za-z]/.test(s.slice(end, Math.min(full, end + 12)))) end = Math.max(end, full);
       return pushCode(i, end);
     }
     if (next === '-' && /^-[A-Z]{1,4}\d{0,4}(?![A-Za-z0-9])/.test(s.slice(numEnd, numEnd + 12))) {
@@ -882,6 +948,12 @@ export function scan(text: string, locale: Locale): Scanned[] {
     }
     const month = englishMonthFirst(i);
     if (month) return month;
+    m = at(RE.enSeason, s, i);
+    if (m) {
+      const year = (m[1] ?? '').length === 2 ? `20${m[1]}` : (m[1] ?? '');
+      push('date', year, i, i + m[0].length, year, { alts: [`number:${year}`] });
+      return i + m[0].length;
+    }
     m = at(RE.enWeekday, s, i) ?? at(RE.enWeekdayAbbr, s, i);
     if (m) {
       const n = WEEKDAY_EN.indexOf((m[1] ?? '').slice(0, 3).toLowerCase()) + 1;
@@ -950,13 +1022,12 @@ export function scan(text: string, locale: Locale): Scanned[] {
     const end = tokenEnd(i);
     const token = s.slice(i, end);
     const head = /^[A-Za-z]+/.exec(token)?.[0] ?? '';
-    if (!/\d/.test(token)) return i + head.length;
+    if (run.digit < i) return i + head.length;
     // MOQ500 and size-42 are a word and a number; BP-2201 is a code.
     const glued = head.length < token.length && isDigit(token.charAt(head.length));
-    if (/^(?:MOQ|QTY|QTY|SIZE|TOTAL|NO|PCS|X|AND|OR|TO|ONLY|ABOUT|PRICE|FOB|EXW|CIF|DDP)$/i.test(head) || (!glued && /^[a-z]+$/.test(head)) || (sizeContext && glued && /^(?:XS|S|M|L|XL)$/.test(head) && /^[A-Z]+\d+$/.test(token))) {
+    if (/^(?:MOQ|QTY|SIZE|TOTAL|NO|PCS|X|AND|OR|TO|ONLY|ABOUT|PRICE|FOB|EXW|CIF|DDP)$/i.test(head) || (!glued && /^[a-z]+$/.test(head)) || (sizeContext && glued && /^(?:XS|S|M|L|XL)$/.test(head) && /^[A-Z]+\d+$/.test(token))) {
       return i + head.length;
     }
-    if (!/[A-Z]/.test(token) && head.length > 3 && !glued) return i + head.length;
     // "T-shirts-30" and the like: only a token whose letters come in short groups is a code.
     if (/^[A-Z]?[a-z]{2,}-[A-Za-z]/.test(token) || /^T-?shirts?/i.test(token)) return i + head.length;
     return pushCode(i, end);
@@ -991,7 +1062,10 @@ export function scan(text: string, locale: Locale): Scanned[] {
   }
 
   function digit(i: number): number {
-    let m = at(RE.iso, s, i);
+    let m = at(RE.long, s, i);
+    // Too long to be a quantity. Keep it verbatim.
+    if (m) return pushCode(i, i + m[0].replace(/[.,]+$/, '').length);
+    m = at(RE.iso, s, i);
     if (m && Number(m[3]) <= 12 && Number(m[4]) <= 31 && Number(m[3]) > 0 && Number(m[4]) > 0) {
       pushDate(Number(m[1]), Number(m[3]), Number(m[4]), i, i + m[0].length);
       return i + m[0].length;
@@ -1009,6 +1083,12 @@ export function scan(text: string, locale: Locale): Scanned[] {
     if (date) return date;
     m = at(RE.xl, s, i);
     if (m) return knownCode(i);
+    m = at(RE.permille, s, i);
+    if (m) {
+      const value = mul(parseRat(m[1] ?? '0'), rat(1, 10));
+      push('percent', str(value), i, i + m[0].length, `${pretty(value)}%`);
+      return i + m[0].length;
+    }
     m = at(RE.karat, s, i);
     if (m) return pushCode(i, i + m[0].length, `${m[1]}K`);
     m = at(RE.denier, s, i);
@@ -1029,6 +1109,28 @@ export function scan(text: string, locale: Locale): Scanned[] {
       const h = Number(m[1]);
       const suffix = (m[3] ?? '').toLowerCase();
       pushTime(suffix ? (h % 12) + (suffix.startsWith('p') ? 12 : 0) : h, Number(m[2]), suffix !== '' || h >= 12, i, i + m[0].length);
+      return i + m[0].length;
+    }
+    m = at(RE.aroundClock, s, i);
+    if (m) {
+      push('number', '24/7', i, i + m[0].length, '24/7', { tier: 'weak' });
+      return i + m[0].length;
+    }
+    m = at(RE.container, s, i);
+    if (m) {
+      pushMeasure('ft', rat(Number(m[1])), i, i + m[0].length, 'strong', /[A-Z]$/.test(m[0]) ? [] : [`number:${m[1]}`]);
+      return i + m[0].length;
+    }
+    m = zh ? at(RE.dotDate, s, i) : null;
+    if (m) {
+      const value = str(parseRat(`${m[1]}.${m[2]}`));
+      push('date', `${pad(m[1] ?? '')}-${pad(m[2] ?? '')}`, i, i + m[0].length, `${pad(m[1] ?? '')}-${pad(m[2] ?? '')}`, { alts: [`number:${value}`] });
+      return i + m[0].length;
+    }
+    m = at(RE.zhSeason, s, i);
+    if (m) {
+      const year = (m[1] ?? '').length === 2 ? `20${m[1]}` : (m[1] ?? '');
+      push('date', year, i, i + m[0].length, year, { alts: [`number:${year}`] });
       return i + m[0].length;
     }
     m = at(RE.ratio, s, i);
@@ -1140,8 +1242,10 @@ export function scan(text: string, locale: Locale): Scanned[] {
       return i + m[0].length;
     }
     m = at(RE.thisTwo, s, i);
-    if (m) {
-      const unit = m[1] ? (m[1] === '个月' ? 'month' : TIME_ZH[m[1]]) : undefined;
+    // 过两天 is "in a couple of days", but 超过两天 is more than exactly two.
+    if (m && !(c === '过' && /[超不经通]/.test(before))) {
+      const word = m[1] ?? m[2];
+      const unit = word ? (word === '个月' ? 'month' : TIME_ZH[word]) : undefined;
       if (unit) push('measure', `${unit}:2`, i + 1, i + m[0].length, `2 ${unit}s`, { tier: 'hidden' });
       else hide('2', i + 1, i + 2);
       return i + m[0].length;
@@ -1191,6 +1295,17 @@ export function scan(text: string, locale: Locale): Scanned[] {
       push('number', '0.5', i, i + 2, '1/2', { alts: ['percent:50'] });
       return i + 2;
     }
+    m = at(RE.quarterHour, s, i);
+    if (m) {
+      pushMeasure('minute', rat(m[1] === '一' ? 15 : 45), i, i + m[0].length, 'strong', []);
+      return i + m[0].length;
+    }
+    m = at(RE.liang, s, i);
+    if (m) {
+      // 二两: 1 两 is 50 g.
+      pushMeasure('kg', mul(rat(hanInt(m[1])), rat(1, 20)), i, i + 2, 'strong', []);
+      return i + 2;
+    }
     if (HAN_START.has(c)) {
       const date = chineseDate(i);
       if (date) return date;
@@ -1217,7 +1332,7 @@ export function scan(text: string, locale: Locale): Scanned[] {
       const q = quantity(i);
       if (q) return q;
     }
-    if (c === '双' && !HAN_START.has(before)) {
+    if (c === '双' && /[色面层向头肩用重边扣排线]/.test(s.charAt(i + 1))) {
       hide('2', i, i + 1);
       return i + 1;
     }
@@ -1271,6 +1386,12 @@ export function scan(text: string, locale: Locale): Scanned[] {
     else if (c === '“') curlyOpen = true;
     else if (c === '”') curlyOpen = false;
     i = next > i ? next : i + 1;
+  }
+  // "Two (2) cartons" says the number once.
+  for (let n = 1; n < found.length; n++) {
+    const a = found[n - 1];
+    const b = found[n];
+    if (a && b && a.tier === 'strong' && a.figure.key === b.figure.key && /^\s?\(\s?$/.test(s.slice(a.figure.end, b.figure.start)) && /^\s?\)/.test(s.slice(b.figure.end, b.figure.end + 2))) b.tier = 'hidden';
   }
   return found;
 }

@@ -160,6 +160,8 @@ export function Header() {
   const pathname = usePathname();
   useEffect(() => setMenu(false), [pathname]);
   const isSupplier = me?.org?.type === 'SUPPLIER';
+  // The chat fills the window, so only the top bar stays.
+  const compact = pathname.startsWith('/messages');
   return (
     <header className="sticky top-0 z-40 border-b bg-white">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-navy focus:px-4 focus:py-2 focus:text-white">{t('skip')}</a>
@@ -185,8 +187,8 @@ export function Header() {
           )}
         </div>
       </div>
-      <div className="shell pb-3 lg:hidden"><SearchBox /></div>
-      <div className="hidden border-t lg:block">
+      {!compact && <div className="shell pb-3 lg:hidden"><SearchBox /></div>}
+      <div className={cn('hidden border-t', !compact && 'lg:block')}>
         <div className="shell flex h-12 items-center justify-between">
           <nav aria-label={t('categories')} className="-ml-3 flex">
             {CATEGORY_SLUGS.map((c) => <Link key={c} href={`/market?category=${c}`} className="rounded-sm px-3 py-2 text-sm font-medium hover:bg-mist">{t(`category.${c}`)}</Link>)}

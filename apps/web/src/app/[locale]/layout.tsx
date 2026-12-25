@@ -12,6 +12,7 @@ import { BRAND } from '@/lib/brand';
 import { getConfig, getMe } from '@/lib/server-api';
 import { Providers } from '@/components/shell/providers';
 import { Header } from '@/components/shell/header';
+import { OutsideChat } from '@/components/shell/outside-chat';
 import { Footer } from '@/components/shell/footer';
 import type { ShopMode } from '@/components/shell/preferences';
 
@@ -47,7 +48,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
           >
             <Suspense><Header /></Suspense>
             <main id="main">{children}</main>
-            <Footer />
+            <OutsideChat><Footer /></OutsideChat>
           </Providers>
         </NextIntlClientProvider>
       </body>

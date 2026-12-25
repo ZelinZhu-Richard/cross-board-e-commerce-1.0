@@ -311,20 +311,19 @@ export class ChatService {
     if (!m.text || m.locale === locale) throw new AppError('VALIDATION', 'Nothing to correct');
     // People get the same number check as the machine; a mismatch stays visible to both sides.
     const check = checkFigures(m.text, asLocale(m.locale) ?? 'en', corrected, locale);
-    const data = { status: check.ok ? ('DONE' as const) : ('NEEDS_REVIEW' as const), correctedText: corrected, correctedBy: actor.userId, figureIssues: check.ok ? Prisma.DbNull : (JSON.parse(JSON.stringify({ missing: check.missing, unexpected: check.unexpected })) as Prisma.InputJsonObject) };
-    const otherOrg = conversation.buyerOrgId === actor.org.id ? conversation.supplierOrgId : conversation.buyerOrgId;
+    const data = { status: check.ok ? ('DONE' as const) : ('NEEDS_REVIEW' as const), correctedText: corrected, correctedBy: actor.userId, correctedByOrgId: actor.org.id, figureIssues: check.ok ? Prisma.DbNull : (JSON.parse(JSON.stringify({ missing: check.missing, unexpected: check.unexpected })) as Prisma.InputJsonObject) };
     const row = await this.prisma.$transaction(async (tx) => {
       // Lock the message, so two people correcting at once take turns and the second one sees the first.
       await tx.$queryRaw`SELECT id FROM "Message" WHERE id = ${messageId} FOR UPDATE`;
       const before = await tx.messageTranslation.findUnique({ where: { messageId_locale: { messageId, locale } } });
       // One side may not rewrite the other side's correction. They can reply instead.
-      if (before?.correctedBy && (await tx.membership.count({ where: { userId: before.correctedBy, orgId: otherOrg } }))) throw new AppError('CONFLICT', 'The other company already corrected this translation');
+      if (before?.correctedText && before.correctedByOrgId !== actor.org.id) throw new AppError('CONFLICT', 'The other company already corrected this translation');
       const saved = await tx.messageTranslation.upsert({ where: { messageId_locale: { messageId, locale } }, create: { messageId, locale, ...data }, update: data });
       // Administrators read the log, and they have no business in the conversation: no message text here.
       await this.audit.write(actor.userId, 'translation.correct', messageId, { locale, figuresMatch: check.ok, replacedCorrection: !!before?.correctedText }, tx);
       return saved;
     });
-    const view = translationView(row, { name: actor.name, orgId: actor.org.id });
+    const view = translationView(row, actor.name);
     this.realtime.toConversation(conversation, 'translation:update', { conversationId: conversation.id, messageId, translation: view });
     return view;
   }

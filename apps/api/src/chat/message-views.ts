@@ -15,11 +15,11 @@ export const messageInclude = {
 } as const satisfies Prisma.MessageInclude;
 export type MessageRow = Prisma.MessageGetPayload<{ include: typeof messageInclude }>;
 
-export function translationView(t: Prisma.MessageTranslationGetPayload<object>, corrector: { name: string; orgId: string | null } | null = null): TranslationView {
+export function translationView(t: Prisma.MessageTranslationGetPayload<object>, correctorName: string | null = null): TranslationView {
   const locale = asLocale(t.locale) ?? 'en';
   const shown = t.correctedText ?? t.text;
   return {
-    locale, status: t.status, text: shown, machineText: t.text, correctedBy: t.correctedText ? (corrector?.name ?? '') : null, correctedByOrgId: t.correctedText ? (corrector?.orgId ?? null) : null,
+    locale, status: t.status, text: shown, machineText: t.text, correctedBy: t.correctedText ? (correctorName ?? '') : null, correctedByOrgId: t.correctedText ? t.correctedByOrgId : null,
     figures: shown ? extractFigures(shown, locale) : [], // Kept for corrections too: a person can also type a wrong number.
     issues: (t.figureIssues as TranslationView['issues']) ?? null,
   };
@@ -80,7 +80,7 @@ export class MessageViews {
     return rows.map((r): MessageView => ({
       id: r.id, conversationId: r.conversationId, seq: r.seq, clientId: r.clientId, kind: r.kind, sender: r.sender, senderOrgId: r.senderOrgId, text: r.text, locale: asLocale(r.locale),
       figures: r.figures as unknown as Figure[],
-      translations: Object.fromEntries(r.translations.map((t) => [t.locale, translationView(t, t.correctedBy ? { name: names.get(t.correctedBy) ?? '', orgId: orgOf.get(t.correctedBy) ?? null } : null)])) as Partial<Record<Locale, TranslationView>>,
+      translations: Object.fromEntries(r.translations.map((t) => [t.locale, translationView(t, t.correctedBy ? names.get(t.correctedBy) : null)])) as Partial<Record<Locale, TranslationView>>,
       files: r.files.map(fileView), card: card(r),
       system: r.kind === 'SYSTEM' ? { event: (r.payload as { event: SystemEvent }).event, params: (r.payload as { params?: Record<string, string | number> }).params ?? {} } : null,
       replyTo: r.replyTo ? { id: r.replyTo.id, seq: r.replyTo.seq, senderName: r.replyTo.sender?.name ?? null, excerpt: (r.replyTo.text ?? '').slice(0, 140) } : null,

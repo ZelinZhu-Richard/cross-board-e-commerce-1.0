@@ -33,7 +33,7 @@ export class AuthService {
   }
 
   async register(input: z.output<typeof registerSchema>, res: Response, meta: { ip: string; userAgent?: string }) {
-    await this.redis.limit('register', meta.ip, 20, 3600);
+    await this.redis.limit('register', meta.ip, this.perAddress(20), 3600);
     const passwordHash = await hashPassword(input.password);
     try {
       const { userId, orgId } = await this.prisma.$transaction(async (tx) => {
@@ -56,6 +56,8 @@ export class AuthService {
     }
   }
 
+  /** Without a named proxy every visitor seems to come from the web server, so one busy person must not lock out the rest. */
+  private perAddress(max: number) { return this.env.TRUST_PROXY ? max : max * 50; }
   private async makerMayInvite(tx: Tx, invite: { createdBy: string; orgId: string; role: MemberRole }) {
     const maker = await tx.membership.findUnique({ where: { userId_orgId: { userId: invite.createdBy, orgId: invite.orgId } }, include: { user: { select: { disabledAt: true } } } });
     return !!maker && !maker.user.disabledAt && maker.role !== 'AGENT' && (invite.role !== 'MANAGER' || maker.role === 'OWNER');
@@ -74,7 +76,7 @@ export class AuthService {
 
   async login(email: string, password: string, res: Response, meta: { ip: string; userAgent?: string }) {
     await this.redis.limit('login-email', sha256(email), 10, 900);
-    await this.redis.limit('login-ip', meta.ip, 100, 900);
+    await this.redis.limit('login-ip', meta.ip, this.perAddress(100), 900);
     const user = await this.prisma.user.findUnique({ where: { email }, include: { memberships: { orderBy: { createdAt: 'asc' }, take: 1 } } });
     const ok = await verify(user?.passwordHash ?? (await this.decoy), password).catch(() => false);
     if (!user?.passwordHash || !ok) throw new AppError('BAD_CREDENTIALS');
@@ -86,7 +88,7 @@ export class AuthService {
 
   async demo(as: keyof typeof DEMO_EMAILS, res: Response, meta: { ip: string; userAgent?: string }) {
     if (!this.config().demoLogin[as]) throw new AppError('NOT_FOUND', 'Demo sign-in is off');
-    await this.redis.limit('demo', meta.ip, 60, 3600);
+    await this.redis.limit('demo', meta.ip, this.perAddress(60), 3600);
     const user = await this.prisma.user.findUnique({ where: { email: DEMO_EMAILS[as] }, include: { memberships: { take: 1 } } });
     if (!user) throw new AppError('NOT_FOUND', 'Demo data is not loaded');
     const orgId = user.memberships[0]?.orgId ?? null;

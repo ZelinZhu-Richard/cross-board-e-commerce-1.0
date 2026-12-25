@@ -113,6 +113,15 @@ describe('translation safety', () => {
     expect((await buyer.put(`/messages/${res.body.id}/translation`, { locale: 'en', text: 'Unit price ¥1' })).status).toBe(409);
   });
 
+  it('sends a half-translated message back once', async () => {
+    const res0 = t.ai.calls.length;
+    t.ai.next('translation', { translation: 'Bulk production takes 28天.' });
+    t.ai.next('translation', { translation: 'Bulk production takes 28 days.' });
+    const res = await say(supplier, '大货28天。');
+    expect((await settled(res.body.id, 'en')).text).toBe('Bulk production takes 28 days.');
+    expect(t.ai.calls.slice(res0).at(-1)!.system).toContain('Left in Chinese: 28天');
+  });
+
   it('lets a person\'s correction win over a slow machine, and over the other side at the same moment', async () => {
     const res = await say(supplier, '这款帽子每箱 24 顶');
     const both = await Promise.all([buyer.put(`/messages/${res.body.id}/translation`, { locale: 'en', text: 'This hat packs 24 per carton' }), supplier.put(`/messages/${res.body.id}/translation`, { locale: 'en', text: '24 of this hat per carton' })]);

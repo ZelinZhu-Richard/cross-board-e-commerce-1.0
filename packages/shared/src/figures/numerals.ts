@@ -163,7 +163,6 @@ function readHanNumber(s: string, i: number): Num | null {
   // 二零二七, 一三八〇...: digits read one by one.
   if (length >= 3 && !(s.charAt(run) in HAN_UNIT)) {
     const text = [...s.slice(i, run)].map((x) => HAN_DIGIT[x] ?? 0).join('');
-    if (length > 40) return { vals: [ZERO], end: run, style: 'han', hidden: true };
     const strong = length >= 4 || /[零〇]/.test(s.slice(i, run));
     return { vals: [parseRat(text)], end: run, style: 'han', hidden: !strong };
   }
@@ -182,12 +181,12 @@ function readHanNumber(s: string, i: number): Num | null {
   }
 
   if (length === 2 && !(s.charAt(run) in HAN_UNIT)) {
-    if (s.charAt(run) === '折') {
-      const text = [...s.slice(i, run)].map((x) => HAN_DIGIT[x] ?? 0).join('');
+    const text = [...s.slice(i, run)].map((x) => HAN_DIGIT[x] ?? 0).join('');
+    if (/[折成]/.test(s.charAt(run))) {
       return { vals: [parseRat(text)], end: run, style: 'han' };
     }
     if (!(s.charAt(i + 1) === '一' && ZH_COUNTERS.has(s.charAt(run)))) {
-      return { vals: [ZERO], end: run, style: 'han', hidden: true };
+      return { vals: [parseRat(text)], end: run, style: 'han', hidden: true };
     }
   }
   return readHan(s, i);
