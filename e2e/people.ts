@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { crc32, deflateSync } from 'node:zlib';
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import type { CategoryNode, ManagedProduct, Me } from '@zelo/shared';
+import type { CategoryNode, Locale, ManagedProduct, Me } from '@zelo/shared';
 
 const ORIGIN = new URL(process.env.E2E_WEB ?? 'http://localhost:3000').origin;
 export const id = () => randomBytes(8).toString('hex');
@@ -16,8 +16,9 @@ export const PNG = (() => {
 
 export interface Person { me: Me; page: Page; context: BrowserContext; problems: string[]; call: <T>(method: 'get' | 'post' | 'put', path: string, data?: unknown) => Promise<T> }
 
-/** A new person with a company of their own, signed in, with a browser of their own. */
-export async function join(browser: Browser, o: { type: 'BUYER' | 'SUPPLIER'; locale: 'en' | 'zh'; name: string; company: string; mobile?: boolean }): Promise<Person> {
+/** A browser of their own, not signed in: `me` holds nothing but the language. */
+export async function guest(browser: Browser, locale: Locale, mobile = false): Promise<Person> {
+  const o = { locale, mobile };
   const context = await browser.newContext({ locale: o.locale === 'zh' ? 'zh-CN' : 'en-US', timezoneId: o.locale === 'zh' ? 'Asia/Shanghai' : 'America/Los_Angeles', ...(o.mobile ? { viewport: { width: 375, height: 760 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }) });
   const page = await context.newPage();
   const problems: string[] = [];
@@ -28,8 +29,14 @@ export async function join(browser: Browser, o: { type: 'BUYER' | 'SUPPLIER'; lo
     expect(r.ok(), `${method} ${path}: ${r.status()} ${await r.text()}`).toBe(true);
     return (await r.json()) as T;
   };
-  const me = await call<Me>('post', '/auth/register', { name: o.name, email: `e2e-${id()}@example.test`, password: id() + id(), locale: o.locale, accountType: o.type, companyName: o.company, country: o.locale === 'zh' ? 'CN' : 'US' });
-  return { me, page, context, problems, call };
+  return { me: { locale } as Me, page, context, problems, call };
+}
+
+/** A new person with a company of their own, signed in, with a browser of their own. */
+export async function join(browser: Browser, o: { type: 'BUYER' | 'SUPPLIER'; locale: Locale; name: string; company: string; mobile?: boolean }): Promise<Person> {
+  const p = await guest(browser, o.locale, o.mobile);
+  const me = await p.call<Me>('post', '/auth/register', { name: o.name, email: `e2e-${id()}@example.test`, password: id() + id(), locale: o.locale, accountType: o.type, companyName: o.company, country: o.locale === 'zh' ? 'CN' : 'US' });
+  return { ...p, me };
 }
 
 /** Puts one tote bag on sale for a supplier. */

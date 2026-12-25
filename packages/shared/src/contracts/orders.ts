@@ -54,7 +54,8 @@ export type CheckoutInput = z.input<typeof checkoutSchema>;
 export type OrderKind = 'RETAIL' | 'SAMPLE' | 'WHOLESALE';
 /**
  * An order from the cart takes its goods off sale. Unpaid, it is cancelled after this long, so they can be sold again.
- * A company that already left an order of the same supplier unpaid this week gets the short time for wholesale too.
+ * A company that already left an order of the same supplier unpaid this week gets the short time for wholesale too, and so
+ * do the orders of one large cart beyond MAX_UNPAID_ORDERS.
  * What counts for one order is its own `payBy`.
  */
 export const UNPAID_HOURS: Record<OrderKind, number> = { RETAIL: 2, SAMPLE: 2, WHOLESALE: 48 };

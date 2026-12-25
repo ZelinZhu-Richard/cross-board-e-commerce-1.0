@@ -42,10 +42,14 @@ export class CheckoutService {
       const lines = groups.flatMap((g) => g.lines);
       const { id: checkoutId } = await tx.checkoutRequest.create({ data: key });
       await this.takeStock(tx, lines.filter((l) => this.holds(actor, l.row)));
+      let placed = unpaid.length;
       for (const g of groups) {
         // Samples follow their own path, so they become their own order.
         for (const part of [g.lines.filter((l) => !l.row.isSample), g.lines.filter((l) => l.row.isSample)]) {
-          if (part.length) await tx.order.create({ data: this.orderData(actor, checkoutId, g, part, input.address, unpaid.includes(g.supplierOrgId)) });
+          if (!part.length) continue;
+          // One cart may hold more suppliers than the limit: the rest are sold, but not kept off sale for two days.
+          const short = ++placed > MAX_UNPAID_ORDERS || unpaid.includes(g.supplierOrgId);
+          await tx.order.create({ data: this.orderData(actor, checkoutId, g, part, input.address, short) });
         }
       }
       await tx.cartItem.deleteMany({ where: { userId: actor.userId, id: { in: lines.map((l) => l.row.id) } } });
@@ -114,9 +118,9 @@ export class CheckoutService {
     }
   }
 
-  private orderData(actor: OrgActor, checkoutId: string, g: PricedGroup, lines: PricedLine[], address: Input['address'], leftUnpaid: boolean): Prisma.OrderUncheckedCreateInput {
+  private orderData(actor: OrgActor, checkoutId: string, g: PricedGroup, lines: PricedLine[], address: Input['address'], short: boolean): Prisma.OrderUncheckedCreateInput {
     const kind = lines[0]!.row.isSample ? 'SAMPLE' : lines.some((l) => l.priceKind === 'WHOLESALE') ? 'WHOLESALE' : 'RETAIL';
-    const hours = leftUnpaid ? Math.min(UNPAID_HOURS[kind], UNPAID_HOURS.RETAIL) : UNPAID_HOURS[kind];
+    const hours = short ? Math.min(UNPAID_HOURS[kind], UNPAID_HOURS.RETAIL) : UNPAID_HOURS[kind];
     // Demo companies trading with each other keep their unpaid orders as part of the tour.
     const payBy = actor.isDemo && lines[0]!.row.product.org.isDemo ? null : new Date(Date.now() + hours * 3_600_000);
     const { subtotal, shipping, total } = totalsOf(lines);

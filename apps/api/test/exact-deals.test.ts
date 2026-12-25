@@ -259,6 +259,19 @@ describe('goods held by unpaid orders', () => {
     expect((await cart(b, p.variant)).status).toBe(201);
   });
 
+  it('let one large cart through, and keep only five of its orders for two days', async () => {
+    const b = await t.user('BUYER');
+    for (let n = 0; n < 7; n++) {
+      const p = await product(await t.user('SUPPLIER'), { moq: 5, priceTiers: { create: { minQty: 5, unitPrice: 800 } } }, 100);
+      await b.post('/cart', { variantId: p.variant, quantity: 10 }).expect(201);
+    }
+    const groups = ((await b.get('/cart')).body as CartView).groups;
+    const r = await b.post('/checkout', { idempotencyKey: randomUUID(), address, expected: groups.map((g) => ({ supplierOrgId: g.supplier.id, currency: g.currency, total: g.total })) });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const hours = await Promise.all((r.body.orderIds as string[]).map(async (id) => { const o = await order(b, id); return Math.round((Date.parse(o.payBy!) - Date.parse(o.createdAt)) / 3_600_000); }));
+    expect(hours.sort((x, y) => x - y)).toEqual([2, 2, 48, 48, 48, 48, 48]);
+  });
+
   it('are never a real supplier\'s when the buyer is a demo company', async () => {
     const demo = await t.user('BUYER');
     await t.prisma.organization.update({ where: { id: demo.me.org!.id }, data: { isDemo: true } });

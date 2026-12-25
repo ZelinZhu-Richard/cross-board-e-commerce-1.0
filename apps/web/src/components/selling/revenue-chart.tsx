@@ -50,7 +50,7 @@ export function RevenueChart({ daily, currency }: { daily: SupplierOverview['dai
     <div>
       <div ref={box} role="group" tabIndex={0} aria-label={label} aria-describedby={hint} onKeyDown={move} onBlur={() => setAt(null)} onPointerLeave={() => setAt(null)} className="relative">
         <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="data block w-full text-xs" aria-hidden>
-          {ticks.map((v) => <g key={v}><line x1={LEFT} x2={width} y1={y(v)} y2={y(v)} className={v ? 'stroke-line' : 'stroke-line-strong'} /><text x={LEFT - 10} y={y(v)} dy="0.32em" textAnchor="end" className="fill-steel">{axis(v)}</text></g>)}
+          {ticks.map((v) => <g key={v}><line x1={LEFT} x2={width} y1={y(v)} y2={y(v)} className={v ? 'stroke-line' : 'stroke-line-strong'} /><text x={LEFT - 10} y={y(v)} dy="0.32em" textAnchor="end" className="fill-steel" suppressHydrationWarning>{axis(v)}</text></g>)}
           {daily.map((d, i) => {
             const x = LEFT + slot * i + (slot - bar) / 2;
             const h = H - BOTTOM - y(d.revenue);

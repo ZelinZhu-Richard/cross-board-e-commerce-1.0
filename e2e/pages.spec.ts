@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import type { ConversationDetail } from '@zelo/shared';
-import { id, join, listTote, log, type Person } from './people.js';
+import type { CartView, ConversationDetail, OrderDetail, PublicConfig, RfqDetail } from '@zelo/shared';
+import { guest, id, join, listTote, log, type Person } from './people.js';
 
 test.describe.configure({ mode: 'parallel' });
 
@@ -58,6 +58,38 @@ for (const locale of ['en', 'zh'] as const) {
     expect(wrong.flat()).toEqual([]);
   });
 }
+
+for (const locale of ['en', 'zh'] as const) {
+  test(`checkout, requests and orders are accessible and fit, with a buyer reading ${locale}`, async ({ browser }) => {
+    const { buyer, supplier, product } = await pair(browser, locale);
+    const variantId = product.variants[0]!.id;
+    const address = { recipient: 'Dana Reyes', phone: '+1 503 555 0100', line1: '12 Harbor Row', city: 'Portland', region: 'OR', postalCode: '97202', country: 'US' };
+    const order = async (quantity: number) => {
+      const cart = await buyer.call<CartView>('post', '/cart', { variantId, quantity });
+      const { orderIds } = await buyer.call<{ orderIds: string[] }>('post', '/checkout', { idempotencyKey: id(), address, expected: cart.groups.map((g) => ({ supplierOrgId: g.supplier.id, currency: g.currency, total: g.total })) });
+      return buyer.call<OrderDetail>('get', `/orders/${orderIds[0]}`);
+    };
+    const [open, paid] = [await order(1), await order(2)];
+    await buyer.call('post', `/orders/${paid.id}/pay`, { paymentId: paid.payments[0]!.id, idempotencyKey: id() });
+    await supplier.call('post', `/orders/${paid.id}/stage`, { stage: 'PACKING' });
+    const rfq = await buyer.call<RfqDetail>('post', '/rfqs', { title: 'Canvas totes for spring', details: 'We need 300 canvas totes in navy with a small label.', locale, fields: {}, supplierOrgIds: [supplier.me.org!.id] });
+    await buyer.call('post', '/cart', { variantId, quantity: 1 });
+    const orders = [`/orders/${open.id}`, `/orders/${paid.id}`];
+    const wrong = await Promise.all([inspect(buyer, ['/cart', '/checkout', `/rfqs/${rfq.id}`, ...orders], 'buyer'), inspect(supplier, ['/dashboard', ...orders], 'supplier')]);
+    expect(wrong.flat()).toEqual([]);
+  });
+}
+
+test('sign-in and administrator pages are accessible and fit', async ({ browser }) => {
+  const visitors = await Promise.all((['en', 'zh'] as const).map((l) => guest(browser, l)));
+  const wrong = await Promise.all(visitors.map((v) => inspect(v, ['/login', '/register', '/register?type=supplier'], 'visitor')));
+  // Local development and the automated run only: a public site never offers this sign-in.
+  if ((await visitors[0]!.call<PublicConfig>('get', '/auth/config')).demoLogin.admin) {
+    await Promise.all(visitors.map((v) => v.call('post', '/auth/demo', { as: 'admin' })));
+    for (const v of visitors) wrong.push(await inspect(v, ['/admin', '/admin/suppliers', '/admin/products', '/admin/reports', '/admin/users', '/admin/audit'], 'administrator'));
+  } else test.info().annotations.push({ type: 'not checked', description: 'administrator pages: DEMO_ADMIN_LOGIN is off' });
+  expect(wrong.flat()).toEqual([]);
+});
 
 /** Presses Tab until something with this name has the focus. */
 async function tabTo(page: Page, name: RegExp, limit = 60) {

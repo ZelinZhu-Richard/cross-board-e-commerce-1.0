@@ -35,6 +35,8 @@ jobs:
       API_INTERNAL_URL: http://localhost:4000
       NEXT_PUBLIC_WS_URL: http://localhost:4000
       CI: "true"
+      DEMO_LOGIN: "true"
+      DEMO_ADMIN_LOGIN: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
