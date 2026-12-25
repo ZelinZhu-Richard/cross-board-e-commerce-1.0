@@ -30,7 +30,7 @@ export default async function OrdersPage({ params, searchParams }: Props) {
   const status = STATUSES.find((s) => s === asked.status);
   const page = Math.min(10_000, Math.max(1, Math.trunc(Number(asked.page)) || 1));
   const me = await requireMe(`/orders${toQuery({ status, page: page > 1 ? page : undefined })}`);
-  if (!me.org && !me.isAdmin) return <div className="shell py-10"><WrongAccount me={me} title={(await getTranslations('buying.orders'))('title')} /></div>;
+  if (!me.org && !me.isAdmin) return <div className="shell wrap-anywhere py-10"><WrongAccount me={me} title={(await getTranslations('buying.orders'))('title')} /></div>;
   // A company only ever buys or only ever sells, so its type decides which side it sees, whatever the link says.
   const view: View = !me.org ? 'all' : me.org.type === 'SUPPLIER' ? 'selling' : 'buying';
   const orders = await serverGet<Page<OrderRow>>(`/orders${toQuery({ side: view === 'all' ? undefined : view, status, page })}`);
@@ -39,7 +39,7 @@ export default async function OrdersPage({ params, searchParams }: Props) {
   const [t, all] = await Promise.all([getTranslations('buying'), getTranslations('common')]);
   const tab = 'inline-flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-steel transition-colors hover:bg-mist hover:text-ink aria-[current=page]:bg-navy-tint aria-[current=page]:text-navy';
   return (
-    <div className="shell py-10">
+    <div className="shell wrap-anywhere py-10">
       <LiveRefresh />
       <PageHeading title={t(`orders.${TITLE[view]}`)} body={orders.total ? t('orders.count', { count: orders.total }) : undefined} />
       <nav aria-label={t('orders.filter')} className="-mx-3 mb-6 flex flex-wrap gap-1">

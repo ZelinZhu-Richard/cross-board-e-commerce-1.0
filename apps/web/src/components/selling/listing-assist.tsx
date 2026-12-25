@@ -99,7 +99,7 @@ export function ListingAssist({ form: f, edit, startOpen }: Pick<SectionProps, '
                         <Compare key={id(p)} label={label} lang={LOCALE_META[p.locale].bcp47} mine={mine} draft={draft}
                           action={same && before[id(p)] ? <><span className="text-sm text-steel">{t('taken')}</span><Button size="sm" variant="quiet" className="h-10" aria-label={`${t('undo')}: ${label}`} onClick={() => putBack(p)}>{t('undo')}</Button></>
                             : same ? <span className="text-sm text-steel">{t('same')}</span>
-                              : <Button size="sm" className="h-10" aria-label={`${mine.trim() ? t('replace') : t('take')}: ${label}`} onClick={() => take(p)}>{mine.trim() ? t('replace') : t('take')}</Button>} />
+                              : <Button size="sm" variant="secondary" className="h-10" aria-label={`${mine.trim() ? t('replace') : t('take')}: ${label}`} onClick={() => take(p)}>{mine.trim() ? t('replace') : t('take')}</Button>} />
                       );
                     })}
                   </ul>

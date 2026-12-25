@@ -62,7 +62,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
   ];
   return (
     <BuyProvider key={p.id} product={p} start={{ variantId: one(query.variant), quantity: toCount(one(query.quantity) ?? '') || undefined }}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(productData(p, locale, ORIGIN, `${ORIGIN}/${locale}/product/${p.slug}`)) }} />
+      {/* Search engines must not list example goods as real offers. */}
+      {!p.supplier.isDemo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(productData(p, locale, ORIGIN, `${ORIGIN}/${locale}/product/${p.slug}`)) }} />}
       <div className="shell pt-3 lg:pt-5">
         <nav aria-label={t('path')} className="mb-2 lg:mb-4">
           <ol className="flex flex-wrap text-sm text-steel">

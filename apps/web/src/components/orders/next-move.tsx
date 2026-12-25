@@ -1,6 +1,6 @@
 'use client';
 import { useLocale, useTranslations } from 'next-intl';
-import { formatMoney, pickText, UNPAID_HOURS, UNPAID_REASON, type Locale, type OrderDetail, type PaymentView } from '@zelo/shared';
+import { formatMoney, pickText, UNPAID_HOURS, type Locale, type OrderDetail, type PaymentView } from '@zelo/shared';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { Time } from '@/components/ui/time';
@@ -23,7 +23,7 @@ export function NextMove({ order: o, onPay, onStage, onAddress, canReview }: { o
   const act = 'bg-white text-navy hover:bg-navy-tint';
   if (!move) {
     title = o.status === 'CANCELLED' ? t('cancelledTitle') : t('doneTitle');
-    body = o.status === 'CANCELLED' ? (o.cancelReason === UNPAID_REASON ? b('cancelledUnpaid', { hours: UNPAID_HOURS }) : o.cancelReason && b('cancelledBecause', { reason: o.cancelReason })) : o.mySide === 'BUYER' ? (canReview ? t('doneBuyerReview') : t('doneBuyer')) : t('doneSupplier');
+    body = o.status === 'CANCELLED' ? (o.cancelledUnpaid ? b('cancelledUnpaid', { hours: UNPAID_HOURS }) : o.cancelReason && b('cancelledBecause', { reason: o.cancelReason })) : o.mySide === 'BUYER' ? (canReview ? t('doneBuyerReview') : t('doneBuyer')) : t('doneSupplier');
   } else if (move.kind === 'UNKNOWN') title = t('designUnknown');
   else if (move.kind === 'PAY') {
     const label = p.has(`labels.${move.payment.label}`) ? p(`labels.${move.payment.label}`) : move.payment.label;

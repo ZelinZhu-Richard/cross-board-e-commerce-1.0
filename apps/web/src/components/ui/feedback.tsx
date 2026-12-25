@@ -64,7 +64,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] flex flex-col items-center gap-2 md:items-end">
+      {/* At the top: bars with the page's main buttons stick to the bottom. */}
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 top-20 z-[60] flex flex-col items-center gap-2 md:items-end">
         {toasts.map((x) => (
           <div key={x.id} className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-md bg-ink py-3 pr-2 pl-4 text-sm text-white shadow-float">
             {x.tone === 'ok' ? <CircleCheck className="mt-0.5 size-4.5 shrink-0" aria-hidden /> : <CircleAlert className="mt-0.5 size-4.5 shrink-0" aria-hidden />}

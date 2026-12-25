@@ -18,7 +18,7 @@ export function VerificationBadge({ status }: { status: VerificationStatus }) {
   return <Badge tone={tone}><Icon className="size-3.5" aria-hidden />{t(status)}</Badge>;
 }
 
-/** Where the company stands, what the administrator said, and the number to send. The number on file is not shown: the server does not give it back. */
+/** Where the company stands, what the administrator said, and the number to send. */
 export function Verification({ shop, isDemo, canEdit, renaming, onChanged }: { shop: ManagedStorefront; isDemo: boolean; canEdit: boolean; renaming: boolean; onChanged: () => Promise<unknown> }) {
   const t = useTranslations('selling.verify');
   const err = useTranslations('selling.errors');
@@ -48,6 +48,7 @@ export function Verification({ shop, isDemo, canEdit, renaming, onChanged }: { s
     <Section id="verification" title={t('title')} aside={<VerificationBadge status={status} />}>
       <p className="max-w-prose">{t(status)}</p>
       {status === 'REJECTED' && <blockquote className="mt-4 max-w-prose rounded-md bg-alert-tint px-4 py-3 text-sm"><p className="font-semibold text-alert">{t('note')}</p><p className="mt-1 whitespace-pre-wrap">{shop.statusNote || t('noNote')}</p></blockquote>}
+      {shop.licenseNumber && <p className="mt-4 text-sm"><span className="text-steel">{t('onFile')}</span> <span className="data font-medium break-all">{shop.licenseNumber}</span></p>}
       {isDemo ? <p className="mt-4 text-sm text-steel">{t('demo')}</p> : !canEdit ? <p className="mt-4 text-sm text-steel">{t('role')}</p> : renaming ? <p className="mt-4 text-sm font-medium">{t('saveFirst')}</p> : asks ? (
         <form onSubmit={(e) => void send(e)} noValidate className="mt-5 flex max-w-xl flex-wrap items-start gap-3">
           <Field label={t('license')} hint={t('licenseHint')} error={bad ? err('licenseBad') : null} className="min-w-60 flex-1"><Input className="data" value={number} maxLength={60} autoComplete="off" autoFocus={again} onChange={(e) => { setNumber(e.target.value); setBad(false); }} /></Field>

@@ -24,5 +24,5 @@ async function Buyer() {
 export default async function DashboardPage({ params }: Props) {
   setRequestLocale((await params).locale);
   const me = await requireMe('/dashboard');
-  return <div className="shell py-10">{me.org?.type === 'BUYER' ? <Buyer /> : me.org?.type === 'SUPPLIER' ? <><PageHeading title={(await getTranslations('buying.dashboard'))('title')} /><SellingOverview /></> : <WrongAccount me={me} title={(await getTranslations('buying.dashboard'))('title')} />}</div>;
+  return <div className="shell wrap-anywhere py-10">{me.org?.type === 'BUYER' ? <Buyer /> : me.org?.type === 'SUPPLIER' ? <><PageHeading title={(await getTranslations('buying.dashboard'))('title')} /><SellingOverview /></> : <WrongAccount me={me} title={(await getTranslations('buying.dashboard'))('title')} />}</div>;
 }

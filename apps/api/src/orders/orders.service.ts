@@ -1,5 +1,5 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
-import { STAGE_ACTOR, UNPAID_HOURS, UNPAID_REASON, type addressSchema, type advanceStageSchema, type CartView, type NotificationType, type OrderDetail, type OrderRow, type OrderStage, type OrderStatus, type Page, type SystemEvent } from '@zelo/shared';
+import { STAGE_ACTOR, UNPAID_HOURS, type addressSchema, type advanceStageSchema, type CartView, type NotificationType, type OrderDetail, type OrderRow, type OrderStage, type OrderStatus, type Page, type SystemEvent } from '@zelo/shared';
 import type { z } from 'zod';
 import type { Actor, OrgActor } from '../auth/session.js';
 import { ChatService } from '../chat/chat.service.js';
@@ -140,8 +140,8 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
     });
   }
 
-  /** Puts the goods back on the shelf and closes the payments. The caller holds the order's row lock. */
-  private async close(tx: Tx, o: OrderDetailData, reason: string, actorId: string | null) {
+  /** Puts the goods back on the shelf and closes the payments. No actor means the platform did it. The caller holds the order's row lock. */
+  private async close(tx: Tx, o: OrderDetailData, reason: string | null, actorId: string | null) {
     const stock = new Map<string, number>();
     for (const i of o.items) if (i.variantId && tookStock(i.options)) stock.set(i.variantId, (stock.get(i.variantId) ?? 0) + i.quantity);
     await holdProducts(tx, [...stock.keys()]);
@@ -149,7 +149,7 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
     for (const [variantId, n] of [...stock].sort(([a], [b]) => (a < b ? -1 : 1))) await tx.productVariant.updateMany({ where: { id: variantId }, data: { stock: { increment: n } } });
     const refunded = (await tx.payment.updateMany({ where: { orderId: o.id, status: 'PAID' }, data: { status: 'REFUNDED' } })).count > 0;
     await tx.payment.updateMany({ where: { orderId: o.id, status: 'DUE' }, data: { status: 'VOID' } });
-    const events: { stage: OrderStage; note?: string; actorId: string | null }[] = [{ stage: 'CANCELLED', note: actorId ? reason : undefined, actorId }];
+    const events: { stage: OrderStage; note?: string | null; actorId: string | null }[] = [{ stage: 'CANCELLED', note: reason, actorId }];
     if (refunded) events.push({ stage: 'REFUNDED', actorId });
     await tx.order.update({ where: { id: o.id }, data: { status: 'CANCELLED', cancelReason: reason, events: { create: events } } });
   }
@@ -171,12 +171,12 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
       const o = await this.prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${id} FOR UPDATE`;
         const order = await tx.order.findFirst({ where: { id, ...overdue }, include: detailInclude });
-        if (order) await this.close(tx, order, UNPAID_REASON, null);
+        if (order) await this.close(tx, order, null, null);
         return order;
       }, TX_OPTIONS);
       if (!o) continue;
       released++;
-      const params = { number: o.number, stage: 'CANCELLED', reason: UNPAID_REASON };
+      const params = { number: o.number, stage: 'CANCELLED' };
       for (const r of await Promise.allSettled([o.buyerOrgId, o.supplierOrgId].map((org) => this.notifications.toOrg(org, 'ORDER_UPDATED', params, `/orders/${o.id}`)))) if (r.status === 'rejected') this.log.warn(String(r.reason));
     }
     return released;

@@ -61,7 +61,7 @@ function Chat({ row: r }: { row: ConversationRow }) {
   return (
     <li><Link href={`/messages/${r.id}`} className="flex gap-3.5 py-3.5 hover:bg-mist">
       {r.productImage ? <img src={thumb(r.productImage)} alt="" className="size-11 shrink-0 rounded-md object-cover" /> : <OrgMark name={r.other.name} logoUrl={null} />}
-      <span className="min-w-0 flex-1 text-sm"><span className="flex items-baseline justify-between gap-3"><span className="truncate font-medium"><T text={r.other.names} fallback={r.other.name} /></span><Time value={r.lastMessageAt} format="day" className="shrink-0 text-xs text-steel" /></span><span className="mt-0.5 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-steel">{m?.text ? m.translations[locale] ?? m.text : m && t(`noText.${m.kind}`)}</span>{r.unread > 0 && <Badge tone="solid" className="rounded-full"><span aria-hidden>{r.unread}</span><span className="sr-only">{t('unread', { count: r.unread })}</span></Badge>}</span></span>
+      <span className="min-w-0 flex-1 text-sm"><span className="flex items-baseline justify-between gap-3"><span className="truncate font-medium"><T text={r.other.names} fallback={r.other.name} /></span><Time value={r.lastMessageAt} format="day" className="shrink-0 text-xs text-steel" /></span><span className="mt-0.5 flex items-center gap-2"><span className="min-w-0 flex-1 truncate text-steel">{m?.text ? m.translations[locale] ?? m.text : t(`noText.${m?.kind ?? 'NONE'}`)}</span>{r.unread > 0 && <Badge tone="solid" className="rounded-full"><span aria-hidden>{r.unread}</span><span className="sr-only">{t('unread', { count: r.unread })}</span></Badge>}</span></span>
     </Link></li>
   );
 }

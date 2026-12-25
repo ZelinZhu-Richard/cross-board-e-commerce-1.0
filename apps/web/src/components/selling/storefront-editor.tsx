@@ -76,7 +76,7 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
   const bad = (k: string) => (problems[k] ? err(problems[k]) : null);
   const country = (x: string) => (c.has(`countries.${x}`) ? c(`countries.${x}`) : x);
 
-  useEffect(() => { if (focusFirst) root.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]')?.focus(); }, [focusFirst]);
+  useEffect(() => { if (!focusFirst) return; const first = root.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]'); first?.focus({ preventScroll: true }); first?.scrollIntoView({ block: 'center' }); }, [focusFirst]);
   useEffect(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); }, []);
   const complain = (p: ShopProblems) => { setProblems(p); setFocusFirst((n) => n + 1); setSaid({ tone: 'alert', text: e('fix') }); };
   const ask = (kind: 'changed' | 'rename') => new Promise<'mine' | 'theirs' | 'stop'>((resolve) => setQuestion({ kind, answer: (a) => { setQuestion(null); resolve(a); } }));

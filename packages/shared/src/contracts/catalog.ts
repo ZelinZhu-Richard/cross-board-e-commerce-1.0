@@ -253,7 +253,9 @@ export const productInputSchema = z
   .refine((v) => new Set(v.variants.map((t) => t.sku)).size === v.variants.length, { path: ['variants'], message: 'Each variant needs a different code' });
 export type ProductInput = z.input<typeof productInputSchema>;
 export type ProductStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' | 'BLOCKED';
-export type ManagedProduct = z.output<typeof productInputSchema> & { id: string; slug: string; status: ProductStatus; updatedAt: string };
+export type ManagedProduct = z.output<typeof productInputSchema> & { id: string; slug: string; status: ProductStatus; updatedAt: string;
+  /** What the administrator wrote when taking the product down. */
+  blockReason: string | null };
 export interface ManagedProductRow {
   id: string; slug: string; sku: string; title: LocalizedText; imageUrl: string | null; status: ProductStatus;
   currency: Currency; retailPrice: number | null; tierRange: { min: number; max: number } | null; moq: number;
@@ -297,7 +299,9 @@ export const storefrontInputSchema = z.object({
 });
 export type StorefrontInput = z.input<typeof storefrontInputSchema>;
 export type VerificationStatus = 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
-export interface ManagedStorefront extends z.output<typeof storefrontInputSchema> { status: VerificationStatus; statusNote: string | null; slug: string }
+export interface ManagedStorefront extends z.output<typeof storefrontInputSchema> { status: VerificationStatus; statusNote: string | null; slug: string;
+  /** The number sent for the check. Only owners and managers get it. */
+  licenseNumber: string | null }
 export const verificationSchema = z.object({ licenseNumber: z.string().trim().min(5).max(60) });
 
 export interface SupplierOverview {

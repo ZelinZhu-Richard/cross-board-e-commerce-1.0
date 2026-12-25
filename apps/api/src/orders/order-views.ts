@@ -47,7 +47,7 @@ export function orderDetail(o: OrderDetailData, side: Side, viewerId: string, na
       };
     }),
     subtotal: o.subtotal, fees: o.fees as unknown as OrderDetail['fees'], shippingCost: o.shippingCost, shippingAddress: o.shippingAddress as OrderDetail['shippingAddress'], leadTimeDays: o.leadTimeDays,
-    carrier: o.carrier, trackingNumber: o.trackingNumber, cancelReason: o.cancelReason,
+    carrier: o.carrier, trackingNumber: o.trackingNumber, cancelReason: o.cancelReason, cancelledUnpaid: o.events.some((e) => e.stage === 'CANCELLED' && e.actorId === null),
     payBy: o.status === 'AWAITING_PAYMENT' && !o.quoteId && !o.isDemo ? new Date(o.createdAt.getTime() + UNPAID_HOURS * 3_600_000).toISOString() : null,
     events: o.events.map((e) => ({ stage: e.stage, note: e.note, actorName: (e.actorId && names.get(e.actorId)) || null, at: e.createdAt.toISOString() })),
     payments: o.payments.map(paymentView), conversationId: member ? o.conversationId : null, quoteNumber: o.quote?.number ?? null, spec: member ? (o.specSnapshot as SpecFields | null) : null,

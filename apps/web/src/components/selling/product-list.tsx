@@ -49,7 +49,8 @@ export function ProductList({ params, initial }: { params: ListParams; initial: 
   const toast = useToast();
   const router = useRouter();
   const client = useQueryClient();
-  const [stock, setStock] = useState<ManagedProductRow | null>(null);
+  // It stays in place when it closes, so the keyboard returns to the button that opened it. A new count starts it fresh.
+  const [stock, setStock] = useState<{ product: ManagedProductRow; open: boolean; n: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const q = useQuery({
     queryKey: ['selling', 'products', params.status ?? 'ALL', params.q, params.page],
@@ -81,7 +82,7 @@ export function ProductList({ params, initial }: { params: ListParams; initial: 
       </Drop.Portal>
     </Drop.Root>
   );
-  const stockButton = (p: ManagedProductRow) => <button aria-label={t('changeStock', { name: nameOf(p), count: p.stock })} onClick={() => setStock(p)} className={cn('data inline-flex min-h-10 min-w-10 items-center justify-end rounded-sm px-2 underline decoration-line-strong underline-offset-4 hover:bg-navy-tint hover:decoration-navy', !p.stock && 'text-alert')}>{format.number(p.stock)}</button>;
+  const stockButton = (p: ManagedProductRow) => <button aria-label={t('changeStock', { name: nameOf(p), count: p.stock })} onClick={() => setStock((s) => ({ product: p, open: true, n: (s?.n ?? 0) + 1 }))} className={cn('data inline-flex min-h-10 min-w-10 items-center justify-end rounded-sm px-2 underline decoration-line-strong underline-offset-4 hover:bg-navy-tint hover:decoration-navy', !p.stock && 'text-alert')}>{format.number(p.stock)}</button>;
   const data = q.data;
   const nothingYet = !params.status && !params.q && data.total === 0;
 
@@ -139,7 +140,7 @@ export function ProductList({ params, initial }: { params: ListParams; initial: 
           )}
         </>
       )}
-      {stock && <StockDialog key={stock.id} product={stock} onClose={() => setStock(null)} onSaved={refresh} />}
+      {stock && <StockDialog key={stock.n} open={stock.open} product={stock.product} onClose={() => setStock({ ...stock, open: false })} onSaved={refresh} />}
     </div>
   );
 }

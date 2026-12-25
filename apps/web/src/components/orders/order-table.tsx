@@ -2,6 +2,7 @@
 import { useTranslations } from 'next-intl';
 import type { OrderRow } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
+import { cn } from '@/lib/cn';
 import { T } from '@/components/ui/misc';
 import { Money } from '@/components/ui/money';
 import { Time } from '@/components/ui/time';
@@ -18,7 +19,7 @@ export function OrderTable({ orders, view }: { orders: OrderRow[]; view: 'buying
   const more = (o: OrderRow) => o.itemCount > 1 && <span className="font-normal text-steel"> {t('orders.more', { count: o.itemCount - 1 })}</span>;
   return (
     <>
-      <table className="hidden w-full text-sm md:table">
+      <table className="hidden w-full text-sm wrap-normal md:table">
         <thead className="border-b-2 border-ink"><tr>
           <th scope="col" className={head}>{t('orders.columns.order')}</th>
           {view !== 'selling' && <th scope="col" className={head}>{t('orders.columns.supplier')}</th>}
@@ -28,9 +29,9 @@ export function OrderTable({ orders, view }: { orders: OrderRow[]; view: 'buying
         <tbody className="divide-y border-b">
           {orders.map((o) => (
             <tr key={o.id} className="group relative hover:bg-mist">
-              <td className={cell}><div className="flex items-center gap-4">{image(o)}<div className="min-w-0"><p className="max-w-md font-medium"><Link href={`/orders/${o.id}`} className="after:absolute after:inset-0 group-hover:underline"><T text={o.title} /></Link>{more(o)}</p><p className="data mt-0.5 text-steel">{o.number}, {t(`kinds.${o.kind}`)}</p></div></div></td>
-              {view !== 'selling' && <td className={cell}><T text={o.supplier.names} fallback={o.supplier.name} /></td>}
-              {view !== 'buying' && <td className={cell}><T text={o.buyer.names} fallback={o.buyer.name} /></td>}
+              <td className={cell}><div className="flex items-center gap-4">{image(o)}<div className="min-w-0"><p className="max-w-md font-medium wrap-anywhere"><Link href={`/orders/${o.id}`} className="after:absolute after:inset-0 group-hover:underline"><T text={o.title} /></Link>{more(o)}</p><p className="data mt-0.5 text-steel">{o.number}, {t(`kinds.${o.kind}`)}</p></div></div></td>
+              {view !== 'selling' && <td className={cn(cell, 'min-w-36 wrap-anywhere')}><T text={o.supplier.names} fallback={o.supplier.name} /></td>}
+              {view !== 'buying' && <td className={cn(cell, 'min-w-36 wrap-anywhere')}><T text={o.buyer.names} fallback={o.buyer.name} /></td>}
               <td className={cell}><OrderStatusBadge status={o.status} />{now(o) && <span className="mt-1 block text-xs text-steel">{now(o)}</span>}</td>
               <td className={`${cell} data whitespace-nowrap`}><Time value={o.createdAt} /></td>
               <td className={`${cell} text-right font-semibold`}><Money amount={o.total} currency={o.currency} /></td>

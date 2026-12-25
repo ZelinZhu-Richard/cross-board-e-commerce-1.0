@@ -69,7 +69,7 @@ export function ProductEditor({ initial, categories }: { initial: ManagedProduct
   const draft = useDraft(`product:${me?.org?.id}:${saved?.id ?? 'new'}`, { form, saved, clean }, dirty && !busy);
 
   // After the marks are drawn, the first one from the top gets the cursor.
-  useEffect(() => { if (focusFirst) root.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]')?.focus(); }, [focusFirst]);
+  useEffect(() => { if (!focusFirst) return; const first = root.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]'); first?.focus({ preventScroll: true }); first?.scrollIntoView({ block: 'center' }); }, [focusFirst]);
   // A link to one part of the page arrives before the page is there to scroll to.
   useEffect(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView(); }, []);
   const complain = (p: Problems) => { setProblems(p); setFocusFirst((n) => n + 1); };
@@ -156,7 +156,7 @@ export function ProductEditor({ initial, categories }: { initial: ManagedProduct
         )}
       </div>
 
-      {blocked && <div role="alert" className="mb-8 rounded-lg bg-alert-tint px-5 py-4"><p className="font-semibold text-alert">{t('blockedTitle')}</p><p className="mt-1 max-w-prose text-sm">{t('blockedBody')}</p><Link href="/notifications" className="mt-1 inline-flex min-h-10 items-center text-sm font-medium text-navy underline underline-offset-4">{t('seeNotifications')}</Link></div>}
+      {blocked && <div role="alert" className="mb-8 rounded-lg bg-alert-tint px-5 py-4"><p className="font-semibold text-alert">{t('blockedTitle')}</p><p className="mt-1 max-w-prose text-sm">{t('blockedBody')}</p>{saved?.blockReason && <blockquote className="mt-3 max-w-prose border-l-2 border-alert pl-3 text-sm break-words whitespace-pre-wrap">{saved.blockReason}</blockquote>}</div>}
       {draft.found && (
         <div role="status" className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-navy-tint px-5 py-4">
           <div><p className="font-semibold">{t('restoreTitle', { time: formatTime(draft.found.at, 'full', locale) })}</p><p className="text-sm">{t('restoreBody')}</p></div>

@@ -18,7 +18,7 @@ export class ManageStorefrontService {
     const o = await this.prisma.organization.findUniqueOrThrow({ where: { id: actor.org.id }, include: { supplier: true } });
     const p = o.supplier!;
     return {
-      slug: o.slug, status: p.status, statusNote: p.statusNote, names: text(o.names), city: o.city, country: o.country, tagline: text(p.tagline), about: text(p.about), shippingPolicy: text(p.shippingPolicy), returnPolicy: text(p.returnPolicy),
+      slug: o.slug, status: p.status, statusNote: p.statusNote, licenseNumber: actor.org.role === 'AGENT' ? null : p.licenseNumber, names: text(o.names), city: o.city, country: o.country, tagline: text(p.tagline), about: text(p.about), shippingPolicy: text(p.shippingPolicy), returnPolicy: text(p.returnPolicy),
       foundedYear: p.foundedYear, employees: p.employees, monthlyCapacity: p.monthlyCapacity, leadTimeMinDays: p.leadTimeMinDays, leadTimeMaxDays: p.leadTimeMaxDays, minOrderQty: p.minOrderQty,
       capabilities: p.capabilities as ManagedStorefront['capabilities'], certifications: p.certifications, exportMarkets: p.exportMarkets, bannerUrl: p.bannerUrl, logoUrl: p.logoUrl, galleryUrls: p.galleryUrls, accentColor: p.accentColor, featuredProductIds: p.featuredProductIds,
     };

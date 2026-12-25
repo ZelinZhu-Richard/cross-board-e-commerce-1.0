@@ -8,7 +8,7 @@ import {
 import { fromShop, renamed, shopProblems, toShop } from '../src/components/selling/storefront-form';
 
 const product = (over: Partial<ManagedProduct> = {}): ManagedProduct => ({
-  id: 'p1', slug: 'tote', status: 'PUBLISHED', updatedAt: '2026-12-25T00:00:00Z', categoryId: 'c1', sku: 'HS-1', title: { en: 'Canvas tote' }, description: { en: 'Plain.' }, aiTranslated: ['en'], currency: 'USD', retailPrice: 1250, samplePrice: null, moq: 100,
+  id: 'p1', slug: 'tote', status: 'PUBLISHED', updatedAt: '2026-12-25T00:00:00Z', blockReason: null, categoryId: 'c1', sku: 'HS-1', title: { en: 'Canvas tote' }, description: { en: 'Plain.' }, aiTranslated: ['en'], currency: 'USD', retailPrice: 1250, samplePrice: null, moq: 100,
   priceTiers: [{ minQty: 100, unitPrice: 600 }, { minQty: 500, unitPrice: 550 }], leadTimeMinDays: 5, leadTimeMaxDays: 9, readyToShip: true, customizable: false, weightGrams: 320, retailShipping: 0,
   specs: [{ key: 'material', label: { en: 'Material' }, value: { en: 'Canvas' } }], tags: ['tote'], images: [{ url: '/api/files/a', alt: {}, isAi: true, credit: null }],
   variants: [
@@ -17,7 +17,7 @@ const product = (over: Partial<ManagedProduct> = {}): ManagedProduct => ({
   ], ...over,
 });
 const withStock = (p: ManagedProduct, ...n: number[]) => ({ ...p, variants: p.variants.map((v, i) => ({ ...v, stock: n[i]!, stockBefore: n[i]! })) });
-const input = (p: ManagedProduct) => { const { id: _i, slug: _s, status: _t, updatedAt: _u, ...rest } = p; return rest; };
+const input = (p: ManagedProduct) => { const { id: _i, slug: _s, status: _t, updatedAt: _u, blockReason: _b, ...rest } = p; return rest; };
 
 describe('product form', () => {
   it('gives back what it was given', () => {
@@ -122,7 +122,7 @@ describe('stock that moved while editing', () => {
     expect(toInput(settleStock(f, moves, false)).variants.map((v) => [v.stock, v.stockBefore])).toEqual([[37, 37], [10, 10]]);
   });
   it('tells a sale from a colleague\'s edit', () => {
-    expect(changedBeyondStock(product(), withStock(product({ updatedAt: 'later' }), 1, 2))).toBe(false);
+    expect(changedBeyondStock(product(), withStock(product({ updatedAt: 'later', blockReason: null }), 1, 2))).toBe(false);
     expect(changedBeyondStock(product(), product({ moq: 5 }))).toBe(true);
   });
   it('saves a line a colleague removed as a new one', () => {
@@ -163,11 +163,11 @@ it('draws a money axis with round steps above the largest value', () => {
 
 describe('storefront form', () => {
   const shop = {
-    slug: 's', status: 'VERIFIED' as const, statusNote: null, names: { en: 'Harbor' }, city: null, country: 'CN', tagline: {}, about: {}, shippingPolicy: {}, returnPolicy: {}, foundedYear: null, employees: 12, monthlyCapacity: null, leadTimeMinDays: null, leadTimeMaxDays: null, minOrderQty: null,
+    slug: 's', status: 'VERIFIED' as const, statusNote: null, licenseNumber: null as string | null, names: { en: 'Harbor' }, city: null, country: 'CN', tagline: {}, about: {}, shippingPolicy: {}, returnPolicy: {}, foundedYear: null, employees: 12, monthlyCapacity: null, leadTimeMinDays: null, leadTimeMaxDays: null, minOrderQty: null,
     capabilities: [], certifications: [], exportMarkets: [], bannerUrl: null, logoUrl: null, galleryUrls: [], accentColor: '#12254A', featuredProductIds: [],
   };
   it('gives back what it was given and notices a new name', () => {
-    const { slug: _s, status: _t, statusNote: _n, ...rest } = shop;
+    const { slug: _s, status: _t, statusNote: _n, licenseNumber: _l, ...rest } = shop;
     const f = fromShop(shop);
     expect(toShop(f)).toEqual(rest);
     expect(renamed(shop, f)).toBe(false);

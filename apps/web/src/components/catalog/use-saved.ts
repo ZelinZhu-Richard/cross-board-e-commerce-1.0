@@ -18,9 +18,12 @@ export function useSaved() {
   const query = useQuery({ queryKey: ['saved'], queryFn: ({ signal }) => api.get<SavedItems>('/saved', signal), enabled: me?.org?.type === 'BUYER' });
   const set = async <K extends keyof SavedItems>(kind: K, item: SavedItems[K][number], on: boolean) => {
     if (!me) { router.push(`/login?next=${encodeURIComponent(pathname)}`); return; }
+    // A list still on its way was read before this change and would undo it on the screen.
+    await client.cancelQueries({ queryKey: ['saved'] });
     const before = client.getQueryData<SavedItems>(['saved']);
     client.setQueryData<SavedItems>(['saved'], (s) => s && { ...s, [kind]: on ? [item, ...s[kind]] : (s[kind] as { id: string }[]).filter((x) => x.id !== item.id) });
     try { await (on ? api.put(`/saved/${kind}/${item.id}`) : api.delete(`/saved/${kind}/${item.id}`)); } catch (e) { client.setQueryData(['saved'], before); toast.fail(e); }
+    if (!before) void client.invalidateQueries({ queryKey: ['saved'] });
   };
   return { ...query, canSave: me?.org?.type !== 'SUPPLIER', has: (kind: keyof SavedItems, id: string) => query.data?.[kind].some((x) => x.id === id) ?? false, set };
 }

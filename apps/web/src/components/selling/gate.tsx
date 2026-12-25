@@ -13,7 +13,7 @@ export async function sellerPage(locale: string, path: string, page: (me: Me & {
   if (!me) return redirect({ href: `/login?next=${encodeURIComponent(path)}`, locale });
   if (me.org?.type !== 'SUPPLIER') {
     const t = await getTranslations('selling.gate');
-    return <div className="shell py-16"><h1 className="sr-only">{t('title')}</h1><EmptyState title={t('title')} body={me.org ? t('buyer') : t('none')} action={<Button asChild variant="secondary"><Link href="/market">{t('browse')}</Link></Button>} /></div>;
+    return <div className="shell py-16"><EmptyState heading title={t('title')} body={me.org ? t('buyer') : t('none')} action={<Button asChild variant="secondary"><Link href="/market">{t('browse')}</Link></Button>} /></div>;
   }
   return page({ ...me, org: me.org });
 }

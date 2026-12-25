@@ -60,11 +60,17 @@ export class DealTranslator implements OnApplicationBootstrap {
   async onApplicationBootstrap() {
     const recent = { createdAt: { gt: new Date(Date.now() - 86_400_000) } };
     const [specs, notes] = await Promise.all([
-      this.prisma.specRevision.findMany({ where: { ...recent, translations: { equals: {} } }, select: { id: true, createdById: true }, orderBy: { createdAt: 'desc' }, take: 200 }),
-      this.prisma.quoteRevision.findMany({ where: { ...recent, note: { not: null }, noteTranslations: { equals: {} } }, select: { id: true, createdById: true }, orderBy: { createdAt: 'desc' }, take: 200 }),
+      this.prisma.specRevision.findMany({ where: { ...recent, translations: { equals: {} } }, select: { id: true, createdById: true, conversation: { select: { buyerOrgId: true, supplierOrgId: true } } }, orderBy: { createdAt: 'desc' }, take: 200 }),
+      this.prisma.quoteRevision.findMany({ where: { ...recent, note: { not: null }, noteTranslations: { equals: {} } }, select: { id: true, createdById: true, proposedByOrgId: true }, orderBy: { createdAt: 'desc' }, take: 200 }),
     ]).catch(() => [[], []]);
-    for (const x of specs) this.enqueue({ kind: 'spec', ids: [x.id], actor: { userId: x.createdById } });
-    for (const x of notes) this.enqueue({ kind: 'quote-note', ids: [x.id], actor: { userId: x.createdById } });
+    // Counted against the company that wrote it, as it would have been without the restart.
+    const members = await this.prisma.membership.findMany({ where: { userId: { in: specs.map((x) => x.createdById) } }, select: { userId: true, orgId: true } }).catch(() => []);
+    for (const x of specs) {
+      const orgId = [x.conversation.buyerOrgId, x.conversation.supplierOrgId].find((org) => members.some((m) => m.userId === x.createdById && m.orgId === org));
+      // Whoever wrote it has left both companies: their readers can still see the original.
+      if (orgId) this.enqueue({ kind: 'spec', ids: [x.id], actor: { userId: x.createdById, orgId } });
+    }
+    for (const x of notes) this.enqueue({ kind: 'quote-note', ids: [x.id], actor: { userId: x.createdById, orgId: x.proposedByOrgId } });
   }
 
   /** Languages people in any of these companies read. */

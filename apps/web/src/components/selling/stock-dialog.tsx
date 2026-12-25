@@ -13,7 +13,7 @@ import { Dialog } from '@/components/ui/overlay';
 type Variant = ManagedProduct['variants'][number];
 
 /** Counts for one product. Reads the latest numbers first and again before saving, so a sale in between is seen. */
-export function StockDialog({ product, onClose, onSaved }: { product: ManagedProductRow; onClose: () => void; onSaved: () => void }) {
+export function StockDialog({ open, product, onClose, onSaved }: { open: boolean; product: ManagedProductRow; onClose: () => void; onSaved: () => void }) {
   const t = useTranslations('selling.stock');
   const e = useTranslations('selling.errors');
   const c = useTranslations('common');
@@ -27,7 +27,7 @@ export function StockDialog({ product, onClose, onSaved }: { product: ManagedPro
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const read = () => api.get<ManagedProduct>(`/manage/products/${product.id}`);
-  const q = useQuery({ queryKey: ['selling', 'stock', product.id], queryFn: read, staleTime: 0, gcTime: 0, refetchOnWindowFocus: false });
+  const q = useQuery({ queryKey: ['selling', 'stock', product.id], queryFn: read, enabled: open, staleTime: 0, gcTime: 0, refetchOnWindowFocus: false });
   const nameOf = (v: Variant) => [pickText(v.options.color, locale), v.options.size].filter(Boolean).join(', ') || t('single');
   const variants = q.data?.variants ?? [];
   const before = (v: Variant) => seen[v.id!] ?? v.stock;
@@ -58,7 +58,7 @@ export function StockDialog({ product, onClose, onSaved }: { product: ManagedPro
   };
 
   return (
-    <Dialog open onOpenChange={(o) => !o && onClose()} title={t('title')} description={`${pickText(product.title, locale) || product.sku}. ${t('body')}`} footer={<><Button variant="quiet" onClick={onClose}>{c('cancel')}</Button><Button type="submit" form="stock-form" busy={busy} disabled={!q.data}>{t('save')}</Button></>}>
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()} title={t('title')} description={`${pickText(product.title, locale) || product.sku}. ${t('body')}`} footer={<><Button variant="quiet" onClick={onClose}>{c('cancel')}</Button><Button type="submit" form="stock-form" busy={busy} disabled={!q.data}>{t('save')}</Button></>}>
       {q.isError ? <ErrorState error={q.error} onRetry={() => void q.refetch()} /> : !q.data ? <div role="status" aria-label={c('loading')} className="flex flex-col gap-3"><Skeleton className="h-11" /><Skeleton className="h-11" /><Skeleton className="h-11" /></div> : (
         <form id="stock-form" ref={form} onSubmit={(ev) => void save(ev)} noValidate>
           <ul className="divide-y border-y">

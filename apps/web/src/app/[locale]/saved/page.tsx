@@ -14,5 +14,5 @@ export default async function SavedPage({ params }: Props) {
   setRequestLocale((await params).locale);
   const me = await requireMe('/saved');
   const readAt = Date.now();
-  return <div className="shell py-10">{me.org?.type === 'BUYER' ? <Seed readAt={readAt} data={[[['saved'], await serverGet('/saved')]]}><SavedScreen /></Seed> : <WrongAccount me={me} title={(await getTranslations('buying.saved'))('title')} />}</div>;
+  return <div className="shell wrap-anywhere py-10">{me.org?.type === 'BUYER' ? <Seed readAt={readAt} data={[[['saved'], await serverGet('/saved')]]}><SavedScreen /></Seed> : <WrongAccount me={me} title={(await getTranslations('buying.saved'))('title')} />}</div>;
 }

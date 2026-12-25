@@ -18,7 +18,7 @@ import { Thumb } from './thumb';
 
 const Block = ({ title, note, action, children }: { title: string; note?: string; action?: ReactNode; children: ReactNode }) => (
   <section className="min-w-0">
-    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2 className="text-lg">{title}</h2>{action}</div>
+    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h2 className="text-lg">{title}</h2>{action && <div className="-my-2">{action}</div>}</div>
     {note && <p className="-mt-2 mb-3 text-sm text-steel">{note}</p>}
     {children}
   </section>

@@ -36,5 +36,5 @@ export default async function OrderPage({ params }: Props) {
   await requireMe(`/orders/${id}`);
   const startedAt = Date.now();
   const { order, readAt } = await getOrder(id).catch(async () => ({ readAt: startedAt, order: await serverGetOr404<OrderDetail>(`/orders/${encodeURIComponent(id)}`) }));
-  return <div className="shell py-8"><Seed readAt={readAt} data={[[['order', id], order]]}><OrderScreen id={id} extras={await readExtras(order, locale as Locale)} /></Seed></div>;
+  return <div className="shell wrap-anywhere py-8"><Seed readAt={readAt} data={[[['order', id], order]]}><OrderScreen id={id} extras={await readExtras(order, locale as Locale)} /></Seed></div>;
 }

@@ -424,11 +424,18 @@ describe('cancelling', () => {
     // Two servers sweep at the same time, and the buyer tries to pay in that moment.
     const [x, y] = await Promise.all([orders.releaseUnpaid(), orders.releaseUnpaid()]);
     expect(x + y).toBe(1);
-    expect(await view(b, late!.id)).toMatchObject({ status: 'CANCELLED', cancelReason: 'UNPAID', payBy: null, payments: [{ status: 'VOID' }] });
+    expect(await view(b, late!.id)).toMatchObject({ status: 'CANCELLED', cancelReason: null, cancelledUnpaid: true, payBy: null, payments: [{ status: 'VOID' }] });
     expect((await pay(b, late!)).body.code).toBe('ORDER_STATE');
     expect(await stockOf(p.v[0]!)).toBe(7);
     expect([(await view(b, paid!.id)).status, (await view(b, fresh!.id)).status, (await view(b, quoted.id)).status]).toEqual(['IN_PROGRESS', 'AWAITING_PAYMENT', 'AWAITING_PAYMENT']);
-    for (const who of [b, supplier]) expect(((await who.get('/notifications')).body as NotificationView[]).some((m) => m.type === 'ORDER_UPDATED' && m.href === `/orders/${late!.id}` && m.params.reason === 'UNPAID')).toBe(true);
+    for (const who of [b, supplier]) expect(((await who.get('/notifications')).body as NotificationView[]).some((m) => m.type === 'ORDER_UPDATED' && m.href === `/orders/${late!.id}` && m.params.stage === 'CANCELLED')).toBe(true);
+  });
+
+  it('never shows a person\'s cancellation as one by the platform, whatever they write', async () => {
+    const b = await buyer();
+    const [o] = await buy(b, [(await product()).v[0]!, 1]);
+    await cancel(supplier, o!.id, 'UNPAID').expect(201);
+    expect(await view(b, o!.id)).toMatchObject({ cancelReason: 'UNPAID', cancelledUnpaid: false });
   });
 
   it('leaves made-to-order stock alone', async () => {

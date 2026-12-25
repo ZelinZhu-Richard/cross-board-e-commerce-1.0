@@ -45,7 +45,7 @@ function Items({ order: o, onReview }: { order: OrderDetail; onReview: (item: Or
   const row = (label: string, value: ReactNode, key?: string) => <div key={key ?? label} className="flex justify-between gap-4"><dt className="text-steel">{label}</dt><dd className="data text-right">{value}</dd></div>;
   return (
     <>
-      <table className="w-full text-sm">
+      <table className="w-full text-sm wrap-normal">
         <thead className="sr-only md:not-sr-only md:table-header-group"><tr className="text-left text-steel"><th scope="col" className="pb-2 font-normal">{t('columns.item')}</th><th scope="col" className="hidden pb-2 text-right font-normal md:table-cell">{t('columns.quantity')}</th><th scope="col" className="hidden pb-2 text-right font-normal md:table-cell">{t('columns.unit')}</th><th scope="col" className="pb-2 text-right font-normal">{t('columns.total')}</th></tr></thead>
         <tbody className="divide-y border-b">
           {o.items.map((i) => (
@@ -54,7 +54,7 @@ function Items({ order: o, onReview }: { order: OrderDetail; onReview: (item: Or
                 <div className="flex gap-4">
                   {i.imageUrl ? <img src={thumb(i.imageUrl)} alt="" className="size-16 shrink-0 rounded-md bg-mist object-cover" /> : <div className="size-16 shrink-0 rounded-md bg-mist" />}
                   <div className="min-w-0">
-                    <p className="font-medium break-words">{i.productSlug ? <Link href={`/product/${i.productSlug}`} className="-my-2.5 inline-block py-2.5 underline-offset-4 hover:underline"><T text={i.title} /></Link> : <T text={i.title} />}</p>
+                    <p className="font-medium wrap-anywhere">{i.productSlug ? <Link href={`/product/${i.productSlug}`} className="-my-2.5 inline-block py-2.5 underline-offset-4 hover:underline"><T text={i.title} /></Link> : <T text={i.title} />}</p>
                     <p className="mt-0.5 text-steel"><VariantText options={i.options} /></p>
                     <p className="data mt-0.5 text-steel md:hidden">{format.number(i.quantity)} × <Money amount={i.unitPrice} currency={o.currency} /></p>
                     {o.mySide === 'BUYER' && o.status === 'DELIVERED' && i.productId && lastOf.get(i.productId) === i.id && (reviewed.has(i.productId) ? <Badge tone="ok" className="mt-2">{r('done')}</Badge> : <Button size="sm" variant="secondary" className="mt-2 h-10" onClick={() => onReview(i)}>{r('write')}</Button>)}

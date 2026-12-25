@@ -110,7 +110,9 @@ describe('products', () => {
     for (const r of both) expect(r.body).toMatchObject({ id: p.id, status: 'BLOCKED', supplierName: supplier.me.org!.name });
     expect(await auditOf('product.block', p.id)).toMatchObject([{ detail: { from: 'PUBLISHED', reason: 'Copied logo' } }]);
     expect(await noticesOf(supplier, 'PRODUCT_BLOCKED')).toMatchObject([{ params: { title: `帽子 ${n}`, reason: 'Copied logo' } }]);
+    expect((await supplier.get(`/manage/products/${p.id}`)).body).toMatchObject({ status: 'BLOCKED', blockReason: 'Copied logo' });
     expect((await block(false)).body.status).toBe('DRAFT');
+    expect((await supplier.get(`/manage/products/${p.id}`)).body).toMatchObject({ status: 'DRAFT', blockReason: null });
     // Unblocking something that is not blocked leaves it as it is.
     const live = await product();
     expect((await admin.post(`/admin/products/${live.id}/block`, { blocked: false })).body.status).toBe('PUBLISHED');

@@ -151,8 +151,8 @@ export function CheckoutScreen({ addresses, demo }: { addresses: Address[]; demo
                   <article key={k}>
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b-2 border-ink pb-2">
                       <h3 className="text-base"><SupplierName supplier={g.supplier} demo={demo.includes(g.supplier.slug)} /></h3>
-                      {/* A supplier left out earlier keeps its box even when it is the only one left to order from. */}
-                      {!out && (open.length > 1 || !included) && <Checkbox className="min-h-10" label={t('include')} aria-label={t('includeName', { name: nameOf(g) })} checked={included} onChange={() => setSkipped(included ? [...skipped, k] : skipped.filter((x) => x !== k))} />}
+                      {/* Every orderable supplier keeps its box, also when it is the only one left, or one left out could never come back. */}
+                      {!out && groups.length > 1 && <Checkbox className="min-h-10" label={t('include')} aria-label={t('includeName', { name: nameOf(g) })} checked={included} onChange={() => setSkipped(included ? [...skipped, k] : skipped.filter((x) => x !== k))} />}
                       {out && <Badge tone="alert">{t('blocked')}</Badge>}
                     </div>
                     {included || out ? <OrderGoods group={g} /> : <p className="py-3.5 text-sm text-steel">{t('leftInCart')}</p>}

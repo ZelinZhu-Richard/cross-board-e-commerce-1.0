@@ -14,8 +14,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CartPage({ params }: Props) {
   setRequestLocale((await params).locale);
   const me = await requireMe('/cart');
-  if (me.org?.type !== 'BUYER') return <div className="shell py-10"><WrongAccount me={me} title={(await getTranslations('buying.cart'))('title')} /></div>;
+  if (me.org?.type !== 'BUYER') return <div className="shell wrap-anywhere py-10"><WrongAccount me={me} title={(await getTranslations('buying.cart'))('title')} /></div>;
   const readAt = Date.now();
   const cart = await serverGet<CartView>('/cart');
-  return <div className="shell py-10"><Seed readAt={readAt} data={[[['cart'], cart]]}><CartScreen demo={await demoSuppliers(cart.groups.map((g) => g.supplier.slug))} /></Seed></div>;
+  return <div className="shell wrap-anywhere py-10"><Seed readAt={readAt} data={[[['cart'], cart]]}><CartScreen demo={await demoSuppliers(cart.groups.map((g) => g.supplier.slug))} /></Seed></div>;
 }

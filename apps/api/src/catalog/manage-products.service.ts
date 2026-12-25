@@ -16,7 +16,7 @@ type Input = z.output<typeof productInputSchema>;
 type Status = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' | 'BLOCKED';
 const PAGE = 20;
 
-const managedView = (p: DetailRow): ManagedProduct => ({
+const managedView = (p: DetailRow): Omit<ManagedProduct, 'blockReason'> => ({
   id: p.id, slug: p.slug, status: p.status, updatedAt: p.updatedAt.toISOString(), categoryId: p.categoryId, sku: p.sku, title: Object.fromEntries(Object.entries(titleOf(p.translations)).filter(([, v]) => v)), description: descriptionOf(p.translations),
   aiTranslated: p.translations.flatMap((t) => (t.source === 'AI' ? (asLocale(t.locale) ?? []) : [])), currency: asCurrency(p.currency), retailPrice: p.retailPrice, samplePrice: p.samplePrice, moq: p.moq,
   priceTiers: p.priceTiers.map((t) => ({ minQty: t.minQty, unitPrice: t.unitPrice })), leadTimeMinDays: p.leadTimeMinDays, leadTimeMaxDays: p.leadTimeMaxDays, readyToShip: p.readyToShip, customizable: p.customizable,
@@ -71,7 +71,9 @@ export class ManageProductService {
   async get(actor: OrgActor, id: string): Promise<ManagedProduct> {
     const p = await this.prisma.product.findFirst({ where: { id, orgId: actor.org.id }, include: detailInclude });
     if (!p) throw notFound();
-    return managedView(p);
+    // The audit log holds the reason of every block; the latest one is the one in force.
+    const block = p.status === 'BLOCKED' ? await this.prisma.auditLog.findFirst({ where: { action: 'product.block', target: id }, orderBy: { createdAt: 'desc' }, select: { detail: true } }) : null;
+    return { ...managedView(p), blockReason: (block?.detail as { reason?: string | null } | undefined)?.reason ?? null };
   }
 
   async create(actor: OrgActor, input: Input): Promise<ManagedProduct> {
