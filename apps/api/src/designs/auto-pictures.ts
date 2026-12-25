@@ -14,9 +14,8 @@ import { DesignsService } from './designs.service.js';
 import { AT_ONCE, pictureAnswer, pictureFacts, pictureSystem, REFERENCES } from './picture-prompt.js';
 
 export const AUTO_PICTURE_QUEUE = 'auto-picture';
-interface Writer { userId: string; orgId: string }
-/** `by` wrote the message that set it off. Reading it costs their company next to nothing; the picture is paid for by whoever described it. */
-export interface LookJob { conversationId: string; seq: number; by: Writer; rfq?: boolean }
+/** `by` wrote the message that set it off. Their company, and no other, pays for reading it and for what is drawn. */
+export interface LookJob { conversationId: string; seq: number; by: { userId: string; orgId: string }; rfq?: boolean; /** Read twice already, because the designs changed meanwhile. */ again?: boolean }
 /** People write in bursts. Looking only after a pause means one picture for five quick messages, not five. */
 const QUIET = 5000;
 /** One picture at a time: the next is decided once it is known what the one before was drawn from. */
@@ -28,11 +27,13 @@ const IN_FULL = 5;
 const REQUESTS = 12;
 /** After this many failures in a row a design is left to the people, who have a button for it. */
 const FAILURES = 2;
+/** What a picture can show of the requirement sheet. */
+const VISIBLE = ['product', 'dimensions', 'materials', 'colors', 'logo', 'notes'];
 
 /** What can describe a product and has a look of its own: words, a picture or the details sheet. A request for quotation may not get one, so it does not count as newer. */
 const telling = {
   kind: { not: 'RFQ' },
-  senderId: { not: null }, senderOrgId: { not: null },
+  senderId: { not: null },
   OR: [{ text: { not: null } }, { kind: 'SPEC' }, { files: { some: { mime: { startsWith: 'image/' } } } }],
 } as const satisfies Prisma.MessageWhereInput;
 
@@ -61,9 +62,9 @@ export class AutoPictures implements OnModuleInit {
       .catch((e: Error) => this.log.warn(`queue unavailable: ${e.message}`));
   }
 
-  /** Something newer was said: its own look is on the way and sees this message too. */
-  private async outdated({ conversationId, seq }: LookJob) {
-    return (await this.prisma.message.count({ where: { conversationId, seq: { gt: seq }, ...telling } })) > 0;
+  /** The same company wrote again: that look is on the way and sees this message too. The other company's look does not count, since it draws nothing for this one. */
+  private async outdated({ conversationId, seq, by }: LookJob) {
+    return (await this.prisma.message.count({ where: { conversationId, seq: { gt: seq }, ...telling, senderOrgId: by.orgId } })) > 0;
   }
 
   /** Whether this company can pay for a picture: 'wait' when only pictures in progress stand in the way, which hold back more than they will cost. */
@@ -73,19 +74,20 @@ export class AutoPictures implements OnModuleInit {
     return pending ? 'wait' : 'no';
   }
 
-  /** 'wait' while a picture of this conversation is still being drawn, or its money is not settled. */
-  async look(job: LookJob): Promise<'done' | 'wait'> {
+  /** 'wait' while a picture of this conversation is still being drawn, or its money is not settled. 'again' when this reading was paid for and came too late. */
+  async look(job: LookJob): Promise<'done' | 'wait' | 'again'> {
     const { conversationId, by } = job;
     if (await this.outdated(job)) return 'done';
     if (await this.prisma.designVersion.count({ where: { design: { conversationId }, status: 'GENERATING' } })) return 'wait';
     const conversation = await this.prisma.conversation.findUnique({ where: { id: conversationId } });
     if (!conversation) return 'done';
-    // One request can go to ten suppliers. The same product is not drawn ten times: it is drawn where the talk goes on.
+    // One request can go to ten suppliers. The same product is not drawn ten times: it is drawn where the buyer goes on talking.
     if (job.rfq && conversation.rfqId && (await this.prisma.conversation.count({ where: { rfqId: conversation.rfqId } })) > 1) return 'done';
-    // Not worth reading along when neither side could pay for a picture.
-    const otherOrgId = conversation.buyerOrgId === by.orgId ? conversation.supplierOrgId : conversation.buyerOrgId;
-    const [mine, theirs] = await Promise.all([this.means(by.orgId), this.means(otherOrgId)]);
-    if (mine !== 'yes' && theirs !== 'yes') return mine === 'wait' || theirs === 'wait' ? 'wait' : 'done';
+    // Not worth reading along when the picture could not be paid for.
+    const means = await this.means(by.orgId);
+    if (means !== 'yes') return means === 'wait' ? 'wait' : 'done';
+    const count = () => this.prisma.designVersion.count({ where: { design: { conversationId } } });
+    const before = await count();
 
     const image = { conversationId, mime: { startsWith: 'image/' }, message: { isNot: null } } as const;
     const [writer, designs, files] = await Promise.all([
@@ -109,18 +111,22 @@ export class AutoPictures implements OnModuleInit {
     });
 
     const side = conversation.buyerOrgId === by.orgId ? ('BUYER' as const) : ('SUPPLIER' as const);
-    const ctx = await this.contexts.build({ conversation, side, otherOrgId });
+    const ctx = await this.contexts.build({ conversation, side, otherOrgId: side === 'BUYER' ? conversation.supplierOrgId : conversation.buyerOrgId });
     for (const v of drawn.flatMap((d) => d.versions)) ctx.shown.add(v.instructions, asLocale(v.locale), { seq: null, at: v.createdAt });
     const attached = [...new Set(files.map((f) => f.message!.seq))].map((seq) => {
       const here = files.filter((f) => f.message!.seq === seq);
       return { seq, side: here[0]!.message!.senderOrgId === conversation.buyerOrgId ? ('BUYER' as const) : ('SUPPLIER' as const), count: here.length };
     });
+    const saved = (await this.saves(conversationId)).slice(0, 5).reverse().map((x) => ({ seq: x.seq, side: x.senderOrgId === conversation.buyerOrgId ? ('BUYER' as const) : ('SUPPLIER' as const), changed: x.changed }));
     const { draw } = await this.ai.structured({
-      feature: 'watch', name: 'auto_picture', schema: pictureAnswer, actor: mine === 'yes' ? by : { orgId: otherOrgId }, maxOutputTokens: 2000,
-      system: pictureSystem(locale), user: [ctx.prompt, pictureFacts(drawn.map((d) => d.facts), attached)].join('\n\n'),
+      feature: 'watch', name: 'auto_picture', schema: pictureAnswer, actor: by, think: true, maxOutputTokens: 4000,
+      system: pictureSystem(locale), user: [ctx.prompt, pictureFacts(drawn.map((d) => d.facts), attached, saved)].join('\n\n'),
     });
     // Reading takes a few seconds. If the description went on meanwhile, this answer is already old.
     if (!draw.length || (await this.outdated(job))) return 'done';
+    // The other side's look, or a person, was faster: decide again with that picture in view. Only once, or the other
+    // side could keep this company paying for readings by adding designs.
+    if (!job.again && (await count()) !== before) return 'again';
 
     const done = new Set<string>();
     for (const d of draw.slice(0, AT_ONCE)) {
@@ -133,9 +139,9 @@ export class AutoPictures implements OnModuleInit {
       const title = current?.title ?? d.title.trim();
       if (instructions.length < 3 || !title) continue;
       const wanted = files.filter((f) => d.references.includes(f.message!.seq)).slice(0, current?.baseVersionId ? REFERENCES - 1 : REFERENCES).map((f) => f.id);
-      const seen = d.because !== null && (ctx.seqs.has(d.because) || attached.some((a) => a.seq === d.because));
-      const payer = (await this.describer(conversation, seen ? d.because : null)) ?? by;
-      const made = await this.designs.drawFromChat(conversationId, payer, { title: title.slice(0, 120), instructions: instructions.slice(0, 2000), locale, referenceFileIds: wanted }, current).catch((e: unknown) => {
+      const seen = d.because !== null && (ctx.seqs.has(d.because) || attached.some((a) => a.seq === d.because) || saved.some((x) => x.seq === d.because));
+      if ((d.because !== null && !seen) || !(await this.ownWish(conversationId, by.orgId, d.because))) continue;
+      const made = await this.designs.drawFromChat(conversationId, by, { title: title.slice(0, 120), instructions: instructions.slice(0, 2000), locale, referenceFileIds: wanted }, current).catch((e: unknown) => {
         if (e instanceof AppError && e.code === 'RATE_LIMITED') return 'no' as const;
         throw e;
       });
@@ -145,11 +151,21 @@ export class AutoPictures implements OnModuleInit {
     return 'done';
   }
 
-  /** Who described it, so that nobody can spend the other company's allowance: the writer of that message, else whoever last saved the sheet, else the buyer. */
-  private async describer(c: { id: string; buyerOrgId: string }, seq: number | null): Promise<Writer | null> {
-    const find = (where: Prisma.MessageWhereInput) => this.prisma.message.findFirst({ where: { conversationId: c.id, senderId: { not: null }, senderOrgId: { not: null }, ...where }, orderBy: { seq: 'desc' }, select: { senderId: true, senderOrgId: true } });
-    const m = (seq !== null && (await find({ seq }))) || (await find({ kind: 'SPEC' })) || (await find({ senderOrgId: c.buyerOrgId }));
-    return m ? { userId: m.senderId!, orgId: m.senderOrgId! } : null;
+  /** When something visible on the requirement sheet was saved, newest first. A request for quotation brings its own first sheet. */
+  private async saves(conversationId: string) {
+    const rows = await this.prisma.message.findMany({ where: { conversationId, kind: { in: ['SPEC', 'RFQ'] } }, orderBy: { seq: 'desc' }, take: 50, select: { seq: true, kind: true, senderOrgId: true, payload: true } });
+    return rows.map((m) => ({ seq: m.seq, senderOrgId: m.senderOrgId, changed: m.kind === 'RFQ' ? VISIBLE : ((m.payload as { changed?: string[] }).changed ?? []).filter((f) => VISIBLE.includes(f)) })).filter((m) => m.changed.length);
+  }
+
+  /**
+   * Whether the writer's own company asked for it. The model names the message, but its word alone never charges
+   * anybody: whatever it answers, the only company that can pay is the one whose person has just written.
+   */
+  private async ownWish(conversationId: string, orgId: string, seq: number | null): Promise<boolean> {
+    if (seq !== null) return (await this.prisma.message.count({ where: { conversationId, seq, senderOrgId: orgId } })) > 0;
+    // The sheet speaks for whoever last changed something on it that can be seen.
+    const last = (await this.saves(conversationId))[0];
+    return last?.senderOrgId === orgId;
   }
 }
 
@@ -159,7 +175,9 @@ export class AutoPictureWorker extends WorkerHost {
   constructor(private readonly pictures: AutoPictures) { super(); }
   async process(job: Job<LookJob>, token?: string) {
     try {
-      if ((await this.pictures.look(job.data)) === 'done' || Date.now() - job.timestamp > PATIENCE) return;
+      const result = await this.pictures.look(job.data);
+      if (result === 'done' || Date.now() - job.timestamp > PATIENCE) return;
+      if (result === 'again') await job.updateData({ ...job.data, again: true });
     } catch (e) {
       // Nobody asked for this picture, so nobody is told that it did not come. The next message is another chance.
       this.log.warn(`look ${job.data.conversationId}: ${e instanceof AppError ? e.code : (e as Error).message}`);

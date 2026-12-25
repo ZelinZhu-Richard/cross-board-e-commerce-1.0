@@ -99,7 +99,7 @@ export class DesignsService {
 
   /**
    * A picture nobody asked for: the chat described something new (`target` null) or something else than before.
-   * `by` described it, and their company pays. 'wait' when a picture in progress has to be finished first, 'no' when
+   * `by` wrote the message that set it off, and their company pays. 'wait' when a picture in progress has to be finished first, 'no' when
    * the money is used up: a card that says so would be about a picture nobody asked for.
    */
   async drawFromChat(conversationId: string, by: { userId: string; orgId: string }, raw: z.output<typeof newDesignSchema>, target: { designId: string; baseVersionId: string | null } | null): Promise<'drawn' | 'wait' | 'no'> {
@@ -107,7 +107,7 @@ export class DesignsService {
     const made = await this.prisma.$transaction(async (tx) => {
       for (const key of [`chat-picture|${conversationId}`, `chat-picture-of|${by.orgId}`]) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
       if (target) await this.lockDesign(tx, target.designId);
-      if (await tx.designVersion.count({ where: { status: 'GENERATING', design: { conversationId, ...(target ? { id: target.designId } : { title: input.title }) } } })) return 'wait';
+      if (await tx.designVersion.count({ where: { status: 'GENERATING', design: { conversationId }, OR: [{ design: target ? { id: target.designId } : { title: input.title } }, { createdById: { not: by.userId } }] } })) return 'wait';
       const pending = await this.pendingOf(tx, by.orgId);
       if (!(await this.ai.hasRoomForPicture(by, pending))) return pending ? 'wait' : 'no';
       // Half of what a company may draw in an hour stays free for the pictures its people ask for.

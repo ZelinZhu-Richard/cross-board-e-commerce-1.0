@@ -1,10 +1,12 @@
 import { LOCALE_META, type Locale } from '@zelo/shared';
 import { z } from 'zod';
-import { asData } from '../assist/assist-context.js';
+import { asData, clip } from '../assist/assist-context.js';
 
 /** The most pictures one look at the chat may start: a buyer can describe a bag and a cap in one message. */
 export const AT_ONCE = 3;
 export const REFERENCES = 4;
+/** What the pictures so far may take up in the prompt, so that a reading never costs more than was set aside for it. */
+export const MAX_PICTURE_CHARS = 12_000;
 
 export const pictureAnswer = z.object({
   draw: z.array(z.object({
@@ -21,13 +23,26 @@ export const pictureAnswer = z.object({
  * `failed` were tried after the current picture and could not be drawn.
  */
 export interface Drawn { title: string; requests: string[]; aside?: string[]; failed?: string[] }
+/** When something visible on the requirement sheet was saved, in the numbering of the messages. */
+export interface Saved { seq: number; side: 'BUYER' | 'SUPPLIER'; changed: string[] }
 export interface Attached { seq: number; side: 'BUYER' | 'SUPPLIER'; count: number }
 
 /** What was drawn so far, as the words it was drawn from: the model compares those with the chat. */
-export const pictureFacts = (drawn: Drawn[], attached: Attached[]) => [
-  `<pictures_so_far>\n${drawn.map((d, i) => asData({ picture: i + 1, title: d.title, drawn_from: d.requests, ...(d.aside?.length ? { set_aside: d.aside } : {}), ...(d.failed?.length ? { could_not_be_drawn: d.failed } : {}) })).join('\n')}\n</pictures_so_far>`,
-  `<attached_pictures>\n${attached.map((a) => asData(a)).join('\n')}\n</attached_pictures>`,
-].join('\n\n');
+export function pictureFacts(drawn: Drawn[], attached: Attached[], saved: Saved[] = []): string {
+  const line = (d: Drawn, i: number, max: number) => {
+    const cut = (texts: string[] = []) => texts.map((x) => clip(x, max));
+    return asData({ picture: i + 1, title: clip(d.title, max), drawn_from: cut(d.requests), ...(d.aside?.length ? { set_aside: cut(d.aside) } : {}), ...(d.failed?.length ? { could_not_be_drawn: cut(d.failed) } : {}) });
+  };
+  // Every picture stays on the list, in fewer words if need be: one that is missing would be drawn again.
+  let max = 2000;
+  let lines = drawn.map((d, i) => line(d, i, max));
+  while (max > 40 && lines.join('\n').length > MAX_PICTURE_CHARS) { max = Math.floor(max / 2); lines = drawn.map((d, i) => line(d, i, max)); }
+  return [
+    `<pictures_so_far>\n${lines.join('\n')}\n</pictures_so_far>`,
+    `<attached_pictures>\n${attached.map((a) => asData(a)).join('\n')}\n</attached_pictures>`,
+    `<sheet_saved>\n${saved.map((x) => asData(x)).join('\n')}\n</sheet_saved>`,
+  ].join('\n\n');
+}
 
 export const pictureSystem = (locale: Locale) => [
   'You read a chat between a buyer and a factory that makes bags, hats, shirts or shoes. You decide whether a concept picture of the product has to be drawn or drawn again now. An illustrator who cannot see the chat works from your words alone.',
@@ -38,6 +53,9 @@ export const pictureSystem = (locale: Locale) => [
   '- description: everything visible that has been said about this product, as one complete description in plain sentences.',
   'A change (picture: its number):',
   '- when the newest messages or the sheet ask for something visible that differs from, or adds to, what that picture was drawn from. Later entries in drawn_from replace earlier ones.',
+  '- Work out how the picture looks now: the first entry of drawn_from with every later entry applied. Compare that with what is wanted now. If they differ, it is a change.',
+  '- Going back is a change too. If drawn_from ends with "make it black" and the buyer now wants the first colour again, the picture is still black and has to be drawn again.',
+  '- The requirement sheet counts like a message. <sheet_saved> says when its fields were changed, in the same numbering: what the sheet says replaces older messages, and newer messages replace the sheet. Go through every changed field. Each colour, material or detail that the picture does not have is part of the change (because: null).',
   '- description: only what has to look different, in one or two sentences.',
   '- The same wish in other words, another language or more politely is not a change. Neither is something drawn_from already covers.',
   'set_aside lists requests of versions somebody went back from. They are not in the picture, and that was a choice: ask for one again only if a message after that wants it back.',

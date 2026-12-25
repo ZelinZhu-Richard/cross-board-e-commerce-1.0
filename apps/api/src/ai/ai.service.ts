@@ -14,7 +14,8 @@ export type AiFeature = 'translate' | 'assist' | 'listing' | 'search' | 'image' 
 interface Pot { key: string; cap: number; code: 'AI_BUDGET_REACHED' | 'AI_COMPANY_LIMIT'; atLeastOne?: boolean }
 const subjectOf = (actor: AiActor) => actor.orgId ?? actor.userId ?? 'anonymous';
 
-const RESERVE_MICROS = { quick: 4_000, strong: 20_000, image: 90_000 };
+/** `reading` is a whole chat with the cheap model: longer than a message to translate. */
+const RESERVE_MICROS = { quick: 4_000, reading: 8_000, strong: 20_000, image: 90_000 };
 /** Companies less than a day old share this part of the budget, so a row of fresh accounts cannot use it all up. */
 const NEWCOMERS_PART = 0.5;
 const DAY = 86_400_000;
@@ -35,11 +36,11 @@ export class AiService {
 
   get available() { return this.provider !== null; }
 
-  structured<T>(req: { feature: AiFeature; name: string; schema: z.ZodType<T>; system: string; user: string; actor: AiActor; strong?: boolean; /** Can wait: old messages somebody scrolled back to. */ background?: boolean; maxOutputTokens?: number; timeoutMs?: number }): Promise<T> {
+  structured<T>(req: { feature: AiFeature; name: string; schema: z.ZodType<T>; system: string; user: string; actor: AiActor; strong?: boolean; /** Let the cheap model think first. Strong ones always do. */ think?: boolean; /** Can wait: old messages somebody scrolled back to. */ background?: boolean; maxOutputTokens?: number; timeoutMs?: number }): Promise<T> {
     const model = req.strong ? this.env.AI_ASSIST_MODEL : this.env.AI_TRANSLATE_MODEL;
-    return this.run(req, model, req.strong ? RESERVE_MICROS.strong : RESERVE_MICROS.quick, async (p, safetyId) => {
+    return this.run(req, model, req.strong ? RESERVE_MICROS.strong : req.feature === 'watch' ? RESERVE_MICROS.reading : RESERVE_MICROS.quick, async (p, safetyId) => {
       const r = await p.structured({
-        model, effort: req.strong ? 'low' : 'none', name: req.name, schema: req.schema, system: req.system, user: req.user,
+        model, effort: req.strong || req.think ? 'low' : 'none', name: req.name, schema: req.schema, system: req.system, user: req.user,
         maxOutputTokens: req.maxOutputTokens ?? 8000, timeoutMs: req.timeoutMs ?? (req.strong ? 60_000 : 20_000), safetyId,
       });
       return { value: r.data, usage: r.usage, images: 0 };

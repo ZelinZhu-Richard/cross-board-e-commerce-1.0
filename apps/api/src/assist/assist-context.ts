@@ -19,7 +19,7 @@ export const asData = (value: unknown) => JSON.stringify(value).replaceAll('<', 
  * Cut a text so that it takes at most `max` characters in the prompt. Escaping can make a message six
  * times longer, and one written for that ("<<<<") would push everything else out of the model's sight.
  */
-function clip(text: string, max: number): string {
+export function clip(text: string, max: number): string {
   let kept = text;
   for (let size = asData(kept).length; size > max; size = asData(kept).length) kept = kept.slice(0, Math.min(kept.length - 1, Math.floor((kept.length * max) / size)));
   return kept === text ? text : `${kept} [cut]`;
