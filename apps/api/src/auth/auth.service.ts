@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { hash, verify } from '@node-rs/argon2';
-import type { InvitePreview, Me, PublicConfig, registerSchema, updateMeSchema } from '@zelo/shared';
+import type { InvitePreview, Me, MemberRole, PublicConfig, registerSchema, updateMeSchema } from '@zelo/shared';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { AiService } from '../ai/ai.service.js';
@@ -56,14 +56,17 @@ export class AuthService {
     }
   }
 
+  private async makerMayInvite(tx: Tx, invite: { createdBy: string; orgId: string; role: MemberRole }) {
+    const maker = await tx.membership.findUnique({ where: { userId_orgId: { userId: invite.createdBy, orgId: invite.orgId } }, include: { user: { select: { disabledAt: true } } } });
+    return !!maker && !maker.user.disabledAt && maker.role !== 'AGENT' && (invite.role !== 'MANAGER' || maker.role === 'OWNER');
+  }
   private async takeInvite(tx: Tx, token: string, userId: string): Promise<string> {
     // The conditional update is the lock: only one person can use a link.
     const invite = await tx.invite.findUnique({ where: { tokenHash: sha256(token) } });
     const taken = invite && (await tx.invite.updateMany({ where: { id: invite.id, acceptedAt: null, expiresAt: { gt: new Date() } }, data: { acceptedAt: new Date() } }));
     if (!invite || !taken?.count) throw new AppError('INVITE_INVALID');
     // The link is only as good as its maker: they must still be allowed to invite for this role.
-    const maker = await tx.membership.findUnique({ where: { userId_orgId: { userId: invite.createdBy, orgId: invite.orgId } } });
-    if (!maker || maker.role === 'AGENT' || (invite.role === 'MANAGER' && maker.role !== 'OWNER')) throw new AppError('INVITE_INVALID');
+    if (!(await this.makerMayInvite(tx, invite))) throw new AppError('INVITE_INVALID');
     await tx.membership.create({ data: { userId, orgId: invite.orgId, role: invite.role } });
     await this.audit.write(userId, 'team.join', invite.orgId, { role: invite.role }, tx);
     return invite.orgId;
@@ -133,7 +136,7 @@ export class AuthService {
 
   async previewInvite(token: string): Promise<InvitePreview> {
     const invite = await this.prisma.invite.findUnique({ where: { tokenHash: sha256(token) }, include: { org: true } });
-    if (!invite || invite.acceptedAt || invite.expiresAt < new Date()) throw new AppError('INVITE_INVALID');
+    if (!invite || invite.acceptedAt || invite.expiresAt < new Date() || !(await this.makerMayInvite(this.prisma, invite))) throw new AppError('INVITE_INVALID');
     return { orgName: invite.org.name, orgType: invite.org.type, role: invite.role };
   }
 }

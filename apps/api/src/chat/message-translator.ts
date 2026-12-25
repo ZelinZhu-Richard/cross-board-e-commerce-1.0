@@ -5,7 +5,7 @@ import type { Job, Queue } from 'bullmq';
 import { TranslationService } from '../ai/translation.service.js';
 import { AppError } from '../core/errors.js';
 import { PrismaService } from '../core/prisma.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import { translationView } from './message-views.js';
 
@@ -77,12 +77,19 @@ export class MessageTranslator implements OnApplicationBootstrap {
       text: message.text!, from: message.locale as Locale, to: t.locale as Locale, actor: { userId: message.senderId, orgId: message.senderOrgId },
       context: earlier.reverse().map((m) => ({ speaker: m.senderOrgId === message.conversation.buyerOrgId ? 'Buyer' : 'Supplier', text: m.text!.slice(0, 600) })),
     });
-    const updated = await this.prisma.messageTranslation.update({ where: { id: t.id }, data: { status: result.ok ? 'DONE' : 'NEEDS_REVIEW', text: result.text, figureIssues: result.issues ? JSON.parse(JSON.stringify(result.issues)) : undefined, attempts: { increment: result.attempts } } });
-    this.publish(message.conversation, message.id, updated);
+    // Only while still waiting: a person may have corrected it in the meantime, and their words win.
+    const saved = await this.prisma.messageTranslation.updateMany({
+      where: { id: t.id, status: 'PENDING', correctedText: null },
+      data: { status: result.ok ? 'DONE' : 'NEEDS_REVIEW', text: result.text, figureIssues: result.issues ? JSON.parse(JSON.stringify(result.issues)) : Prisma.DbNull, attempts: { increment: result.attempts } },
+    });
+    if (saved.count) this.publish(message.conversation, message.id, await this.prisma.messageTranslation.findUniqueOrThrow({ where: { id: t.id } }));
+    // Keep the machine's version for reference beside the correction.
+    else await this.prisma.messageTranslation.updateMany({ where: { id: t.id, text: null }, data: { text: result.text } });
   }
 
   async fail(translationId: string, status: 'FAILED' | 'UNAVAILABLE') {
-    const row = await this.prisma.messageTranslation.update({ where: { id: translationId }, data: { status }, include: { message: { select: { id: true, conversation: true } } } }).catch(() => null);
+    const { count } = await this.prisma.messageTranslation.updateMany({ where: { id: translationId, status: 'PENDING', correctedText: null }, data: { status } });
+    const row = count ? await this.prisma.messageTranslation.findUnique({ where: { id: translationId }, include: { message: { select: { id: true, conversation: true } } } }) : null;
     if (row) this.publish(row.message.conversation, row.message.id, row);
   }
 

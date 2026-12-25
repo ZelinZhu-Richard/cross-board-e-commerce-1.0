@@ -17,8 +17,11 @@ export const envSchema = z.object({
   /** Allowed browser origins, comma separated. */
   WEB_ORIGIN: z.string().default('http://localhost:3000').transform((v) => v.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean)),
   API_PORT: z.coerce.number().default(4000),
-  /** Proxies whose X-Forwarded-For is believed: names or CIDRs, comma separated. */
-  TRUST_PROXY: z.string().default('loopback, linklocal, uniquelocal'),
+  /**
+   * Proxies whose X-Forwarded-For is believed: names or CIDRs, comma separated. Empty trusts nobody.
+   * Name only a proxy that overwrites the header. Next.js does not: it passes on whatever a visitor sent.
+   */
+  TRUST_PROXY: z.string().trim().default(''),
   STORAGE_DIR: z.string().default(path.join(import.meta.dirname, '../../../../storage')),
   DEMO_LOGIN: flag,
   /** One-click administrator sign-in. Ignored in production whatever it says. */

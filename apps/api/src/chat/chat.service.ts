@@ -309,14 +309,21 @@ export class ChatService {
   async correct(actor: OrgActor, messageId: string, locale: 'en' | 'zh', corrected: string) {
     const { m, conversation } = await this.messageFor(actor, messageId);
     if (!m.text || m.locale === locale) throw new AppError('VALIDATION', 'Nothing to correct');
-    const before = await this.prisma.messageTranslation.findUnique({ where: { messageId_locale: { messageId, locale } } });
-    // One side may not rewrite the other side's correction. They can reply instead.
-    if (before?.correctedBy && !(await this.prisma.membership.count({ where: { userId: before.correctedBy, orgId: actor.org.id } }))) throw new AppError('CONFLICT', 'The other company already corrected this translation');
     // People get the same number check as the machine; a mismatch stays visible to both sides.
     const check = checkFigures(m.text, asLocale(m.locale) ?? 'en', corrected, locale);
     const data = { status: check.ok ? ('DONE' as const) : ('NEEDS_REVIEW' as const), correctedText: corrected, correctedBy: actor.userId, figureIssues: check.ok ? Prisma.DbNull : (JSON.parse(JSON.stringify({ missing: check.missing, unexpected: check.unexpected })) as Prisma.InputJsonObject) };
-    const row = await this.prisma.messageTranslation.upsert({ where: { messageId_locale: { messageId, locale } }, create: { messageId, locale, ...data }, update: data });
-    await this.audit.write(actor.userId, 'translation.correct', messageId, { locale, before: before?.correctedText ?? before?.text ?? null, after: corrected });
+    const otherOrg = conversation.buyerOrgId === actor.org.id ? conversation.supplierOrgId : conversation.buyerOrgId;
+    const row = await this.prisma.$transaction(async (tx) => {
+      // Lock the message, so two people correcting at once take turns and the second one sees the first.
+      await tx.$queryRaw`SELECT id FROM "Message" WHERE id = ${messageId} FOR UPDATE`;
+      const before = await tx.messageTranslation.findUnique({ where: { messageId_locale: { messageId, locale } } });
+      // One side may not rewrite the other side's correction. They can reply instead.
+      if (before?.correctedBy && (await tx.membership.count({ where: { userId: before.correctedBy, orgId: otherOrg } }))) throw new AppError('CONFLICT', 'The other company already corrected this translation');
+      const saved = await tx.messageTranslation.upsert({ where: { messageId_locale: { messageId, locale } }, create: { messageId, locale, ...data }, update: data });
+      // Administrators read the log, and they have no business in the conversation: no message text here.
+      await this.audit.write(actor.userId, 'translation.correct', messageId, { locale, figuresMatch: check.ok, replacedCorrection: !!before?.correctedText }, tx);
+      return saved;
+    });
     const view = translationView(row, { name: actor.name, orgId: actor.org.id });
     this.realtime.toConversation(conversation, 'translation:update', { conversationId: conversation.id, messageId, translation: view });
     return view;

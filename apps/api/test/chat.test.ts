@@ -46,6 +46,10 @@ describe('delivery', () => {
     expect(await t.prisma.message.count({ where: { clientId } })).toBe(1);
   });
 
+  it('keeps server message ids out of reach', async () => {
+    expect((await say(buyer, 'squatting', 'srv:quote:abc:1')).status).toBe(400);
+  });
+
   it('numbers messages without gaps when both sides type at once', async () => {
     const before = (await page(buyer)).lastSeq;
     await Promise.all(Array.from({ length: 24 }, (_, i) => say(i % 2 ? buyer : supplier, i % 2 ? `burst message ${i}` : `并发消息 ${i}`)));
@@ -107,6 +111,16 @@ describe('translation safety', () => {
     expect(wrong.body).toMatchObject({ status: 'NEEDS_REVIEW', correctedByOrgId: supplier.me.org!.id });
     expect(wrong.body.issues.missing.map((f: { key: string }) => f.key)).toContain('number:800');
     expect((await buyer.put(`/messages/${res.body.id}/translation`, { locale: 'en', text: 'Unit price ¥1' })).status).toBe(409);
+  });
+
+  it('lets a person\'s correction win over a slow machine, and over the other side at the same moment', async () => {
+    const res = await say(supplier, '这款帽子每箱 24 顶');
+    const both = await Promise.all([buyer.put(`/messages/${res.body.id}/translation`, { locale: 'en', text: 'This hat packs 24 per carton' }), supplier.put(`/messages/${res.body.id}/translation`, { locale: 'en', text: '24 of this hat per carton' })]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    const winner = both.find((r) => r.status === 200)!.body.text;
+    await new Promise((r) => setTimeout(r, 1500));
+    const page = (await buyer.get(`/conversations/${res.body.conversationId}/messages?limit=100`)).body;
+    expect(page.items.find((m: { id: string }) => m.id === res.body.id).translations.en).toMatchObject({ status: 'DONE', text: winner });
   });
 
   it('does not translate text without words', async () => {

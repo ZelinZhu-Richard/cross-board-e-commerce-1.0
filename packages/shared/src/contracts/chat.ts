@@ -115,19 +115,22 @@ export interface ConversationDetail {
   isDemo: boolean;
 }
 
+/** No colon: ids starting "srv:" belong to messages the server writes itself. */
+export const clientIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
+
 export const startConversationSchema = z
   .object({
     supplierOrgId: idSchema.optional(),
     productId: idSchema.optional(),
     text: z.string().trim().max(MAX_MESSAGE_LENGTH).optional(),
-    clientId: z.string().min(8).max(64),
+    clientId: clientIdSchema,
   })
   .refine((v) => v.supplierOrgId || v.productId, { path: ['supplierOrgId'], message: 'Choose a supplier or product' });
 export type StartConversationInput = z.input<typeof startConversationSchema>;
 
 export const sendMessageSchema = z
   .object({
-    clientId: z.string().min(8).max(64),
+    clientId: clientIdSchema,
     text: z.string().trim().max(MAX_MESSAGE_LENGTH).optional(),
     fileIds: z.array(idSchema).max(MAX_FILES_PER_MESSAGE).optional(),
     replyToId: idSchema.optional(),
