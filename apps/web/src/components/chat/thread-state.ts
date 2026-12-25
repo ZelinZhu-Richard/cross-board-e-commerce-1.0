@@ -1,7 +1,7 @@
 import type { FileView, MessagePage, MessageView, SendMessageInput, TranslationView } from '@zelo/shared';
 
-/** Something typed here that the server has not confirmed yet. */
-export interface Pending { clientId: string; input: SendMessageInput; files: FileView[]; createdAt: string; state: 'sending' | 'failed' }
+/** Something typed here that the server has not confirmed yet. Waiting: no connection, sent by itself later. Failed: refused, a person decides. */
+export interface Pending { clientId: string; input: SendMessageInput; files: FileView[]; createdAt: string; state: 'sending' | 'waiting' | 'failed' }
 export interface ThreadState { messages: MessageView[]; pending: Pending[]; hasMoreBefore: boolean }
 export const EMPTY: ThreadState = { messages: [], pending: [], hasMoreBefore: false };
 
@@ -32,7 +32,9 @@ export function addPage(state: ThreadState, page: MessagePage, direction: 'lates
 export function translate(state: ThreadState, messageId: string, t: TranslationView): ThreadState {
   return { ...state, messages: state.messages.map((m) => (m.id === messageId ? { ...m, translations: { ...m.translations, [t.locale]: t } } : m)) };
 }
-export const queue = (state: ThreadState, p: Pending): ThreadState => ({ ...state, pending: [...state.pending.filter((x) => x.clientId !== p.clientId), p] });
+export const queue = (state: ThreadState, p: Pending): ThreadState => ({ ...state, pending: [...state.pending, p] });
+/** Changes the state in place, so what was typed first also goes first. */
+export const setPending = (state: ThreadState, clientId: string, to: Pending['state']): ThreadState => ({ ...state, pending: state.pending.map((p) => (p.clientId === clientId ? { ...p, state: to } : p)) });
 export const drop = (state: ThreadState, clientId: string): ThreadState => ({ ...state, pending: state.pending.filter((p) => p.clientId !== clientId) });
 
 /** Highest number up to which nothing is missing, counting from the oldest message we hold. */

@@ -146,5 +146,6 @@
     "ORDER_STAGE": "Order {number}: {stage}",
     "ORDER_CANCELLED": "Order {number} cancelled",
     "MEMBER_JOINED": "{name} joined the conversation"
-  }
+  },
+  "waiting": "Waiting for a connection. It goes out by itself."
 }

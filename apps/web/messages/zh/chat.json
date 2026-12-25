@@ -146,5 +146,6 @@
     "ORDER_STAGE": "订单 {number}：{stage}",
     "ORDER_CANCELLED": "订单 {number} 已取消",
     "MEMBER_JOINED": "{name} 加入了会话"
-  }
+  },
+  "waiting": "等待网络恢复，恢复后自动发送"
 }

@@ -13,7 +13,7 @@ export type DealTab = (typeof DEAL_TABS)[number];
 export interface DealState { tab: DealTab; focusId?: string; specDraft: SpecFields | null; quoteDraft: QuoteDraft | null }
 
 /** Everything the two sides are agreeing on, next to the words they use to agree it. */
-export function DealPanel({ conversation: c, state, setState, onText, onJump, onSend }: { conversation: ConversationDetail; state: DealState; setState: (change: Partial<DealState>) => void; onText: (text: string) => void; onJump: (seq: number) => void; onSend: (m: Omit<SendMessageInput, 'clientId'>) => Promise<boolean> }) {
+export function DealPanel({ conversation: c, state, setState, onText, onJump, onSend }: { conversation: ConversationDetail; state: DealState; setState: (change: Partial<DealState>) => void; onText: (text: string) => void; onJump: (seq: number) => void; onSend: (m: Omit<SendMessageInput, 'clientId'>) => Promise<void> }) {
   const t = useTranslations('deals.tabs');
   const waiting = c.quotes.some((q) => q.waitingFor === c.mySide);
   return (

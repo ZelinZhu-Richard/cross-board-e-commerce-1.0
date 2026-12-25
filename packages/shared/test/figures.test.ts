@@ -796,3 +796,15 @@ it('does not call a refusal and an offer swapped', () => {
   expect(checkFigures(en, 'en', zh, 'zh')).toMatchObject({ ok: true });
   expect(checkFigures('价格从2.95美元降到2.80美元', 'zh', 'The price went from $2.80 to $2.95', 'en').ok).toBe(false);
 });
+
+it.each([
+  ['300件改成500件', 'change from 500 pcs to 300 pcs', false],
+  ['300件改成500件', 'change from 300 pcs to 500 pcs', true],
+  ['300件，请改成500件', 'Please change it from 500 pcs to 300 pcs', false],
+  ['单价2.95美元，可以降到2.80美元', 'The unit price can come down from $2.80 to $2.95', false],
+  ['单价2.95美元，可以降到2.80美元', 'The unit price is $2.95 and can come down to $2.80', true],
+  ['降到2.80美元不行，我们可以做到2.95美元', "We can't come down to $2.80, but we can do $2.95", true],
+])('keeps the direction of a change: %s / %s', (zh, en, ok) => {
+  expect(checkFigures(zh, 'zh', en, 'en').ok).toBe(ok);
+  expect(checkFigures(en, 'en', zh, 'zh').ok).toBe(ok);
+});

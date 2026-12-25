@@ -26,20 +26,27 @@ export function SpecForm({ draft, current, conversationId, onDone, onStale }: { 
   const [start] = useState<SpecFields>({ ...base.fields, ...draft });
   const [fromAi] = useState(!!draft);
   const form = useRef<HTMLFormElement>(null);
+  // Fixed for the life of the form, so switching the site's currency cannot look like an edit.
+  const preferred = usePreferences().currency;
+  const [currency] = useState(preferred);
   const newer = current && current.version > base.version ? current : null;
   const theirs = newer ? SPEC_FIELDS.filter((f) => JSON.stringify(newer.fields[f]) !== JSON.stringify(base.fields[f])) : [];
   /** Take their change wherever this form still shows the old value; keep whatever was typed here. */
   const catchUp = () => {
     for (const f of theirs) {
+      // An amount means nothing without its currency: both follow, or both stay as typed.
+      const unit = f === 'targetPrice' ? (form.current?.elements.namedItem('currency') as HTMLSelectElement | null) : null;
+      if (unit && unit.value !== (base.fields.targetPrice?.currency ?? currency)) continue;
       const el = form.current?.elements.namedItem(f) as HTMLInputElement | HTMLTextAreaElement | null;
-      if (el && el.value.trim() === shownValue(f, base.fields)) el.value = shownValue(f, newer!.fields);
+      if (!el || el.value.trim() !== shownValue(f, base.fields)) continue;
+      el.value = shownValue(f, newer!.fields);
+      if (unit) unit.value = newer!.fields.targetPrice?.currency ?? currency;
     }
     setBase({ version: newer!.version, fields: newer!.fields });
   };
   const t = useTranslations('deals.spec');
   const c = useTranslations('common');
   const locale = useLocale() as Locale;
-  const { currency } = usePreferences();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});

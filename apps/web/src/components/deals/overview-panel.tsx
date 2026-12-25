@@ -11,7 +11,7 @@ import { Dialog } from '@/components/ui/overlay';
 import { useToast } from '@/components/ui/feedback';
 
 /** Who is in the conversation, what it is about, and what came of it. */
-export function OverviewPanel({ conversation: c, onSend }: { conversation: ConversationDetail; onSend: (m: Omit<SendMessageInput, 'clientId'>) => Promise<boolean> }) {
+export function OverviewPanel({ conversation: c, onSend }: { conversation: ConversationDetail; onSend: (m: Omit<SendMessageInput, 'clientId'>) => Promise<void> }) {
   const t = useTranslations('deals.overview');
   const common = useTranslations('common');
   const format = useFormatter();
@@ -29,7 +29,7 @@ export function OverviewPanel({ conversation: c, onSend }: { conversation: Conve
     <div className="flex flex-col gap-7 text-sm">
       <section className="flex gap-3">
         <OrgMark name={other.name} />
-        <div className="min-w-0"><p className="font-semibold"><T text={other.names} fallback={other.name} /></p><p className="flex flex-wrap items-center gap-x-3 text-steel">{common.has(`countries.${other.country}`) ? common(`countries.${other.country}`) : other.country}{c.mySide === 'BUYER' && c.supplier.verified && <Verified />}</p>{c.mySide === 'BUYER' && <Link href={`/suppliers/${c.supplier.slug}`} className="mt-1 inline-flex min-h-8 items-center text-navy underline-offset-2 hover:underline">{t('visit')}</Link>}{c.isDemo && <Badge className="mt-1">{common('demo')}</Badge>}</div>
+        <div className="min-w-0"><p className="font-semibold"><T text={other.names} fallback={other.name} /></p><p className="flex flex-wrap items-center gap-x-3 text-steel">{common.has(`countries.${other.country}`) ? common(`countries.${other.country}`) : other.country}{c.mySide === 'BUYER' && c.supplier.verified && <Verified />}</p>{c.mySide === 'BUYER' && <Link href={`/suppliers/${c.supplier.slug}`} className="mt-1 inline-flex min-h-8 items-center text-navy underline-offset-2 hover:underline">{t('visit')}</Link>}{c.isDemo && <p><Badge>{common('demo')}</Badge></p>}</div>
       </section>
       {p && (
         <section>

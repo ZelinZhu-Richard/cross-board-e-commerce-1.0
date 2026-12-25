@@ -21,6 +21,8 @@ export function FigureText({ text, figures, bad }: { text: string; figures: Figu
   let at = 0;
   for (const f of figures) {
     if (f.start < at || text.slice(f.start, f.end) !== f.raw) continue;
+    // "One more question" is not a quantity worth marking, unless the check failed on it.
+    if (f.key === 'number:1' && !/\d/.test(f.raw) && !bad?.has(f.key)) continue;
     if (f.start > at) parts.push(<Words key={`t${at}`}>{text.slice(at, f.start)}</Words>);
     parts.push(
       <span key={`f${f.start}`} className="fig" data-lit={lit === f.key} data-bad={bad?.has(f.key) || undefined} onPointerEnter={() => setLit(f.key)} onPointerLeave={() => setLit(null)} onClick={() => setLit(lit === f.key ? null : f.key)}>{f.raw}</span>,

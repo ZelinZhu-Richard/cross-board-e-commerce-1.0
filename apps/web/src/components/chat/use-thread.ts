@@ -2,9 +2,10 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { ConversationDetail, ConversationRow, FileView, MessagePage, MessageView, SendMessageInput, TranslationView } from '@zelo/shared';
-import { ApiFailure, api, newId } from '@/lib/api';
+import { api, newId } from '@/lib/api';
 import { useRealtime } from '@/components/shell/realtime';
-import { addPage, drop, EMPTY, hasGap, queue, solidUntil, translate, upsert, type ThreadState } from './thread-state';
+import { addPage, drop, EMPTY, hasGap, solidUntil, translate, upsert, type ThreadState } from './thread-state';
+import { Outbox } from './outbox';
 
 export const keys = {
   thread: (id: string) => ['thread', id] as const,
@@ -13,6 +14,17 @@ export const keys = {
 };
 const PAGE = 50;
 const patch = (client: QueryClient, id: string, fn: (s: ThreadState) => ThreadState) => client.setQueryData<ThreadState>(keys.thread(id), (s) => fn(s ?? EMPTY));
+
+/** One outbox per conversation, kept outside the page so that leaving a chat does not stop what is still going out. */
+const outboxes = new WeakMap<QueryClient, Map<string, Outbox>>();
+function outboxOf(client: QueryClient, id: string): Outbox {
+  let all = outboxes.get(client);
+  if (!all) outboxes.set(client, (all = new Map()));
+  let box = all.get(id);
+  if (!box) all.set(id, (box = new Outbox({ read: () => client.getQueryData<ThreadState>(keys.thread(id)) ?? EMPTY, change: (fn) => void patch(client, id, fn), post: (input) => api.post<MessageView>(`/conversations/${id}/messages`, input) })));
+  return box;
+}
+const unsent = (client: QueryClient) => client.getQueriesData<ThreadState>({ queryKey: ['thread'] }).some(([, s]) => s?.pending.some((p) => p.state !== 'failed'));
 
 /** Load the newest page, or, when some of the thread is already here, only what came after it. */
 async function loadThread(client: QueryClient, id: string, signal?: AbortSignal): Promise<ThreadState> {
@@ -33,6 +45,12 @@ async function loadThread(client: QueryClient, id: string, signal?: AbortSignal)
 export function useChatSync() {
   const client = useQueryClient();
   const { socket } = useRealtime();
+  // Closing the tab would lose what has not gone out yet, so the browser asks first.
+  useEffect(() => {
+    const ask = (e: BeforeUnloadEvent) => { if (unsent(client)) e.preventDefault(); };
+    window.addEventListener('beforeunload', ask);
+    return () => window.removeEventListener('beforeunload', ask);
+  }, [client]);
   useEffect(() => {
     if (!socket) return;
     const onMessage = (m: MessageView) => {
@@ -81,28 +99,13 @@ export function useThread(id: string) {
   });
   const state = query.data ?? EMPTY;
 
-  const attempt = useCallback(async (input: SendMessageInput, files: FileView[]) => {
-    const createdAt = new Date().toISOString();
-    patch(client, id, (s) => queue(s, { clientId: input.clientId, input, files, createdAt, state: 'sending' }));
-    try {
-      const saved = await api.post<MessageView>(`/conversations/${id}/messages`, input);
-      patch(client, id, (s) => upsert(s, [saved]));
-      return true;
-    } catch (e) {
-      patch(client, id, (s) => (s.messages.some((m) => m.clientId === input.clientId) ? s : queue(s, { clientId: input.clientId, input, files, createdAt, state: 'failed' })));
-      // Offline is shown on the message itself and retried; anything else is worth telling.
-      if (!(e instanceof ApiFailure && e.status === 0)) throw e;
-      return false;
-    }
-  }, [client, id]);
-
-  // Back online: send what is waiting. The client id makes this safe even if the first try did get through.
-  const pendingRef = useRef(state.pending);
-  pendingRef.current = state.pending;
+  // Back online, by any sign: send what is waiting at once.
   useEffect(() => {
-    if (status !== 'live') return;
-    void (async () => { for (const p of pendingRef.current.filter((x) => x.state === 'failed')) await attempt(p.input, p.files).catch(() => undefined); })();
-  }, [status, attempt]);
+    const nudge = () => outboxOf(client, id).nudge();
+    if (status === 'live') nudge();
+    window.addEventListener('online', nudge);
+    return () => window.removeEventListener('online', nudge);
+  }, [status, client, id]);
 
   const older = useRef(false);
   const loadOlder = useCallback(async () => {
@@ -117,11 +120,11 @@ export function useThread(id: string) {
 
   return useMemo(() => ({
     ...state, isLoading: query.isPending, error: query.error, reload: () => void query.refetch(), loadOlder,
-    send: (input: Omit<SendMessageInput, 'clientId'>, files: FileView[] = []) => attempt({ ...input, clientId: newId() }, files),
-    retry: (clientId: string) => { const p = state.pending.find((x) => x.clientId === clientId); return p ? attempt(p.input, p.files) : Promise.resolve(false); },
+    send: (input: Omit<SendMessageInput, 'clientId'>, files: FileView[] = []) => { const clientId = newId(); return outboxOf(client, id).add({ clientId, input: { ...input, clientId }, files, createdAt: new Date().toISOString() }); },
+    retry: (clientId: string) => outboxOf(client, id).retry(clientId),
     discard: (clientId: string) => patch(client, id, (s) => drop(s, clientId)),
     setTranslation: (messageId: string, t: TranslationView) => patch(client, id, (s) => translate(s, messageId, t)),
-  }), [state, query, loadOlder, attempt, client, id]);
+  }), [state, query, loadOlder, client, id]);
 }
 export type Thread = ReturnType<typeof useThread>;
 

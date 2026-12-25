@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { ConversationDetail, Locale, QuoteDraft, QuoteRevisionView, QuoteView } from '@zelo/shared';
@@ -42,12 +42,12 @@ export function OfferDetail({ r, before }: { r: QuoteRevisionView; before?: Quot
         })}
       </ul>
       <dl className="mt-2">
-        {r.fees.map((f, n) => <div key={n}>{row(f.label || t(`feeKinds.${f.kind}`), <Money amount={f.amount} currency={r.currency} />, !same('fees'))}</div>)}
+        {r.fees.map((f, n) => <Fragment key={n}>{row(f.label || t(`feeKinds.${f.kind}`), <Money amount={f.amount} currency={r.currency} />, !same('fees'))}</Fragment>)}
         {row(t('shipping'), r.shippingCost ? <Money amount={r.shippingCost} currency={r.currency} /> : t('notIncluded'), !same('shippingCost'), before && <Money amount={before.shippingCost} currency={before.currency} />)}
         <div className="mt-1 flex items-baseline justify-between border-t pt-3 pb-2"><dt className="font-semibold">{t('total')}</dt><dd className="text-right"><Money amount={r.total} currency={r.currency} className="text-xl font-semibold" />{before && before.total !== r.total && <span className="data block text-xs text-steel">{t('was')} <Money amount={before.total} currency={before.currency} /></span>}</dd></div>
         {row(t('leadTime'), t('days', { count: r.leadTimeDays }), !same('leadTimeDays'), before && t('days', { count: before.leadTimeDays }))}
         {row(t('incoterm'), [r.incoterm, r.incotermPlace].filter(Boolean).join(' '), !same('incoterm') || !same('incotermPlace'), before && [before.incoterm, before.incotermPlace].filter(Boolean).join(' '))}
-        {r.milestones.map((m, n) => <div key={n}>{row(`${t(`steps.${m.label}`)} ${m.percent}%`, <Money amount={parts[n]!} currency={r.currency} />, !same('milestones'))}</div>)}
+        {r.milestones.map((m, n) => <Fragment key={n}>{row(`${t(`steps.${m.label}`)} ${m.percent}%`, <Money amount={parts[n]!} currency={r.currency} />, !same('milestones'))}</Fragment>)}
         {row(t('validUntil'), <Time value={r.validUntil} />, false)}
       </dl>
       {note && <div className="mt-2 rounded-md bg-mist px-3 py-2.5"><p className="whitespace-pre-wrap">{note.lead}</p>{note.original && <p className="mt-1 text-xs whitespace-pre-wrap text-steel">{note.original}</p>}</div>}

@@ -146,8 +146,8 @@ export function ThreadView({ thread, conversation: c, showBoth, jumpTo, onReply,
           })}
           {pending.map((p) => (
             <article key={p.clientId} className="mt-2 flex max-w-[92%] flex-col items-end self-end md:max-w-[80%]">
-              <div className={cn('rounded-lg rounded-br-sm bg-navy-tint px-4 py-2.5', p.state === 'sending' && 'opacity-70')}><Files files={p.files} />{(p.input.text ?? p.input.sampleRequest?.note) && <p className="break-words whitespace-pre-wrap">{p.input.text ?? p.input.sampleRequest?.note}</p>}</div>
-              {p.state === 'sending' ? <p className="mt-1 flex items-center gap-1 text-xs text-steel"><Clock3 className="size-3.5" aria-hidden />{t('sending')}</p> : (
+              <div className={cn('rounded-lg rounded-br-sm bg-navy-tint px-4 py-2.5', p.state !== 'failed' && 'opacity-70')}><Files files={p.files} />{(p.input.text ?? p.input.sampleRequest?.note) && <p className="break-words whitespace-pre-wrap">{p.input.text ?? p.input.sampleRequest?.note}</p>}</div>
+              {p.state !== 'failed' ? <p className="mt-1 flex items-center gap-1 text-xs text-steel"><Clock3 className="size-3.5" aria-hidden />{t(p.state)}</p> : (
                 <div className="mt-1 flex items-center gap-1 text-xs text-alert"><CircleAlert className="size-3.5" aria-hidden />{t('notSent')}<Button size="sm" variant="quiet" className="h-8 px-2 text-xs" onClick={() => void thread.retry(p.clientId).catch(toast.fail)}>{t('tryAgain')}</Button><Button size="sm" variant="quiet" className="h-8 px-2 text-xs" onClick={() => thread.discard(p.clientId)}>{t('discard')}</Button></div>
               )}
             </article>

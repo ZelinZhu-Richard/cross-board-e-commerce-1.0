@@ -16,7 +16,7 @@ const store = {
   set: (id: string, v: string) => { try { if (v) sessionStorage.setItem(`draft:${id}`, v); else sessionStorage.removeItem(`draft:${id}`); } catch { /* private window */ } },
 };
 
-export function Composer({ conversationId, replyTo, onCancelReply, insert, onSend }: { conversationId: string; replyTo: MessageView | null; onCancelReply: () => void; insert: { text: string; at: number } | null; onSend: (m: Omit<SendMessageInput, 'clientId'>, files: FileView[]) => Promise<boolean> }) {
+export function Composer({ conversationId, replyTo, onCancelReply, insert, onSend }: { conversationId: string; replyTo: MessageView | null; onCancelReply: () => void; insert: { text: string; at: number } | null; onSend: (m: Omit<SendMessageInput, 'clientId'>, files: FileView[]) => Promise<void> }) {
   const t = useTranslations('chat.composer');
   const toast = useToast();
   const { socket } = useRealtime();

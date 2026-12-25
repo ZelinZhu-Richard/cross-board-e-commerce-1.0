@@ -92,7 +92,9 @@ const BREAK = /[,，、;。!?\n]|(?<!(?<![A-Za-z])[A-Za-z])\.(?=\s|$)|\s(?:and|w
 const STOP = /[;。!?\n.]/;
 
 const FROM_BEFORE = /(?:从|由|\bfrom\s(?:size\s)?|\bbetween\s(?:size\s)?)$/i;
-const TO_BEFORE = /(?:(?<![做达拿得收看])(?:到|至)|改成|改为|(?<!\bup\s)\bto\s(?:size\s)?)$/i;
+const TO_BEFORE = /(?:(?<![做达拿得收看])(?:到|至)|改成|改为|变成|(?<!\bup\s)\bto\s(?:size\s)?)$/i;
+/** Says outright that a value moved, so the other figure is where it came from. */
+const CHANGED_BEFORE = /(?:[降升涨减加改调延](?:到|至)|改成|改为|变成)$/;
 /** 满1000减100, "¥100 off orders over ¥1,000". */
 const SPEND_BEFORE = /(?:满|\b(?:spend|over|above))\s?$/i;
 const OFF_BEFORE = /(?:立?减|优惠|便宜)\s?$/;
@@ -104,7 +106,7 @@ const UNDER_AFTER = /^\s?(?:[^\s\d,，]{1,6}\s)?[件个双只顶条套箱]?(?:�
 const OVER_AFTER = /^\s?(?:[^\s\d,，]{1,6}\s)?[件个双只顶条套箱]?(?:以上|or\smore|and\s(?:up|over|above))/i;
 const NOT_BEFORE = /(?:不是|并非|不要[放发做用]?|\b(?:not|instead\sof|rather\sthan)\s(?:size\s|for\s|the\s)?)$/i;
 /** The words between the two ends of a range, with at most one counting word: "500 pcs to 800 pcs". */
-const RANGE_LINK = /^\s?[^\s\d,，、;。.!?]{0,7}\s?(?:-{1,2}|~{1,2}|to|through|till|到|至)\s?$/i;
+const RANGE_LINK = /^\s?[^\s\d,，、;。.!?]{0,7}\s?(?:-{1,2}|~{1,2}|to|through|till|到|至|改成|改为|变成)\s?$/i;
 const RANGE_AND = /^\s?[^\s\d,，、;。.!?]{0,7}\s?(?:and|和|与|跟)\s?$/i;
 
 type Tags = Map<string, Set<string>>;
@@ -192,6 +194,7 @@ function tagsOf(s: string, figures: Scanned[], tokenOf: Map<Scanned, string>): M
   if (sizes.length > 0) labels('size', sizes);
 
   let closing: Scanned | undefined;
+  const changed = new Set<Scanned>();
   figures.forEach((f, n) => {
     const { start, end, kind } = f.figure;
     const previous = figures[n - 1];
@@ -211,7 +214,10 @@ function tagsOf(s: string, figures: Scanned[], tokenOf: Map<Scanned, string>): M
     if (NOT_BEFORE.test(before)) {
       tag(f, 'said', 'no');
     } else if (FROM_BEFORE.test(before)) tag(f, 'end', 'from');
-    else if (f !== closing && TO_BEFORE.test(before)) tag(f, 'end', 'to');
+    else if (f !== closing && TO_BEFORE.test(before)) {
+      tag(f, 'end', 'to');
+      if (CHANGED_BEFORE.test(before)) changed.add(f);
+    }
     const after = s.slice(end, end + 18);
     if (UNDER_BEFORE.test(before) || UNDER_AFTER.test(after)) tag(f, 'edge', 'under');
     else if (OVER_BEFORE.test(before) || OVER_AFTER.test(after)) tag(f, 'edge', 'over');
@@ -233,8 +239,8 @@ function tagsOf(s: string, figures: Scanned[], tokenOf: Map<Scanned, string>): M
   }
   // These sit right beside their figure, so not having one says something too: "300, not 500".
   for (const group of ['said', 'end', 'deal', 'edge']) {
-    // "We can do 2.95" and "get down to 2.80" are no range: a "to" needs its "from" before it says anything.
-    const kinds = new Set(figures.filter((f) => (group === 'end' ? out.get(f)?.get(group)?.has('from') : out.get(f)?.has(group))).map((f) => f.figure.kind));
+    // "We can do 2.95" and "get down to 2.80" are no change: a loose "to" needs its "from" before it says anything.
+    const kinds = new Set(figures.filter((f) => (group === 'end' ? changed.has(f) || out.get(f)?.get(group)?.has('from') : out.get(f)?.has(group))).map((f) => f.figure.kind));
     for (const f of figures) if (kinds.has(f.figure.kind) && !out.get(f)?.has(group)) tag(f, group, 'none');
   }
   return out;
