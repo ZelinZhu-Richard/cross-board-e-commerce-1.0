@@ -127,6 +127,14 @@ test.describe('on a bad connection', () => {
   /** A fresh tab for every test, so that nothing blocked in one is still blocked in the next. */
   const tab = async (p: Person, locale = 'en') => { const page = await p.context.newPage(); await page.route('**/api/auth/me', (r) => (r.request().method() === 'PATCH' ? r.fulfill({ json: p.me }) : r.continue())); return { page, go: async () => { await page.goto(`/${locale}/messages/${c.id}`); await page.getByRole('log').waitFor(); }, box: page.getByRole('textbox', { name: locale === 'zh' ? '消息' : 'Message', exact: true }), log: page.getByRole('log') }; };
   const write = async (t: Awaited<ReturnType<typeof tab>>, text: string) => { await t.box.fill(text); await t.box.press('Enter'); };
+  /**
+   * Runs inside the page, so it holds until the tab is really gone. A Playwright route stops acting as soon as
+   * `close()` is called, and a message tried again at that moment would reach the server after all.
+   */
+  const cannotSend = () => {
+    const real = window.fetch;
+    window.fetch = (url, init) => (init?.method === 'POST' && String(url).endsWith('/messages') ? Promise.reject(new TypeError('Failed to fetch')) : real(url, init));
+  };
   const texts = async () => (await supplier.call<MessagePage>('get', `/conversations/${c.id}/messages?limit=100`)).items.map((m) => m.text);
   const reply = (text: string) => supplier.call('post', `/conversations/${c.id}/messages`, { clientId: id(), text });
 
@@ -147,7 +155,7 @@ test.describe('on a bad connection', () => {
 
   test('messages written offline survive closing the tab and go out once, in order', async () => {
     const [one, two] = [await tab(buyer), await tab(buyer)];
-    for (const t of [one, two]) { await t.page.route('**/messages', (route) => (route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.continue())); await t.go(); }
+    for (const t of [one, two]) { await t.page.addInitScript(cannotSend); await t.go(); }
     await write(one, 'Offline 1');
     await write(one, 'Offline 2');
     await expect(one.log.getByText('Waiting for a connection. It goes out by itself.').first()).toBeVisible();
