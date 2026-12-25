@@ -1,14 +1,11 @@
-import { tierPrice, type ConversationDetail, type Currency, type LocalizedText, type QuoteDraft } from '@zelo/shared';
+import { pickText, tierPrice, type AssistQuote, type AssistQuoteField, type ConversationDetail, type Currency, type Locale } from '@zelo/shared';
+import { endOfDay } from '@/lib/parse';
 
-/** Longest description a quote line takes, see quoteBodySchema. */
-const MAX_DESCRIPTION = 300;
+/** A quote the assistant drafted from the chat, and the terms it did not find there. */
+export interface ChatQuote { quote: AssistQuote; notInChat: AssistQuoteField[] }
 
-/** "Canvas tote bag / 帆布托特包": both sides read the same quote and the same order, so its lines name the goods in both languages. */
-export function inBothLanguages(text: LocalizedText): string {
-  const names = [...new Set([text.en, text.zh].map((x) => x?.trim()).filter((x) => !!x))] as string[];
-  const both = names.join(' / ');
-  return both.length <= MAX_DESCRIPTION ? both : (names[0] ?? '').slice(0, MAX_DESCRIPTION);
-}
+/** When an offer ends: at the close of the chosen day here. A day nobody touched keeps the exact moment it had, whatever the time zones. */
+export const validMoment = (day: string, before: { validUntil?: string; validMoment?: string }) => (before.validMoment && day === before.validUntil ? before.validMoment : endOfDay(day));
 
 export interface PriceHint { kind: 'TARGET' | 'LIST'; amount: number; currency: Currency }
 type Known = Pick<ConversationDetail, 'spec' | 'product'>;
@@ -23,15 +20,18 @@ export function priceHints({ spec, product }: Known, quantity: number | null): P
   ];
 }
 
-/** What a new quote starts with. The price is left out: only the supplier can say it. */
-export function quoteStart({ spec, product }: Known): QuoteDraft {
-  const named = spec?.fields.product;
-  const titles = Object.values(product?.title ?? {});
-  // The sheet may name something other than the listed product. A listed title typed there is still that product.
-  const description = named && !titles.includes(named) ? inBothLanguages({ ...translated(spec!), [spec!.locale]: named }) : product ? inBothLanguages(product.title) : named ?? '';
+/** Whether these words are simply the name of the listed product. Anything else may be other goods, so its author decides. */
+export const isListed = (description: string, product: Known['product']) => Object.values(product?.title ?? {}).includes(description.trim());
+
+/**
+ * What a new quote starts with, in the words of the person writing it: the other side gets a translation beside them.
+ * Price and production time are left out. Only the supplier can say them.
+ */
+export function quoteStart({ spec, product }: Known, locale: Locale): AssistQuote {
+  const asked = spec?.fields.product;
+  const description = asked && !isListed(asked, product) ? (spec!.locale === locale ? asked : (spec!.translations[locale]?.product ?? asked)) : pickText(product?.title, locale) || asked || '';
   return {
-    currency: spec?.fields.targetPrice?.currency ?? (product?.currency as Currency | undefined) ?? 'USD', leadTimeDays: 30,
+    currency: spec?.fields.targetPrice?.currency ?? (product?.currency as Currency | undefined) ?? 'USD',
     items: description ? [{ description, quantity: spec?.fields.quantity ?? product?.moq ?? 1, unitPrice: 0 }] : undefined,
   };
 }
-const translated = (spec: NonNullable<Known['spec']>): LocalizedText => Object.fromEntries(Object.entries(spec.translations).flatMap(([l, v]) => (v.product ? [[l, v.product]] : [])));

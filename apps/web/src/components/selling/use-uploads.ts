@@ -1,11 +1,10 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FileView } from '@zelo/shared';
+import { ACCEPTED_CHAT_FILES, MAX_FILE_BYTES, type FileView } from '@zelo/shared';
 import { ApiFailure } from '@/lib/api';
 import { uploadTo } from '@/lib/upload';
 
-export const PICTURES = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
-const MAX_BYTES = 15 * 1024 * 1024;
+const PICTURES: readonly string[] = ACCEPTED_CHAT_FILES.find((k) => k.kind === 'picture')!.mimes;
 export interface Upload { key: string; name: string; preview: string; file: File; state: 'waiting' | 'sending' | 'failed'; error?: unknown }
 let last = 0;
 
@@ -40,7 +39,7 @@ export function useUploads(purpose: 'PRODUCT' | 'STOREFRONT', onDone: (file: Fil
       const preview = URL.createObjectURL(file);
       open.current.add(preview);
       // The server checks again; saying so now saves a long wait on a slow line.
-      const error = !PICTURES.split(',').includes(file.type) ? new ApiFailure(415, 'FILE_TYPE', '') : file.size > MAX_BYTES ? new ApiFailure(413, 'FILE_TOO_LARGE', '') : undefined;
+      const error = !PICTURES.includes(file.type) ? new ApiFailure(415, 'FILE_TYPE', '') : file.size > MAX_FILE_BYTES ? new ApiFailure(413, 'FILE_TOO_LARGE', '') : undefined;
       return { key: `u${++last}`, name: file.name, preview, file, state: error ? 'failed' : 'waiting', error };
     });
     const sendable = fresh.filter((u) => u.state === 'waiting').length;

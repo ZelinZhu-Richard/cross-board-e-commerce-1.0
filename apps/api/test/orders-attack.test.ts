@@ -14,7 +14,7 @@ const ship = { stage: 'SHIPPED', carrier: 'DHL', trackingNumber: 'JD014600' };
 
 const input = (over: Partial<ProductInput> = {}): ProductInput => ({
   categoryId, sku: `X-${++n}`, title: { en: 'Canvas tote' }, description: { en: 'Strong' }, currency: 'USD', retailPrice: 1000, samplePrice: null, moq: 1, priceTiers: [], leadTimeMinDays: 1, leadTimeMaxDays: 9, readyToShip: true, customizable: false,
-  weightGrams: null, retailShipping: 0, specs: [], tags: [], images: [{ url: 'https://example.test/a.jpg' }], variants: [{ sku: 'A', options: {}, priceDelta: 0, stock: 10 }], ...over,
+  weightGrams: null, retailShipping: 0, specs: [], tags: [], images: [{ url: 'https://images.unsplash.com/a.jpg' }], variants: [{ sku: 'A', options: {}, priceDelta: 0, stock: 10 }], ...over,
 });
 /** Made and published through the API, so every product here is one a supplier can really have. */
 async function product(over: Partial<ProductInput> = {}, who = supplier): Promise<ManagedProduct & { v: string[] }> {
@@ -93,9 +93,15 @@ describe('overselling', () => {
     const saved = await supplier.put(`/manage/products/${p.id}`, { ...opened, title: { en: 'New name' }, variants: opened.variants.map((v) => ({ ...v, stockBefore: v.stock })) });
     expect(saved.status, JSON.stringify(saved.body)).toBe(200);
     expect(await stockOf(p.v[0]!)).toBe(6);
-    // A number the supplier typed is a count of the shelf and stands, also when it is sent twice.
-    await supplier.put(`/manage/products/${p.id}`, { ...opened, variants: [{ ...opened.variants[0]!, stock: 15, stockBefore: 10 }] }).expect(200);
-    await supplier.put(`/manage/products/${p.id}`, { ...opened, variants: [{ ...opened.variants[0]!, stock: 15, stockBefore: 10 }] }).expect(200);
+    // A new count made without knowing of those four sales is refused, and nothing of the form is saved with it.
+    const count = (stock: number, stockBefore: number) => supplier.put(`/manage/products/${p.id}`, { ...opened, title: { en: 'Counted' }, variants: [{ ...opened.variants[0]!, stock, stockBefore }] });
+    const stale = await count(15, 10);
+    expect([stale.status, stale.body.code]).toEqual([409, 'CONFLICT']);
+    expect(await stockOf(p.v[0]!)).toBe(6);
+    expect((await supplier.get(`/manage/products/${p.id}`)).body.title.en).toBe('New name');
+    // Knowing them, the number typed is a count of the shelf and stands, also when it is sent twice.
+    await count(15, 6).expect(200);
+    await count(15, 6).expect(200);
     expect(await stockOf(p.v[0]!)).toBe(15);
   });
 });

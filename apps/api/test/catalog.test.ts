@@ -135,12 +135,12 @@ describe('search', () => {
   });
 
   it('answers hostile input with a result or a clear refusal, never a crash', async () => {
-    for (const q of ['%00', encodeURIComponent("'; DROP TABLE \"Product\"; --"), encodeURIComponent('\\'), encodeURIComponent('!!!'), encodeURIComponent('包'.repeat(200)), encodeURIComponent('a '.repeat(100)), encodeURIComponent('💼👜')]) {
+    for (const q of [encodeURIComponent("'; DROP TABLE \"Product\"; --"), encodeURIComponent('\\'), encodeURIComponent('!!!'), encodeURIComponent('包'.repeat(200)), encodeURIComponent('a '.repeat(100)), encodeURIComponent('💼👜')]) {
       expect((await t.guest.get(`/products?q=${q}`)).status, q).toBe(200);
       expect((await t.guest.get(`/suppliers?q=${q}`)).status, q).toBe(200);
     }
-    for (const q of ['pageSize=5000', 'page=0', 'mode=steal', 'minPrice=-1', 'currency=BTC', 'q=a&q=b', `q=${'x'.repeat(300)}`]) expect((await t.guest.get(`/products?${q}`)).status, q).toBe(400);
-    for (const q of ['minPrice=1e300', 'maxPrice=1e308', 'quantity=9007199254740991', 'maxLeadDays=9007199254740991', 'country=%00%00']) expect((await t.guest.get(`/products?${q}`)).status, q).toBe(200);
+    for (const q of ['q=%00', 'country=%00%00', 'pageSize=5000', 'page=0', 'mode=steal', 'minPrice=-1', 'currency=BTC', 'q=a&q=b', `q=${'x'.repeat(300)}`]) expect((await t.guest.get(`/products?${q}`)).status, q).toBe(400);
+    for (const q of ['minPrice=1e300', 'maxPrice=1e308', 'quantity=9007199254740991', 'maxLeadDays=9007199254740991']) expect((await t.guest.get(`/products?${q}`)).status, q).toBe(200);
     for (const p of ['/products/%00', '/products/..%2F..%2Fetc', '/suppliers/%27%20OR%201=1']) expect((await t.guest.get(p)).status, p).toBe(404);
   });
 });
@@ -337,7 +337,7 @@ describe('reviews', () => {
 });
 
 describe('sentence search', () => {
-  const blank = { keywords: '', category: null, mode: null, minPrice: null, maxPrice: null, quantity: null, maxLeadDays: null, country: null, readyToShip: false, verified: false, sort: null };
+  const blank = { target: 'products' as const, capability: null, keywords: '', category: null, mode: null, minPrice: null, maxPrice: null, quantity: null, maxLeadDays: null, country: null, readyToShip: false, verified: false, sort: null };
   const ask = (text: string, locale: 'en' | 'zh' = 'en', who: Pick<TestUser, 'post'> = buyer) => who.post('/search/interpret', { text, locale });
 
   it('turns a sentence into filters the search accepts', async () => {

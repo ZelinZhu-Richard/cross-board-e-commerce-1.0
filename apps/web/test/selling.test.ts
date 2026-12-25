@@ -156,7 +156,7 @@ it('draws a money axis with round steps above the largest value', () => {
 describe('storefront form', () => {
   const shop = {
     slug: 's', status: 'VERIFIED' as const, statusNote: null, licenseNumber: null as string | null, names: { en: 'Harbor' }, city: null, country: 'CN', tagline: {}, about: {}, shippingPolicy: {}, returnPolicy: {}, foundedYear: null, employees: 12, monthlyCapacity: null, leadTimeMinDays: null, leadTimeMaxDays: null, minOrderQty: null,
-    capabilities: [], certifications: [], exportMarkets: [], bannerUrl: null, logoUrl: null, galleryUrls: [], accentColor: '#12254A', featuredProductIds: [],
+    capabilities: [], certifications: [], exportMarkets: [], bannerUrl: null, logoUrl: null, galleryUrls: [], aiImageUrls: [], accentColor: '#12254A', featuredProductIds: [],
   };
   it('gives back what it was given and notices a new name', () => {
     const { slug: _s, status: _t, statusNote: _n, licenseNumber: _l, ...rest } = shop;

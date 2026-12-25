@@ -3,6 +3,7 @@ import type { cartAddSchema, CartView } from '@zelo/shared';
 import type { z } from 'zod';
 import type { OrgActor } from '../auth/session.js';
 import { AppError, notFound } from '../core/errors.js';
+import { onSale } from '../core/on-sale.js';
 import { PrismaService, type Tx } from '../core/prisma.js';
 import { cartInclude, cartView, MAX_QUANTITY, MAX_SAMPLES, type CartRow } from './pricing.js';
 
@@ -47,7 +48,7 @@ export class CartService {
     return this.change(actor, async (tx) => {
       const { variantId, isSample } = input;
       await holdProducts(tx, [variantId]);
-      const variant = await tx.productVariant.findFirst({ where: { id: variantId, product: { status: 'PUBLISHED' } }, include: { product: { select: { samplePrice: true } } } });
+      const variant = await tx.productVariant.findFirst({ where: { id: variantId, product: onSale }, include: { product: { select: { samplePrice: true } } } });
       if (!variant) throw notFound();
       if (isSample && variant.product.samplePrice === null) throw new AppError('VALIDATION', 'This product has no samples', { isSample: 'No samples' });
       const line = await tx.cartItem.findUnique({ where: { userId_variantId_isSample: { userId: actor.userId, variantId, isSample } } });
@@ -89,7 +90,7 @@ export class CartService {
       const ids = items.flatMap((i) => i.variantId ?? []);
       await holdProducts(tx, ids);
       const variants = await tx.productVariant.findMany({
-        where: { id: { in: ids }, product: { status: 'PUBLISHED', ...(isSample ? { samplePrice: { not: null } } : {}) } }, select: { id: true, productId: true },
+        where: { id: { in: ids }, product: { ...onSale, ...(isSample ? { samplePrice: { not: null } } : {}) } }, select: { id: true, productId: true },
       });
       if (!variants.length) throw new AppError('OUT_OF_STOCK', 'Nothing from this order is sold any more');
       const existing = await tx.cartItem.findMany({ where: { userId: actor.userId, isSample } });

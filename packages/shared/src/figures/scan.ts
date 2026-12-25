@@ -67,6 +67,8 @@ const RE = {
   zhOrdinal: /第\s?(\d{1,4}|[一二两三四五六七八九十百]{1,6})(季度)?/y,
   zhQuarter: /([一二三四1-4])季度/y,
   vagueZh: /(?:好?几|数)[十百千万亿]+(?!分之|量)[多来余]?/y,
+  /** 百来件, 千把双: about a hundred, about a thousand. */
+  aboutZh: /[百千万][来把](?=\s?[\u4e00-\u9fff])/y,
   aboveZh: /[上过近超破成](百|千|万|百万|千万)(?!分)/y,
   thisTwo: /(?:[这前那]两(天|周|个月|年)?|过两(天|周|个月|年))/y,
   every: /每\s?(天|日|周|星期|个星期|月|个月|年|小时|个小时)?/y,
@@ -97,6 +99,8 @@ const RE = {
   karat: /(9|10|14|18|22|24)\s?k(?=\s?-?(?:gold|rose|white|plated|金|镀|玫瑰))/iy,
   denier: /(\d{2,4})(?:\s?-?(?:denier)(?![A-Za-z])|旦)/iy,
   yuanTail: /([1-9一二两三四五六七八九]|\d{2})(毛钱?|角钱?)?/y,
+  /** 一毛五一个 is 0.15 each: the 一 that follows starts "a piece". */
+  maoTail: /[1-9一二三四五六七八九](?![\d.,二两三四五六七八九十百千万]|一(?!\s?[个件双只条顶套张米码]))/y,
   metreTail: /[1-9二三四五六七八九](?![\d.,一二两三四五六七八九十百千万])/y,
   fenTail: /([1-9一二两三四五六七八九])分/y,
   range: /\s{0,2}(?:-{1,2}|~{1,2}|至|到|to|through|till|or|或者?|\/)\s{0,2}/iy,
@@ -108,6 +112,14 @@ const RE = {
   approx: /\s?(?:[多来余几]|\+|plus(?=\s))/iy,
   geHalf: /\s?个半多?(月|星期|礼拜|小时|钟头)/y,
   halfTail: /半(?![价袖身自码成高拉掌天年月])/y,
+  /** 三箱半, 两柜半的货. Anything else after 半 is more likely a word of its own: 三件半袖, 两个半透明. */
+  countHalf: /半(?=$|[\s,，、。.;!?)）的左多了吧呢就才共或到和]|以[上内下])/y,
+  /** "three cartons and a half" */
+  enCountHalf: /(?:\s{1,2}|-)[A-Za-z]+\sand\sa\shalf(?=$|\s?[,.;!?)]|\s(?:of|in|for|is|are|and|to)(?![A-Za-z]))/y,
+  /** Net 30, net-60: days until payment is due. */
+  netDays: /net(?:\s|-)?(\d{1,3})(?:(\s?[-/]\s?|\s(?:to|or)\s)(\d{1,3}))?(?![\dA-Za-z%]|[.,]\d)(?!\s?(?:[-/]?\s?(?:calendar\s|business\s|working\s)?(?:days?|months?|weeks?|kgs?|g|grams?|lbs?|pcs|pieces?|pairs?|cartons?|cm|ml|l|oz|percent|yuan|rmb|usd|dollars?)(?![A-Za-z])|%))/iy,
+  /** 月结30, with the 天 left out. */
+  zhNetDays: /月结\s?(\d{1,3}|[三四六九]十)(?![\d%.]|\s?[天日个月号元块折件%])/y,
   enHalfTail: /\s(?:and\sa\shalf|and\sone\shalf)(?![A-Za-z])/iy,
   inch: /\s?(?:["″”]|'')/y,
   zhMoney: new RegExp(`\\s?(${alternation(ZH_MONEY.keys())})`, 'y'),
@@ -154,7 +166,7 @@ for (const idiom of ZH_IDIOMS) {
 const isDigit = (c: string): boolean => c >= '0' && c <= '9';
 const isLetter = (c: string): boolean => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
 const HAN_START = new Set('零一二两三四五六七八九十'.split(''));
-const HAN_SPECIAL = new Set('上下早晚中凌傍今明第百千数几好过近超破成每半对周星礼这前那欧美英潘人港澳加新台日韩越卢泰加双国买多大另黑统唯万之单同任逐专不接丢'.split(''));
+const HAN_SPECIAL = new Set('月俩仨全纯真完头上下早晚中凌傍今明第百千数几好过近超破成每半对周星礼这前那欧美英潘人港澳加新台日韩越卢泰加双国买多大另黑统唯万之单同任逐专不接丢'.split(''));
 
 interface Quantity {
   nums: { start: number; end: number; value: Rat }[];
@@ -447,7 +459,7 @@ export function scan(text: string, locale: Locale): Scanned[] {
         if (unit) return { unit, end: q + m[0].length, word: m[1] ?? '' };
       }
       // 10多个月 / 两个多月: the 多 sits after 个.
-      const more = /^\s?个多(月|星期|礼拜|小时|钟头)/.exec(s.slice(q, q + 6));
+      const more = /^\s?个[多来](月|星期|礼拜|小时|钟头)/.exec(s.slice(q, q + 6));
       if (more) {
         const w = more[1] ?? '';
         return { unit: { k: 'measure', c: w === '月' ? 'month' : /小时|钟头/.test(w) ? 'hour' : 'week', f: ONE }, end: q + more[0].length, word: w };
@@ -473,7 +485,7 @@ export function scan(text: string, locale: Locale): Scanned[] {
       const sizeLetter = sizeContext && (word === 'L' || word === 'M');
       const hyphenWord = word.length === 1 && /^-[A-Za-z]/.test(s.slice(end, end + 2));
       // "12 in black" is a dozen black ones, not 12 inches of black.
-      const looseIn = lower === 'in' && /\s/.test(m[0]) && !/^(?:\.?\s*(?:$|[,;)x*])|\.|\s(?:wide|long|tall|high|deep|diameter|thick|x\s))/i.test(s.slice(end, end + 10));
+      const looseIn = lower === 'in' && /\s/.test(m[0]) && !/^(?:\.?\s*(?:$|[,;)*]|x(?![a-z]))|\.|\s(?:wide|long|tall|high|deep|diameter|thick|x\s))/i.test(s.slice(end, end + 10));
       // 3-in-1 is not three inches.
       const nIn1 = lower === 'in' && s.charAt(end) === '-';
       if (!sizeLetter && !hyphenWord && !looseIn && !nIn1) {
@@ -564,7 +576,7 @@ export function scan(text: string, locale: Locale): Scanned[] {
     }
     // 九毛九 is 0.99.
     if (word === '毛' && isInt(last)) {
-      const t = at(RE.metreTail, s, end);
+      const t = at(RE.maoTail, s, end);
       if (t && !counterAt(s, end + 1) && !at(RE.zhMeasure, s, end + 1)) {
         plus = rat(hanInt(t[0]), 10);
         end += 1;
@@ -579,7 +591,15 @@ export function scan(text: string, locale: Locale): Scanned[] {
         end = after;
       }
     }
-    if (!plus && unit && unit.k !== 'count') {
+    if (unit?.k === 'count') {
+      // The counting word itself is not part of the figure, unless 半 follows it.
+      const h = ZH_COUNTERS.has(word) && s.charAt(end) === word ? at(RE.countHalf, s, end + 1) : null;
+      const en = word === '' ? at(RE.enCountHalf, s, end) : null;
+      if (h || en) {
+        plus = HALF;
+        end += h ? 2 : (en?.[0].length ?? 0);
+      }
+    } else if (!plus && unit) {
       const h = word !== '' && isHan(word.charAt(0)) ? at(RE.halfTail, s, end) : at(RE.enHalfTail, s, end);
       if (h) {
         plus = HALF;
@@ -974,6 +994,17 @@ export function scan(text: string, locale: Locale): Scanned[] {
       push('code', `Q${n}`, i, i + m[0].length, `Q${n}`);
       return i + m[0].length;
     }
+    m = at(RE.netDays, s, i);
+    if (m) {
+      const end = i + m[0].length;
+      const second = m[3] === undefined ? end : end - m[3].length;
+      for (const [n, from, to] of [[m[1], i, second - (m[2] ?? '').length], [m[3], second, end]] as const) {
+        if (n === undefined) continue;
+        const days = parseRat(n);
+        pushMeasure('day', days, from, to, 'strong', [`number:${str(days)}`]);
+      }
+      return end;
+    }
     m = at(RE.enOrdinalWord, s, i);
     if (m) {
       const n = ORDINALS.indexOf(m[0].toLowerCase()) + 1;
@@ -1185,6 +1216,7 @@ export function scan(text: string, locale: Locale): Scanned[] {
       }
       for (const value of idiom.slice(1)) {
         if (value === 'W5') push('date', 'W5', i, end, 'Friday', { tier: 'hidden' });
+        else if (value === '%100') push('percent', '100', i, end, '100%', { tier: 'hidden' });
         else {
           const [n = '1', d = '1'] = value.split('/');
           const v = rat(Number(n), Number(d));
@@ -1235,6 +1267,18 @@ export function scan(text: string, locale: Locale): Scanned[] {
     if (m) return chineseFraction(m, i);
     m = at(RE.vagueZh, s, i);
     if (m && !(c === '数' && /[总件箱人次尺码个参]/.test(before))) return i + m[0].length;
+    m = at(RE.aboutZh, s, i);
+    if (m && !(before in HAN_DIGIT)) {
+      const value = readChinese(`一${c}`, 0)?.vals[0] ?? ONE;
+      const p = i + m[0].length;
+      const u = readUnit(p, value, i);
+      const num: Num = { vals: [value], end: p, style: 'arabic', weak: true };
+      const end = u && u.unit.k !== 'count' ? u.end : p;
+      emit(value, i, end, u?.unit ?? null, { nums: [], end, unit: u?.unit ?? null, num, prefixed: false, unitWord: u?.word ?? '' }, false);
+      const last = found[found.length - 1];
+      if (last && last.figure.start === i) last.tier = 'weak';
+      return end;
+    }
     m = at(RE.aboveZh, s, i);
     if (m) {
       const value = readChinese(`一${m[1]}`, 0)?.vals[0] ?? ONE;
@@ -1248,6 +1292,17 @@ export function scan(text: string, locale: Locale): Scanned[] {
       const unit = word ? (word === '个月' ? 'month' : TIME_ZH[word]) : undefined;
       if (unit) push('measure', `${unit}:2`, i + 1, i + m[0].length, `2 ${unit}s`, { tier: 'hidden' });
       else hide('2', i + 1, i + 2);
+      return i + m[0].length;
+    }
+    if (c === '俩' || c === '仨') {
+      hide(c === '俩' ? '2' : '3', i, i + 1);
+      return i + 1;
+    }
+    if (c === '月') {
+      m = at(RE.zhNetDays, s, i);
+      if (!m) return 0;
+      const days = hanValue(m[1] ?? '') ?? ONE;
+      pushMeasure('day', days, i, i + m[0].length, 'strong', [`number:${str(days)}`]);
       return i + m[0].length;
     }
     if (c === '每') {
@@ -1323,7 +1378,11 @@ export function scan(text: string, locale: Locale): Scanned[] {
         const n = q?.nums[0];
         if (q && n && q.unit) emit(n.value, i, q.end, q.unit, { ...q, num: { ...q.num, weak: true } }, false);
         const last = found[found.length - 1];
-        if (last && last.figure.start === i) last.tier = 'weak';
+        if (last && last.figure.start === i) {
+          last.tier = 'weak';
+          // 十几件 is "a dozen or so".
+          if (q?.unit?.k === 'count' && last.figure.key === 'number:10') last.alts.push('number:12');
+        }
         return i + vague[0].length + (q?.unit && q.unit.k !== 'count' ? Math.max(0, q.end - i - vague[0].length) : 0);
       }
       return quantity(i);
@@ -1360,7 +1419,8 @@ export function scan(text: string, locale: Locale): Scanned[] {
       const unit: Unit | undefined = w === '月' ? { k: 'measure', c: 'month', f: ONE } : ZH_MEASURE.get(w);
       const end = i + m[0].length;
       if (unit?.k === 'measure' && !ZH_UNIT_GUARD[w]?.test(s.slice(end, end + 4))) {
-        pushMeasure(unit.c, mul(HALF, unit.f), i, end, 'strong', []);
+        // Half a month is counted as fifteen days.
+        pushMeasure(unit.c, mul(HALF, unit.f), i, end, 'strong', unit.c === 'month' ? ['measure:day:15'] : []);
         return end;
       }
     }

@@ -1,6 +1,6 @@
 import type { Locale } from '../locale.js';
 import { normalize } from './normalize.js';
-import { changedRates, noteUnits, sameUnit, swapped, withUnit } from './relations.js';
+import { changedTerms, flipped, noteUnits, sameUnit, swapped, withUnit } from './relations.js';
 import { scan } from './scan.js';
 import type { Figure, FigureCheck, Scanned, Tier } from './types.js';
 
@@ -81,6 +81,8 @@ export function checkFigures(sourceText: string, sourceLocale: Locale, targetTex
   pass(['strong'], ['hidden'], true);
   pass(['hidden'], ['strong'], true);
   pass(soft, soft, false);
+  elided(source, target, usedSource, usedTarget, targetNorm, link);
+  elided(target, source, usedTarget, usedSource, sourceNorm, (b, a) => link(a, b));
 
   const missing = source.filter((f) => f.tier === 'strong' && !usedSource.has(f));
   const unexpected = target.filter((f) => f.tier === 'strong' && !usedTarget.has(f));
@@ -98,7 +100,13 @@ export function checkFigures(sourceText: string, sourceLocale: Locale, targetTex
     unexpected.push(...ordinalsB);
   }
 
-  const rates = changedRates(sourceText, targetText);
+  const terms = changedTerms(sourceText, targetText);
+  const said = new Set([...missing, ...unexpected].map((f) => f.figure));
+  const turned = flipped(sourceNorm, targetNorm, links.filter(([a, b]) => !said.has(a.figure) && !said.has(b.figure)));
+  for (const f of turned.missing) {
+    const n = pairs.findIndex((p) => p.source.start === f.start && p.source.end === f.end);
+    if (n >= 0) pairs.splice(n, 1);
+  }
   const inOrder = (list: Scanned[], others: Scanned[], more: Figure[]): Figure[] => {
     const same = new Set(others.map((f) => f.figure.key));
     const figures = list.map((f) => (same.has(f.figure.key) ? withUnit(f) : f.figure));
@@ -106,14 +114,39 @@ export function checkFigures(sourceText: string, sourceLocale: Locale, targetTex
     for (const f of more) if (!figures.some((g) => g.start < f.end && f.start < g.end)) figures.push(f);
     return figures.sort((a, b) => a.start - b.start);
   };
-  const lost = inOrder(missing, unexpected, rates.missing);
-  const gained = inOrder(unexpected, missing, rates.unexpected);
+  const lost = inOrder(missing, unexpected, [...turned.missing, ...terms.missing]);
+  const gained = inOrder(unexpected, missing, [...turned.unexpected, ...terms.unexpected]);
   return {
     ok: lost.length === 0 && gained.length === 0,
     pairs: pairs.sort((a, b) => a.source.start - b.source.start || a.target.start - b.target.start),
     missing: lost,
     unexpected: gained,
   };
+}
+
+/** A bare number that ends its phrase: "it could be 30", "2.90 for 1,000", 旺季30. Anything else after it is what it counts. */
+const ENDS_PHRASE = /^\s?(?:$|[,，、.。;；:!！?？)）\n]|(?:左右|上下|行|可以|也|就|的话|都|吗|吧|呢)|(?:in(?!\stotal)|if|at|for|or|to|and|on|when|during|above|over|under|below|each|apiece|but|max|maximum)(?![A-Za-z]))/i;
+const QUANTITY_BEFORE = /(?:数量|件数|起订量?|\b(?:qty|quantity|moq|minimum|order))[^,，。;；\n]{0,12}$/i;
+
+/**
+ * "The fastest is 20 days, 30 in peak season", 500个3.1美元，1000个2.9: people name a unit or a currency once and
+ * leave it out after that. A bare number stands for the full one when that unit was named, and matched, shortly before it.
+ */
+function elided(full: Scanned[], bare: Scanned[], usedFull: Set<Scanned>, usedBare: Set<Scanned>, text: string, onLink: (full: Scanned, bare: Scanned) => void): void {
+  for (const a of full) {
+    const [, unit, value] = /^((?:money|measure):[A-Za-z]+:)(\d+(?:\.\d+)?)$/.exec(a.figure.key) ?? [];
+    if (unit === undefined || a.tier !== 'strong' || usedFull.has(a)) continue;
+    const b = bare.find((x) => {
+      if (usedBare.has(x) || x.tier !== 'strong' || x.counts !== undefined || x.figure.key !== `number:${value}`) return false;
+      const { start, end } = x.figure;
+      return ENDS_PHRASE.test(text.slice(end, end + 12)) && !QUANTITY_BEFORE.test(text.slice(Math.max(0, start - 24), start))
+        && bare.some((y) => usedBare.has(y) && y.figure.key.startsWith(unit) && y.figure.end <= start && start - y.figure.end <= 60);
+    });
+    if (!b) continue;
+    usedBare.add(b);
+    // From here on it is a price or a time like the others, so that two of them cannot trade places unseen.
+    onLink(a, { ...b, figure: { ...b.figure, kind: a.figure.kind, key: a.figure.key, display: a.figure.display } });
+  }
 }
 
 /**

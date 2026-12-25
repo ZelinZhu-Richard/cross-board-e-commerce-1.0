@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { TranslationService } from '../ai/translation.service.js';
 import type { OrgActor } from '../auth/session.js';
 import { AppError, notFound } from '../core/errors.js';
+import { onSale } from '../core/on-sale.js';
 import { PrismaService } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
 import { asLocale, text } from '../core/views.js';
@@ -31,7 +32,7 @@ export class ReviewService {
   constructor(private readonly prisma: PrismaService, private readonly redis: RedisService, private readonly translation: TranslationService, private readonly realtime: RealtimeService) {}
 
   async page(slug: string, page: number): Promise<Page<ReviewView>> {
-    const product = await this.prisma.product.findFirst({ where: { slug, status: 'PUBLISHED' }, select: { id: true } });
+    const product = await this.prisma.product.findFirst({ where: { slug, ...onSale }, select: { id: true } });
     if (!product) throw notFound();
     const where = { productId: product.id };
     const [rows, total] = await Promise.all([

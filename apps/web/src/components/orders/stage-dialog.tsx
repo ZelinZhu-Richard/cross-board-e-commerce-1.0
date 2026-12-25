@@ -6,6 +6,7 @@ import { ApiFailure } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Dialog } from '@/components/ui/overlay';
+import { DesignPicture } from './design-picture';
 import { canSkipSample } from './order-flow';
 import { useOrderAction } from './use-order-action';
 
@@ -43,6 +44,7 @@ function Form({ order, ask, onClose }: { order: OrderDetail; ask: StageAsk; onCl
       footer={<><Button variant="quiet" onClick={onClose}>{c('cancel')}</Button><Button type="submit" form="stage-form" busy={busy} disabled={outdated}>{ships ? t('shipConfirm') : t(`act.${stage as 'PACKING'}`)}</Button></>}>
       <form id="stage-form" noValidate onSubmit={(e) => void submit(e)} className="flex flex-col gap-4">
         {outdated && <p role="alert" className="rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('outdated')}</p>}
+        {stage === 'DESIGN_APPROVED' && <ul className="grid grid-cols-2 gap-4">{order.designs.map((d) => <li key={d.versionId}><DesignPicture design={d} /></li>)}</ul>}
         {ships && <>
           <Field label={t('carrier')} error={errors.carrier}><Input name="carrier" maxLength={60} list="carriers" placeholder={t('carrierExample')} autoComplete="off" /></Field>
           <datalist id="carriers">{CARRIERS.map((x) => <option key={x} value={x} />)}</datalist>

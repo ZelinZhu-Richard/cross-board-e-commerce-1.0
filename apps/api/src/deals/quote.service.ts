@@ -1,18 +1,21 @@
 import { isDeepStrictEqual } from 'node:util';
 import { Injectable } from '@nestjs/common';
-import { detectLocale, quoteBodySchema, quoteTotals, splitByPercent, type QuoteBody, type QuoteView, type SystemEvent } from '@zelo/shared';
+import { detectLocale, LOCALES, quoteBodySchema, quoteTotals, splitByPercent, translationOf, type Locale, type QuoteBody, type QuoteView, type SystemEvent, type WordTranslations } from '@zelo/shared';
 import type { OrgActor } from '../auth/session.js';
 import { AccessService } from '../chat/access.js';
 import { ChatService } from '../chat/chat.service.js';
 import { MessageViews } from '../chat/message-views.js';
 import { AppError, notFound } from '../core/errors.js';
+import { requireOpenSupplier } from '../core/on-sale.js';
 import { reference } from '../core/ids.js';
 import { PrismaService, type Tx } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
 import type { Conversation, Prisma } from '../generated/prisma/client.js';
+import { requireAgreed } from '../designs/agreed-version.js';
 import { NotificationService } from '../notifications/notifications.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { createOrderFromQuote } from '../orders/create-from-quote.js';
-import { DealTranslator } from './deal-translator.js';
+import { DealTranslator, wordsOn } from './deal-translator.js';
 import { quoteInclude, quoteView, rfqCardView, type QuoteRow } from './deal-views.js';
 import { storableInput } from './storable.js';
 
@@ -33,17 +36,23 @@ function offer(actor: OrgActor, { specVersion, ...raw }: OfferInput) {
   const note = b.note || null;
   return {
     proposedByOrgId: actor.org.id, createdById: actor.userId, currency: b.currency, items: b.items, fees: b.fees, shippingCost: b.shippingCost, incoterm: b.incoterm, incotermPlace: b.incotermPlace || null,
-    leadTimeDays: b.leadTimeDays, validUntil, milestones: b.milestones, note, noteLocale: note ? (detectLocale(note) ?? b.noteLocale ?? null) : null, subtotal, total, specVersion,
+    leadTimeDays: b.leadTimeDays, leadTimeFrom: b.leadTimeFrom, designVersionIds: b.designVersionIds, validUntil, milestones: b.milestones, note, noteLocale: note ? (detectLocale(note) ?? b.noteLocale ?? null) : null, subtotal, total, specVersion,
   } satisfies Omit<Prisma.QuoteRevisionUncheckedCreateWithoutQuoteInput, 'version'>;
 }
 type Offer = ReturnType<typeof offer>;
 const sameOffer = (row: QuoteRow['revisions'][number] | undefined, o: Offer) => !!row && (Object.keys(o) as (keyof Offer)[]).every((k) => isDeepStrictEqual(row[k], o[k]));
+/** Words that did not change keep their translation, so the other side can read a counteroffer at once. */
+function keepTranslations(o: Offer, earlier: QuoteRow['revisions']): Prisma.InputJsonObject {
+  // Revisions come latest first, so the newest translation counts.
+  const known = (to: Locale) => wordsOn(o).flatMap((w) => earlier.flatMap((r) => { const x = translationOf(r.translations as WordTranslations, to, w); return x ? [[w, x] as const] : []; }).slice(0, 1));
+  return Object.fromEntries(LOCALES.flatMap((to) => { const words = known(to); return words.length ? [[to, Object.fromEntries(words)]] : []; })) as unknown as Prisma.InputJsonObject;
+}
 
 @Injectable()
 export class QuoteService {
   constructor(
     private readonly prisma: PrismaService, private readonly redis: RedisService, private readonly access: AccessService, private readonly chat: ChatService,
-    private readonly views: MessageViews, private readonly notifications: NotificationService, private readonly translator: DealTranslator,
+    private readonly views: MessageViews, private readonly notifications: NotificationService, private readonly translator: DealTranslator, private readonly realtime: RealtimeService,
   ) {}
 
   async create(actor: OrgActor, conversationId: string, body: OfferInput): Promise<QuoteView> {
@@ -57,6 +66,7 @@ export class QuoteService {
       if (last?.currentRevision === 1 && sameOffer(last.revisions[0], data)) return { quote: last, fresh: false };
       if (conversation.rfqId) await this.requireOpenRfq(tx, conversation.rfqId);
       await this.requireCurrentSheet(tx, conversationId, body.specVersion);
+      await this.requireKnown(tx, conversation, data);
       return { quote: await tx.quote.create({ data: { number: reference('Q'), conversationId, revisions: { create: { ...data, version: 1 } } }, include: quoteInclude }), fresh: true };
     });
     return this.publishOffer(actor, conversation, quote, fresh);
@@ -72,7 +82,8 @@ export class QuoteService {
       if (now.status === 'OPEN' && now.currentRevision === baseVersion + 1 && sameOffer(now.revisions[0], data)) return { quote: now, fresh: false };
       this.requireCurrent(now, baseVersion);
       await this.requireCurrentSheet(tx, conversation.id, body.specVersion);
-      return { quote: await tx.quote.update({ where: { id }, data: { currentRevision: baseVersion + 1, revisions: { create: { ...data, version: baseVersion + 1 } } }, include: quoteInclude }), fresh: true };
+      await this.requireKnown(tx, conversation, data);
+      return { quote: await tx.quote.update({ where: { id }, data: { currentRevision: baseVersion + 1, revisions: { create: { ...data, version: baseVersion + 1, translations: keepTranslations(data, now.revisions) } } }, include: quoteInclude }), fresh: true };
     });
     return this.publishOffer(actor, conversation, quote, fresh);
   }
@@ -85,7 +96,10 @@ export class QuoteService {
     // From the person who accepted: that click is what made the order. A colleague repeating it does not become its author.
     await this.chat.post({ conversationId: conversation.id, key: `order:${orderId}`, kind: 'ORDER', senderId: quote.acceptedById, senderOrgId: actor.org.id, refId: orderId });
     await this.chat.changed(conversation.id, [id]);
-    if (fresh) await this.notify(actor, conversation, quote, 'QUOTE_ACCEPTED');
+    if (fresh) {
+      this.realtime.toConversation(conversation, 'order:changed', { orderId });
+      await this.notify(actor, conversation, quote, 'QUOTE_ACCEPTED');
+    }
     return { quote: await this.view(quote), orderId };
   }
 
@@ -121,6 +135,7 @@ export class QuoteService {
       if (quote.status === decision && latest.version === version && allowed) return { quote, fresh: false };
       this.requireCurrent(quote, version);
       if (!allowed) throw new AppError('NOT_YOUR_TURN', isMine ? 'The other side answers this offer' : 'Only the side that made the offer can withdraw it');
+      if (decision === 'ACCEPTED') await requireOpenSupplier(tx, conversation.supplierOrgId);
       if (decision === 'ACCEPTED') await createOrderFromQuote(tx, { quoteId: id, revision: latest, conversation, actor });
       const accepted = decision === 'ACCEPTED' ? { acceptedRevisionId: latest.id, acceptedById: actor.userId, acceptedAt: new Date() } : {};
       return { quote: await tx.quote.update({ where: { id }, data: { status: decision, ...accepted }, include: quoteInclude }), fresh: true };
@@ -143,6 +158,11 @@ export class QuoteService {
     const latest = await tx.specRevision.findFirst({ where: { conversationId }, orderBy: { version: 'desc' }, select: { version: true } });
     if ((latest?.version ?? 0) !== seen) throw new AppError('CONFLICT', 'The details sheet changed');
   }
+  /** Designs both companies approve now, and no listed product other than the one the conversation is about. */
+  private async requireKnown(tx: Tx, c: Conversation, o: Offer) {
+    if (o.items.some((i) => i.productId && i.productId !== c.productId)) throw new AppError('VALIDATION', 'A line names another product', { items: 'Not the product of this conversation' });
+    await requireAgreed(tx, c.id, o.designVersionIds);
+  }
   /** FOR SHARE makes a quote and the buyer closing the request happen in one order or the other. */
   private async requireOpenRfq(tx: Tx, rfqId: string) {
     await tx.$queryRaw`SELECT id FROM "Rfq" WHERE id = ${rfqId} FOR SHARE`;
@@ -160,7 +180,7 @@ export class QuoteService {
     await this.chat.post({ conversationId: conversation.id, key: `quote:${quote.id}:v${latest.version}`, kind: 'QUOTE', senderId: actor.userId, senderOrgId: actor.org.id, refId: quote.id, payload: { version: latest.version } });
     await this.chat.changed(conversation.id, [quote.id]);
     if (fresh) {
-      if (latest.note) this.translator.enqueue({ kind: 'quote-note', ids: [latest.id], actor: { userId: actor.userId, orgId: actor.org.id } });
+      this.translator.enqueue({ kind: 'quote', ids: [latest.id], actor: { userId: actor.userId, orgId: actor.org.id } });
       await this.notify(actor, conversation, quote, 'QUOTE_RECEIVED');
     }
     return this.view(quote);

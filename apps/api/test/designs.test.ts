@@ -4,7 +4,7 @@ import type { ConversationDetail, DesignVersionView, DesignView, MessagePage, No
 import { AiProviderError } from '../src/ai/provider.js';
 import { RedisService } from '../src/core/redis.js';
 import { DesignGenerator } from '../src/designs/design-generator.js';
-import { DesignsService } from '../src/designs/designs.service.js';
+import { agreedVersions, requireAgreed } from '../src/designs/agreed-version.js';
 import { collect, startTestApp, until, type TestApp, type TestUser } from './harness.js';
 
 let t: TestApp;
@@ -45,7 +45,7 @@ function hold() {
 }
 
 beforeAll(async () => {
-  t = await startTestApp();
+  t = await startTestApp({ AI_DAILY_BUDGET_USD: '50' });
   buyer = await t.user('BUYER');
   supplier = await t.user('SUPPLIER');
   stranger = await t.user('BUYER');
@@ -168,13 +168,8 @@ describe('bad input', () => {
     expect((await create(buyer, { instructions: 'a' })).status).toBe(400);
   });
 
-  it('survives characters the database cannot hold', async () => {
-    const res = await create(buyer, { title: 'Tote\u0000 bag', instructions: 'Navy\u0000 tote \ud83d with straps' });
-    expect(res.status, JSON.stringify(res.body)).toBe(201);
-    expect(res.body.title).toBe('Tote bag');
-    expect(latest(res.body).instructions).toBe('Navy tote  with straps');
-    expect((await create(buyer, { title: '\u0000' })).body).toMatchObject({ code: 'VALIDATION', fields: { title: expect.any(String) } });
-    await settled(latest(res.body).id);
+  it('refuses characters the database cannot hold', async () => {
+    for (const over of [{ title: 'Tote\u0000 bag' }, { instructions: 'Navy tote \ud83d with straps' }]) expect((await create(buyer, over)).body).toMatchObject({ code: 'VALIDATION', fields: { [Object.keys(over)[0]!]: expect.any(String) } });
   });
 
   it('refuses a base from another design or one without a picture', async () => {
@@ -281,7 +276,7 @@ describe('approval', () => {
     const done = (await approve(buyer, v2)).body as DesignView;
     expect(done.agreedVersionId).toBe(v2);
     expect(done.versions.find((v) => v.id === d.v1)!.approvedBy).toEqual([]);
-    expect(await t.app.get(DesignsService).agreedVersionId(id)).toBe(v2);
+    expect((await agreedVersions(t.prisma, id)).map((v) => v.id)).toContain(v2);
   });
 
   it('can be withdrawn, and announced again, until an order uses the version', async () => {
@@ -293,7 +288,7 @@ describe('approval', () => {
     expect((await buyer.delete(`/design-versions/${d.v1}/approve`)).status).toBe(200);
     await approve(buyer, d.v1);
     expect(await events('DESIGN_AGREED', d.title)).toHaveLength(2);
-    await t.prisma.order.create({ data: { number: unique('ZT'), kind: 'WHOLESALE', buyerOrgId: buyer.me.org!.id, supplierOrgId: supplier.me.org!.id, placedById: buyer.me.id, conversationId: id, designVersionId: d.v1, currency: 'USD', subtotal: 1, total: 1 } });
+    await t.prisma.order.create({ data: { number: unique('ZT'), kind: 'WHOLESALE', buyerOrgId: buyer.me.org!.id, supplierOrgId: supplier.me.org!.id, placedById: buyer.me.id, conversationId: id, designs: { create: { versionId: d.v1 } }, currency: 'USD', subtotal: 1, total: 1 } });
     expect((await buyer.delete(`/design-versions/${d.v1}/approve`)).status).toBe(409);
     expect((await version(d.v1)).approvedBy).toHaveLength(2);
   });
@@ -305,11 +300,11 @@ describe('approval against an order being placed', () => {
     for (const u of [buyer, supplier]) await u.post(`/design-versions/${d.v1}/approve`).expect(201);
     let answered = false;
     const withdrawal = await t.prisma.$transaction(async (tx) => {
-      expect(await t.app.get(DesignsService).agreedVersionId(id, tx)).toBe(d.v1);
+      expect((await requireAgreed(tx, id, [d.v1])).map((v) => v.id)).toEqual([d.v1]);
       const pending = buyer.delete(`/design-versions/${d.v1}/approve`).then((r) => { answered = true; return r; });
       await new Promise((r) => setTimeout(r, 250));
       expect(answered).toBe(false);
-      await tx.order.create({ data: { number: unique('ZR'), kind: 'WHOLESALE', buyerOrgId: buyer.me.org!.id, supplierOrgId: supplier.me.org!.id, placedById: buyer.me.id, conversationId: id, designVersionId: d.v1, currency: 'USD', subtotal: 1, total: 1 } });
+      await tx.order.create({ data: { number: unique('ZR'), kind: 'WHOLESALE', buyerOrgId: buyer.me.org!.id, supplierOrgId: supplier.me.org!.id, placedById: buyer.me.id, conversationId: id, designs: { create: { versionId: d.v1 } }, currency: 'USD', subtotal: 1, total: 1 } });
       return { pending };
     });
     expect((await withdrawal.pending).status).toBe(409);

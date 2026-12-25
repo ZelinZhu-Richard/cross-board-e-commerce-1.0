@@ -58,7 +58,7 @@ const SENT: [string, NotificationView['params']][] = [
   ['ORDER_UPDATED', { number: 'Z-1', stage: 'CANCELLED', reason: 'Too late' }], ['ORDER_UPDATED', { number: 'Z-1', change: 'ADDRESS' }],
   ...['FULL', 'DEPOSIT', 'BEFORE_SHIPMENT', 'BALANCE'].map((label): [string, NotificationView['params']] => ['PAYMENT_MADE', { number: 'Z-1', label, amount: 12000, currency: 'USD' }]),
   ['VERIFICATION_RESULT', { status: 'VERIFIED', note: '' }], ['VERIFICATION_RESULT', { status: 'REJECTED', note: 'Blurred' }],
-  ['PRODUCT_BLOCKED', { title: 'Tote', reason: 'Copied photo' }],
+  ['PRODUCT_BLOCKED', { title: 'Tote', reason: 'Copied photo' }], ['COMPANY_SUSPENDED', { reason: 'Sold copies' }], ['COMPANY_REOPENED', {}],
 ];
 const messages = (['en', 'zh'] as const).map((l) => JSON.parse(readFileSync(new URL(`../messages/${l}/account.json`, import.meta.url), 'utf8')).notifications);
 const at = (o: unknown, key: string) => key.split('.').reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], o);

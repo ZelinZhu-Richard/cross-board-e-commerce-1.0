@@ -9,6 +9,7 @@ import { Badge, T, Verified } from '@/components/ui/misc';
 import { Money } from '@/components/ui/money';
 import { Time } from '@/components/ui/time';
 import { useMe } from '@/components/shell/preferences';
+import { LeadTime, Place, ShortWords } from '@/components/deals/offer-words';
 import { QuoteStatusBadge } from '@/components/deals/quote-status';
 import { useSystemText } from '@/components/chat/system-text';
 import { compareOffers, type Compared, type Response } from './offers';
@@ -37,11 +38,11 @@ function Total({ x }: { x: Compared }) {
 /** One line per item: a quote for two sizes has two prices, and an average would hide that. */
 function Prices({ r }: { r: QuoteRevisionView }) {
   const t = useTranslations('requests.offers');
-  return <>{r.items.map((i, n) => <span key={n} className="block"><Money amount={i.unitPrice} currency={r.currency} /><span className="block text-xs text-steel">{t('forPieces', { count: i.quantity })}{r.items.length > 1 && `, ${i.description}`}</span></span>)}</>;
+  return <>{r.items.map((i, n) => <span key={n} className="block"><Money amount={i.unitPrice} currency={r.currency} /><span className="block text-xs text-steel">{t('forPieces', { count: i.quantity })}</span>{r.items.length > 1 && <span className="block max-w-52 text-xs wrap-anywhere"><ShortWords text={i.description} translations={r.translations} /></span>}</span>)}</>;
 }
 function Delivery({ r }: { r: QuoteRevisionView }) {
   const t = useTranslations('requests.offers');
-  return <>{[r.incoterm, r.incotermPlace].filter(Boolean).join(' ')}<span className="block text-xs text-steel">{r.shippingCost ? <>{t('shippingIncluded')} <Money amount={r.shippingCost} currency={r.currency} /></> : t('shippingNot')}</span></>;
+  return <>{r.incoterm}{r.incotermPlace && <> <Place text={r.incotermPlace} translations={r.translations} /></>}<span className="block text-xs text-steel">{r.shippingCost ? <>{t('shippingIncluded')} <Money amount={r.shippingCost} currency={r.currency} /></> : t('shippingNot')}</span></>;
 }
 
 function LastMessage({ r, row }: { r: Response; row: ConversationRow | undefined }) {
@@ -77,9 +78,9 @@ export function OfferTable({ responses, conversations }: { responses: Response[]
     const o = x.offer!;
     if (k === 'total') return <Total x={x} />;
     if (k === 'unitPrice') return <Prices r={o.asked} />;
-    if (k === 'leadTime') return t('days', { count: o.asked.leadTimeDays });
+    if (k === 'leadTime') return <LeadTime days={o.asked.leadTimeDays} from={o.asked.leadTimeFrom} />;
     if (k === 'delivery') return <Delivery r={o.asked} />;
-    if (k === 'validUntil') return <Time value={o.asked.validUntil} />;
+    if (k === 'validUntil') return <Time value={o.asked.validUntil} format="full" />;
     return <QuoteStatusBadge quote={o.quote} />;
   };
   return (

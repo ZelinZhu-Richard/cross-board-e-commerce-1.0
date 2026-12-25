@@ -3,7 +3,7 @@ import { ORDER_STAGES, STAGE_ACTOR, type OrderKind, type OrderRow, type OrderSta
 import { nextMove, nextStageFor, reachableStages, stageFlow, stepCount } from '../../api/src/orders/stages';
 import { needsOf } from '../src/components/buying/needs';
 import { readNote } from '../src/components/orders/note-text';
-import { canSkipSample, stepsAhead } from '../src/components/orders/order-flow';
+import { canSkipSample, daysCountFrom, stepsAhead } from '../src/components/orders/order-flow';
 
 const pay = (label: string, status: PaymentView['status'], sequence = 1): PaymentView => ({ id: label, sequence, label, amount: 100, currency: 'USD', status, provider: 'SIMULATED', paidAt: null });
 type Case = { kind: OrderKind; quoted: boolean; design: boolean; at: OrderStage; from?: OrderStage[] };
@@ -13,9 +13,9 @@ function order({ kind, quoted, design, at }: Case, side: 'BUYER' | 'SUPPLIER' | 
   const status: OrderStatus = at === 'PLACED' ? 'AWAITING_PAYMENT' : at === 'SHIPPED' ? 'SHIPPED' : at === 'DELIVERED' ? 'DELIVERED' : 'IN_PROGRESS';
   const payments = [pay('FULL', at === 'PLACED' ? 'DUE' : 'PAID')];
   const shippingAddress = { recipient: 'A' };
-  const held = { kind, status, quoteId: quoted ? 'q' : null, designVersionId: design ? 'd' : null, events: [{ stage: 'PLACED' as OrderStage }, { stage: at }], payments, shippingAddress };
+  const held = { kind, status, quoteId: quoted ? 'q' : null, designs: design ? ['d'] : [], events: [{ stage: 'PLACED' as OrderStage }, { stage: at }], payments, shippingAddress };
   const seen = {
-    kind, status, stage: at, mySide: side, quoteNumber: quoted ? 'Q-1' : null, designImage: design && side !== 'ADMIN' ? { url: '/api/files/1', isAi: true } : null,
+    kind, status, stage: at, mySide: side, quoteNumber: quoted ? 'Q-1' : null, designs: design && side !== 'ADMIN' ? [{ versionId: 'd', title: 'Logo', version: 1, image: { url: '/api/files/1', isAi: true }, addedAt: null }] : [],
     nextStage: nextStageFor(held, side),
   };
   return { held, seen };
@@ -80,13 +80,23 @@ it('ends on cancellation and counts steps on the order’s own path', () => {
   expect(ORDER_STAGES.length).toBe(12);
 });
 
+it('counts production days from what the offer said', () => {
+  const at = (stage: OrderStage, day: number) => ({ stage, at: `2026-01-0${day}T00:00:00.000Z`, note: null, noteLocale: null, noteTranslations: {}, actorName: null });
+  const events = [at('PLACED', 1), at('PAID', 2), at('SAMPLE_APPROVED', 5), at('PRODUCTION', 6)];
+  expect(daysCountFrom({ leadTimeFrom: 'FIRST_PAYMENT', events })).toContain('01-02');
+  expect(daysCountFrom({ leadTimeFrom: 'SAMPLE_APPROVAL', events })).toContain('01-05');
+  // The sample was skipped with a reason: there is no approval, so the days start with production.
+  expect(daysCountFrom({ leadTimeFrom: 'SAMPLE_APPROVAL', events: [events[0]!, events[1]!, events[3]!] })).toContain('01-06');
+  expect(daysCountFrom({ leadTimeFrom: 'SAMPLE_APPROVAL', events: events.slice(0, 2) })).toBeNull();
+});
+
 it('lists what waits for the buyer from the order rows alone', () => {
   const row = (id: string, next: OrderRow['next']) => ({ id, next, total: 900, currency: 'USD' }) as OrderRow;
-  const activeOrders = [
+  const waitingOrders = [
     row('making', { kind: 'STAGE', side: 'SUPPLIER', stage: 'PACKING' }), row('arrived', { kind: 'STAGE', side: 'BUYER', stage: 'DELIVERED' }),
     row('where', { kind: 'ADDRESS', side: 'BUYER' }), row('owed', { kind: 'PAY', side: 'BUYER', payment: pay('DEPOSIT', 'DUE'), when: 'FIRST' }), row('done', null),
   ];
-  expect(needsOf({ openQuotes: [], activeOrders }).map((n) => [n.id, n.kind, n.money.amount])).toEqual([['owed', 'PAY', 100], ['where', 'ADDRESS', 900], ['arrived', 'DELIVERED', 900]]);
+  expect(needsOf({ openQuotes: [], waitingOrders }).map((n) => [n.id, n.kind, n.money.amount])).toEqual([['owed', 'PAY', 100], ['where', 'ADDRESS', 900], ['arrived', 'DELIVERED', 900]]);
 });
 
 it('leads with the translation of a note only for a reader of the other language', () => {

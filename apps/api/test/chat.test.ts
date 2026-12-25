@@ -220,7 +220,7 @@ describe('files', () => {
     expect((await stranger.get(path)).status).toBe(404);
     expect((await t.guest.get(path)).status).toBe(404);
     // Someone else's upload, or one already sent, cannot be attached again.
-    expect((await buyer.post(`/conversations/${id}/messages`, { clientId: cid(), fileIds: [up.body.id] })).status).toBe(400);
+    expect(await buyer.post(`/conversations/${id}/messages`, { clientId: cid(), fileIds: [up.body.id] }), 'the page asks for the file again').toMatchObject({ status: 400, body: { code: 'VALIDATION', fields: { fileIds: expect.any(String) } } });
   });
   it('judges files by content, not by name', async () => {
     const html = await buyer.upload(`/conversations/${id}/files`, Buffer.from('<script>alert(1)</script>'), 'photo.png');

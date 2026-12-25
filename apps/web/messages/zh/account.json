@@ -243,7 +243,10 @@
       "VERIFIED": "贵公司已通过认证",
       "REJECTED": "贵公司未通过认证",
       "PRODUCT_BLOCKED": "“{title}”已被平台封禁",
-      "OTHER": "您有一条新动态。"
+      "OTHER": "您有一条新动态。",
+      "COMPANY_SUSPENDED": "管理员已暂停贵公司营业",
+      "COMPANY_REOPENED": "贵公司已恢复营业",
+      "DESIGN": "设计稿“{title}”第 {version} 版已附入订单 {number}"
     },
     "payment": {
       "FULL": "全款",

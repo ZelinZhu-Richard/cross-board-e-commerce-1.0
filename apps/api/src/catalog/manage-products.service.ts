@@ -35,11 +35,12 @@ function requirePublishable(images: number, texts: { title: string; description:
 }
 
 /** A negative extra must not make goods free at any price they are sold at, and no wholesale price may undercut the minimum order. */
-function checkPrices({ retailPrice, moq, priceTiers, variants }: Input) {
+function checkPrices({ retailPrice, samplePrice, moq, priceTiers, variants }: Input) {
   const fields: Record<string, string> = {};
   if (retailPrice === 0) fields.retailPrice = 'Must be more than zero';
   if (priceTiers.some((t) => t.minQty < moq)) fields.priceTiers = 'Wholesale prices start at the minimum order or above';
-  const lowest = Math.min(...(retailPrice ? [retailPrice] : []), ...priceTiers.map((t) => t.unitPrice));
+  // A sample price of zero is a gift the supplier chose. A paid sample must stay paid.
+  const lowest = Math.min(...(retailPrice ? [retailPrice] : []), ...(samplePrice ? [samplePrice] : []), ...priceTiers.map((t) => t.unitPrice));
   variants.forEach((v, i) => { if (lowest + v.priceDelta < 1) fields[`variants.${i}.priceDelta`] = 'Makes the price zero or less'; });
   if (Object.keys(fields).length) throw new AppError('VALIDATION', 'Some fields are not valid', fields);
 }
@@ -190,9 +191,12 @@ export class ManageProductService {
     // Two variants may swap codes, so changed ones step aside first.
     if (variants.some((v) => v.id && existing.get(v.id) !== v.sku)) await tx.$executeRaw`UPDATE "ProductVariant" SET sku = 'moving ' || id WHERE "productId" = ${productId}`;
     for (const [sortOrder, { id, stockBefore, stock, ...v }] of variants.entries()) {
-      // Stock the supplier did not touch stays as it is now: pieces may have been sold while the form was open.
-      if (id) await tx.productVariant.update({ where: { id }, data: { ...v, sortOrder, ...(stock === stockBefore ? {} : { stock }) } });
-      else await tx.productVariant.create({ data: { ...v, stock, productId, sortOrder } });
+      if (id) {
+        // Stock the supplier did not touch stays as it is now: pieces may have been sold while the form was open. A new count is taken
+        // only from someone who saw the current one, as in setStock.
+        if (stock !== stockBefore && !(await tx.productVariant.updateMany({ where: { id, stock: stockBefore === undefined ? undefined : { in: [stockBefore, stock] } }, data: { stock } })).count) throw new AppError('CONFLICT', 'The stock has changed since');
+        await tx.productVariant.update({ where: { id }, data: { ...v, sortOrder } });
+      } else await tx.productVariant.create({ data: { ...v, stock, productId, sortOrder } });
     }
   }
 

@@ -174,7 +174,18 @@ describe('drafting a quotation', () => {
       task: 'DRAFT_QUOTE',
       quote: { currency: 'USD', items: [{ description: 'Canvas tote', quantity: 1500, unitPrice: 450 }], incoterm: 'FOB', incotermPlace: 'Ningbo', leadTimeDays: 21, milestones: [{ label: 'DEPOSIT', percent: 30 }, { label: 'BEFORE_SHIPMENT', percent: 70 }] },
       missing: ['Fee amount: Mould', 'Valid until'],
+      // The form must not show its own defaults for these as if they had been agreed.
+      notInChat: ['fees', 'shippingCost', 'validUntil'],
     });
+  });
+
+  it('gives the last day of an offer as a day, the same one in China and in Chicago', async () => {
+    const year = new Date().getUTCFullYear() + 1;
+    const { id, factory } = await talk([supplier, `This price holds until ${year}-03-15`]);
+    t.ai.next('assist_draft_quote', { ...noQuote, validUntil: `${year}-03-15` });
+    const { body } = await ask(factory, id, 'DRAFT_QUOTE').expect(200) as { body: Of<'DRAFT_QUOTE'> };
+    expect(body.quote).toEqual({ validUntil: `${year}-03-15` });
+    expect(body.notInChat).toEqual(['currency', 'items', 'fees', 'shippingCost', 'incoterm', 'incotermPlace', 'leadTimeDays', 'milestones']);
   });
 
   it('never lets an invented figure through', async () => {
@@ -187,6 +198,7 @@ describe('drafting a quotation', () => {
     const { body } = await ask(factory, id, 'DRAFT_QUOTE').expect(200) as { body: Of<'DRAFT_QUOTE'> };
     expect(body.quote).toEqual({ currency: 'USD', items: [{ description: 'Tote', quantity: 1500, unitPrice: 0 }] });
     expect(body.missing).toEqual(['Unit price: Tote', 'Fee amount: Sample', 'Trade term', 'Shipping cost', 'Lead time', 'Valid until', 'Payment terms']);
+    expect(body.notInChat).toEqual(['fees', 'shippingCost', 'incoterm', 'incotermPlace', 'leadTimeDays', 'validUntil', 'milestones']);
   });
 
   it('may use the figures of an open offer, but not of an expired one', async () => {

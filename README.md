@@ -6,7 +6,7 @@ A marketplace for bags, hats, shirts and shoes, where buyers and suppliers agree
 
 ## What it does
 
-- **Chat.** Messages are delivered at once and translated right after. Every number, price, size and date is compared between the original and the translation: a match is marked, a mismatch is shown as a warning and never hidden. Messages written offline are sent later, once, in order.
+- **Chat.** Messages are delivered at once and translated right after. Every number, price, size and date is compared between the original and the translation: a match is marked, a mismatch is shown as a warning and never hidden. Messages written offline are kept in the browser and sent once, in order, when the site is open and connected again, also after the tab was closed. A file that was still uploading then has to be attached again. Signing out deletes unsent messages.
 - **Deal beside the chat.** Shared details sheet, quotes and counteroffers, design versions both sides approve, and the order that comes out of them. An order uses exactly the details its price was offered on.
 - **Assistant.** Fills in the sheet from the conversation, drafts replies and quotes, summarises, draws concept pictures (always labelled). It only drafts: a person sends, prices and approves.
 - **Marketplace.** Search in both languages, product pages, storefronts, comparison, quote requests to several suppliers, cart and checkout, orders with a production timeline.
@@ -46,6 +46,8 @@ pnpm --filter @zelo/web dev
 
 Put an OpenAI key in `.env` for translation and the assistant. Without one those features say they are unavailable and the rest works. `DEMO_LOGIN=true` adds one-click sign-in as the demo buyer and supplier. Every setting is explained in [.env.example](.env.example).
 
+`db:deploy` also generates the database client and adds the product categories, so run it again after every update. `db:seed` adds the demo companies; leave it out for an empty site.
+
 ## Checks
 
 | Command | What it covers |
@@ -65,7 +67,7 @@ The first two need `docker compose up -d`. Before the first browser test, run `p
 | `apps/web` | Next.js, one page tree for both languages |
 | `e2e` | Browser tests |
 
-The API describes itself at `/api/docs`. The rules the code follows are in [CLAUDE.md](CLAUDE.md). To put it on the internet, see [docs/deploy.md](docs/deploy.md).
+In development the API describes itself at http://localhost:4000/api/docs. Production does not serve that page. The rules the code follows are in [CLAUDE.md](CLAUDE.md). To put it on the internet, see [docs/deploy.md](docs/deploy.md).
 
 **To change the name,** set `NEXT_PUBLIC_BRAND_NAME` and build again.
 
@@ -73,7 +75,15 @@ The API describes itself at `/api/docs`. The rules the code follows are in [CLAU
 
 - Real payments, payouts, subscriptions and advertising. The plans page describes plans, but none can be bought.
 - Email: no address confirmation, no password reset, no email notifications.
+- Two-step sign-in.
+- Invoices to download, and a requirement document to download. The details sheet and the order can only be read on the site.
+- Uploading products from a CSV or Excel file. They are entered one at a time.
+- AI pictures for listings: studio, lifestyle and banner pictures. Listing help writes text only.
+- Promotions and discounts, product collections, and factory videos on a storefront.
+- Handling of disputes about an order.
+- Comments on a design. They are written in the chat.
+- Search by meaning, and search with a picture. Search goes by words, with a list of words that mean the same in both languages.
 - Virus scanning of uploads, and file storage outside the server's own disk.
-- Image search, purchase approvals inside a company, fraud scoring.
+- Purchase approvals inside a company, and fraud scoring.
 
 Photos come from [Unsplash](https://unsplash.com/license).

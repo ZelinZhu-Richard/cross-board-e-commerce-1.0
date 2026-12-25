@@ -4,7 +4,7 @@ import { matches, HELP } from '../src/components/info/help-items';
 import { MAX_COMPARE } from '../src/components/catalog/use-compare';
 import { LIMITS } from '../src/components/info/limits';
 import { LEGAL_DOCS, LEGAL_SECTIONS } from '../src/components/info/legal-docs';
-import { MAX_FILES_PER_MESSAGE } from '@zelo/shared';
+import { MAX_FILE_BYTES, MAX_FILES_PER_MESSAGE } from '@zelo/shared';
 import { numberExamples } from '../src/components/info/number-example';
 import { parseProse, plainText } from '../src/components/info/prose-parse';
 
@@ -54,5 +54,5 @@ it('promises the limits that are really set', () => {
   expect(LIMITS.perMessage).toBe(MAX_FILES_PER_MESSAGE);
   const api = readFileSync(new URL('../../api/src/ai/ai.service.ts', import.meta.url), 'utf8');
   for (const [name, seconds] of [['translate', 60], ['assist', 60], ['listing', 60], ['image', 3600]] as const) expect(api).toContain(`${name}: { max: ${LIMITS[name]}, seconds: ${seconds} }`);
-  expect(readFileSync(new URL('../../api/src/files/files.service.ts', import.meta.url), 'utf8')).toContain(`MAX_FILE_BYTES = ${LIMITS.size} * 1024 * 1024`);
+  expect(LIMITS.size * 1024 * 1024).toBe(MAX_FILE_BYTES);
 });

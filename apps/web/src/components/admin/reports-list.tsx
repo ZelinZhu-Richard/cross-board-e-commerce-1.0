@@ -15,7 +15,7 @@ function links(r: AdminReportRow, name: string): { view: string | null; manage: 
   const about = (page: string, find: string) => `/admin/${page}?find=${encodeURIComponent(find.slice(0, 100))}`;
   if (r.targetType === 'PRODUCT') return { view: x.visible ? `/product/${x.slug}` : null, manage: about('products', name) };
   if (r.targetType === 'REVIEW') return { view: x.visible ? `/product/${x.slug}` : null, manage: about('users', x.person ?? '') };
-  if (x.orgId) return { view: `/suppliers/${x.slug}`, manage: `/admin/suppliers?status=ALL#${x.orgId}` };
+  if (x.orgId) return { view: x.visible ? `/suppliers/${x.slug}` : null, manage: `/admin/suppliers?status=ALL#${x.orgId}` };
   return { view: null, manage: about('users', x.person ?? '') };
 }
 

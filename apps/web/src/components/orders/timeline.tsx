@@ -8,7 +8,7 @@ import { IconButton } from '@/components/ui/button';
 import { Money } from '@/components/ui/money';
 import { formatTime, Time } from '@/components/ui/time';
 import { NoteText } from './note-text';
-import { stepsAhead } from './order-flow';
+import { daysCountFrom, stepsAhead } from './order-flow';
 
 function Entry({ mark, last, children }: { mark: 'done' | 'next' | 'later' | 'stopped'; last: boolean; children: ReactNode }) {
   const solid = mark === 'done';
@@ -48,13 +48,13 @@ export function Timeline({ order: o }: { order: OrderDetail }) {
   const beforeShipping = later.filter((x) => x.status === 'DUE' && x.label === 'BEFORE_SHIPMENT');
   const upcoming = ahead.flatMap((step) => [...(step.stage === 'SHIPPED' ? beforeShipping.map((payment) => ({ payment, step: null })) : []), { payment: null, step }]);
   const who = (side: 'BUYER' | 'SUPPLIER') => (side === o.mySide ? t('whoYou') : side === 'BUYER' ? t('whoBuyer') : t('whoSupplier'));
-  const paidAt = o.events.find((e) => e.stage === 'PAID')?.at;
+  const from = daysCountFrom(o);
   const shipped = o.status === 'SHIPPED' || o.status === 'DELIVERED' || o.status === 'CANCELLED';
-  const ready = paidAt && o.leadTimeDays !== null ? formatTime(new Date(new Date(paidAt).getTime() + o.leadTimeDays * 86_400_000), 'date', locale, 'UTC') : null;
+  const ready = from && o.leadTimeDays !== null ? formatTime(new Date(new Date(from).getTime() + o.leadTimeDays * 86_400_000), 'date', locale, 'UTC') : null;
   const when = 'flex flex-wrap gap-x-3 text-sm text-steel md:absolute md:top-0.5 md:right-0 md:text-right';
   return (
     <>
-      {o.quoteNumber && o.leadTimeDays !== null && !shipped && <p className="mb-6 text-sm text-steel">{ready ? t('readyAround', { date: ready, days: o.leadTimeDays }) : t('leadTime', { days: o.leadTimeDays })}</p>}
+      {o.quoteNumber && o.leadTimeDays !== null && !shipped && <p className="mb-6 text-sm text-steel">{t(`${ready ? 'readyAround' : 'leadTime'}.${o.leadTimeFrom}`, { date: ready ?? '', days: o.leadTimeDays })}</p>}
       <ol>
         {history.map((h, i) => {
           const e = h.event;

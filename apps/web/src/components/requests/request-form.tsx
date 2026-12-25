@@ -31,6 +31,7 @@ export function RequestForm({ start, blank, origin, categories, suppliers, notFo
   const locale = useLocale() as Locale;
   const format = useFormatter();
   const { me, currency } = usePreferences();
+  const who = me?.id ?? null;
   const router = useRouter();
   const client = useQueryClient();
   const toast = useToast();
@@ -48,12 +49,12 @@ export function RequestForm({ start, blank, origin, categories, suppliers, notFo
 
   useEffect(() => {
     setToday(dayFromNow(0));
-    const kept = loadDraft(origin, blank);
+    const kept = loadDraft(who, origin, blank);
     if (kept) { setD(kept); setRestored(true); }
     // Only when the page opens: later the form itself is the newest copy.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (touched) keepDraft(origin, d); }, [touched, origin, d]);
+  useEffect(() => { if (touched) keepDraft(who, origin, d); }, [touched, who, origin, d]);
 
   const change = (patch: Partial<RfqDraft>, field?: RfqField) => { setTouched(true); setD((x) => ({ ...x, ...patch })); if (field) setWrong((w) => w.filter((x) => x !== field)); };
   const text = (name: keyof RfqDraft, field: RfqField) => ({ name: field, value: d[name] as string, onChange: (e: { target: { value: string } }) => change({ [name]: e.target.value }, field) });
@@ -71,7 +72,7 @@ export function RequestForm({ start, blank, origin, categories, suppliers, notFo
     change({ suppliers: on ? d.suppliers.filter((x) => x.id !== s.id) : [...d.suppliers, { id: s.id, slug: s.slug, name: s.name, names: s.names, minOrderQty: s.minOrderQty }] }, 'supplierOrgIds');
   };
   useRowFocus();
-  const startOver = () => { forgetDraft(); setTouched(false); setRestored(false); setWrong([]); setFailure(null); setD({ ...blank, currency }); form.current?.querySelector<HTMLElement>('[name=title]')?.focus(); };
+  const startOver = () => { forgetDraft(who); setTouched(false); setRestored(false); setWrong([]); setFailure(null); setD({ ...blank, currency }); form.current?.querySelector<HTMLElement>('[name=title]')?.focus(); };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -79,13 +80,13 @@ export function RequestForm({ start, blank, origin, categories, suppliers, notFo
     setFailure(null);
     const made = toRfqInput(d, locale, dayFromNow(0), endOfDay);
     if ('wrong' in made) { show(made.wrong); return; }
-    const signIn = () => { keepDraft(origin, d); router.push(`/login?next=${encodeURIComponent(`/rfqs/new${origin}`)}`); };
+    const signIn = () => { keepDraft(who, origin, d); router.push(`/login?next=${encodeURIComponent(`/rfqs/new${origin}`)}`); };
     if (!me) { signIn(); return; }
     setBusy(true);
     try {
       const r = await api.post<RfqDetail>('/rfqs', made.input);
       setTouched(false);
-      forgetDraft();
+      forgetDraft(who);
       for (const k of ['me', 'rfqs', 'conversations']) void client.invalidateQueries({ queryKey: [k] });
       toast.ok(t('sent', { count: r.responses.length }));
       router.push(`/rfqs/${r.id}`);

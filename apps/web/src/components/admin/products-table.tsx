@@ -5,7 +5,8 @@ import { Link } from '@/i18n/routing';
 import { api } from '@/lib/api';
 import { Time } from '@/components/ui/time';
 import { ConfirmButton } from './confirm-button';
-import { DemoBadge, StatusBadge } from './status';
+import { DemoBadge } from '@/components/ui/misc';
+import { StatusBadge } from './status';
 import { Cell, Row, Table } from './table';
 
 export function ProductsTable({ rows }: { rows: AdminProductRow[] }) {

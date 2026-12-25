@@ -1,16 +1,17 @@
 'use client';
 import { Tabs } from 'radix-ui';
 import { useTranslations } from 'next-intl';
-import type { ConversationDetail, QuoteDraft, SendMessageInput, SpecFields } from '@zelo/shared';
+import type { ConversationDetail, SendMessageInput, SpecFields } from '@zelo/shared';
 import { AssistPanel } from './assist-panel';
 import { DesignPanel } from './design-panel';
 import { OverviewPanel } from './overview-panel';
 import { QuotePanel } from './quote-panel';
+import type { ChatQuote } from './quote-start';
 import { SpecPanel } from './spec-panel';
 
 export const DEAL_TABS = ['overview', 'spec', 'quotes', 'designs', 'assist'] as const;
 export type DealTab = (typeof DEAL_TABS)[number];
-export interface DealState { tab: DealTab; focusId?: string; specDraft: SpecFields | null; quoteDraft: QuoteDraft | null }
+export interface DealState { tab: DealTab; focusId?: string; specDraft: SpecFields | null; quoteDraft: ChatQuote | null }
 
 /** Everything the two sides are agreeing on, next to the words they use to agree it. */
 export function DealPanel({ conversation: c, state, setState, onText, onJump, onSend }: { conversation: ConversationDetail; state: DealState; setState: (change: Partial<DealState>) => void; onText: (text: string) => void; onJump: (seq: number) => void; onSend: (m: Omit<SendMessageInput, 'clientId'>) => Promise<void> }) {

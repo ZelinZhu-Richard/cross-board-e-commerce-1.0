@@ -22,6 +22,7 @@ const userInclude = { memberships: { orderBy: { createdAt: 'asc' }, take: 1, inc
 const supplierRow = (o: Prisma.OrganizationGetPayload<{ include: typeof supplierInclude }>): AdminSupplierRow => ({
   orgId: o.id, slug: o.slug, name: o.name, names: text(o.names), country: o.country, status: o.supplier?.status ?? 'UNVERIFIED', licenseNumber: o.supplier?.licenseNumber ?? null,
   products: o._count.products, createdAt: o.createdAt.toISOString(), statusNote: o.supplier?.statusNote ?? null, isDemo: o.isDemo,
+  suspended: o.suspendedAt && { reason: o.suspendReason ?? '', since: o.suspendedAt.toISOString() },
 });
 const productRow = (p: Prisma.ProductGetPayload<{ include: typeof productInclude }>): AdminProductRow => ({ id: p.id, slug: p.slug, title: titleOf(p.translations), supplierName: p.org.name, status: p.status, createdAt: p.createdAt.toISOString(), isDemo: p.isDemo });
 const userRow = (u: Prisma.UserGetPayload<{ include: typeof userInclude }>): AdminUserRow => ({
@@ -59,6 +60,22 @@ export class AdminService {
     });
     if (changed) await this.tellSupplier(orgId, 'VERIFICATION_RESULT', () => ({ status, note: note ?? '' }), '/selling/storefront');
     return supplierRow(await this.prisma.organization.findUniqueOrThrow({ where: { id: orgId }, include: supplierInclude }));
+  }
+
+  /**
+   * Closes a company for new business: its shop and products disappear for buyers, carts and new chats refuse it, and offers can no longer
+   * be accepted or paid. Orders and chats it already has stay open to both sides. Everything comes back as it was when it is lifted.
+   */
+  async suspend(actor: Actor, orgId: string, { suspended, reason }: { suspended: boolean; reason?: string }): Promise<AdminSupplierRow> {
+    const changed = await this.prisma.$transaction(async (tx) => {
+      const r = await tx.organization.updateMany({ where: { id: orgId, type: 'SUPPLIER', suspendedAt: suspended ? null : { not: null } }, data: { suspendedAt: suspended ? new Date() : null, suspendReason: suspended ? reason : null } });
+      if (r.count) await this.audit.write(actor.userId, suspended ? 'supplier.suspend' : 'supplier.reopen', orgId, { reason: reason || null }, tx);
+      return r.count > 0;
+    });
+    const row = await this.prisma.organization.findFirst({ where: { id: orgId, type: 'SUPPLIER' }, include: supplierInclude });
+    if (!row) throw notFound();
+    if (changed) await this.tellSupplier(orgId, suspended ? 'COMPANY_SUSPENDED' : 'COMPANY_REOPENED', (): Record<string, string> => (suspended ? { reason: reason ?? '' } : {}), '/selling/storefront');
+    return supplierRow(row);
   }
 
   /** One notice per person, so text we hold in two languages reaches each in their own. */
@@ -133,23 +150,23 @@ export class AdminService {
   private async targets(rows: { targetType: string; targetId: string }[]): Promise<Map<string, ReportTarget>> {
     const ids = (type: string) => rows.filter((r) => r.targetType === type).map((r) => r.targetId);
     const p = this.prisma;
-    const product = { slug: true, status: true, orgId: true, translations: { select: { locale: true, title: true } } } as const;
+    const product = { slug: true, status: true, orgId: true, org: { select: { suspendedAt: true } }, translations: { select: { locale: true, title: true } } } as const;
     const [products, orgs, reviews, messages] = await Promise.all([
       p.product.findMany({ where: { id: { in: ids('PRODUCT') } }, select: { id: true, ...product } }),
-      p.organization.findMany({ where: { id: { in: ids('SUPPLIER') } }, select: { id: true, slug: true, name: true, names: true } }),
+      p.organization.findMany({ where: { id: { in: ids('SUPPLIER') } }, select: { id: true, slug: true, name: true, names: true, suspendedAt: true } }),
       p.review.findMany({ where: { id: { in: ids('REVIEW') } }, select: { id: true, body: true, user: { select: { name: true } }, product: { select: product } } }),
       p.message.findMany({ where: { id: { in: ids('MESSAGE') } }, select: { id: true, text: true, senderOrgId: true, sender: { select: { name: true } } } }),
     ]);
-    const senders = new Map((await p.organization.findMany({ where: { id: { in: messages.flatMap((m) => m.senderOrgId ?? []) } }, select: { id: true, type: true, slug: true, name: true, names: true } })).map((o) => [o.id, o]));
-    const ofProduct = (x: Omit<(typeof products)[number], 'id'>) => { const names = titleOf(x.translations); return { names, name: names.en ?? names.zh ?? '', slug: x.slug, visible: x.status === 'PUBLISHED', orgId: x.orgId }; };
+    const senders = new Map((await p.organization.findMany({ where: { id: { in: messages.flatMap((m) => m.senderOrgId ?? []) } }, select: { id: true, type: true, slug: true, name: true, names: true, suspendedAt: true } })).map((o) => [o.id, o]));
+    const ofProduct = (x: Omit<(typeof products)[number], 'id'>) => { const names = titleOf(x.translations); return { names, name: names.en ?? names.zh ?? '', slug: x.slug, visible: x.status === 'PUBLISHED' && !x.org.suspendedAt, orgId: x.orgId }; };
     return new Map<string, ReportTarget>([
       ...products.map((x) => [x.id, { ...ofProduct(x), person: null, text: null }] as const),
-      ...orgs.map((o) => [o.id, { names: text(o.names), name: o.name, slug: o.slug, visible: true, orgId: o.id, person: null, text: null }] as const),
+      ...orgs.map((o) => [o.id, { names: text(o.names), name: o.name, slug: o.slug, visible: !o.suspendedAt, orgId: o.id, person: null, text: null }] as const),
       ...reviews.map((r) => [r.id, { ...ofProduct(r.product), person: r.user.name, text: r.body }] as const),
       ...messages.map((m) => {
         const o = senders.get(m.senderOrgId ?? '');
         const supplier = o?.type === 'SUPPLIER';
-        return [m.id, { names: text(o?.names), name: o?.name ?? '', slug: supplier ? o.slug : null, visible: supplier, orgId: supplier ? o.id : null, person: m.sender?.name ?? null, text: m.text }] as const;
+        return [m.id, { names: text(o?.names), name: o?.name ?? '', slug: supplier ? o.slug : null, visible: supplier && !o.suspendedAt, orgId: supplier ? o.id : null, person: m.sender?.name ?? null, text: m.text }] as const;
       }),
     ]);
   }

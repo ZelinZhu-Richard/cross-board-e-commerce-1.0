@@ -36,6 +36,14 @@ export class RealtimeService implements OnModuleDestroy {
 
   // Presence: one key per open socket, refreshed by a heartbeat, so a crashed server cannot leave people "online".
   private presenceKey(userId: string) { return this.redis.key('online', userId); }
+  /** Open connections of one person, on every server. */
+  async connections(userId: string) { return this.redis.client.zcount(this.presenceKey(userId), Date.now(), '+inf'); }
+  /** Connections this person opened before this one. */
+  async openedBefore(userId: string, socketId: string) {
+    const key = this.presenceKey(userId);
+    const rows = await this.redis.client.multi().zremrangebyscore(key, '-inf', Date.now()).zrank(key, socketId).exec();
+    return Number(rows?.[1]?.[1] ?? 0);
+  }
   async markOnline(userId: string, socketId: string) {
     const key = this.presenceKey(userId);
     await this.redis.client.multi().zadd(key, Date.now() + 70_000, socketId).expire(key, 120).exec();

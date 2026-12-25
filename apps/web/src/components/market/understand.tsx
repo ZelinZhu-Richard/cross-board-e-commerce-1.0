@@ -3,21 +3,24 @@ import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import type { InterpretResult, Locale } from '@zelo/shared';
-import { Link } from '@/i18n/routing';
+import { Link, useRouter } from '@/i18n/routing';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { useErrorText } from '@/components/ui/feedback';
 import type { ShopMode } from '@/components/shell/preferences';
 import { FilterChips } from './chips';
 import { useFilterNav } from './nav';
-import { hrefOf, looksLikeRequest, readProductParams } from './query';
+import { hrefOf, looksLikeRequest, readProductParams, readSupplierParams, type Params } from './query';
+
+const asText = (query: object): Params => Object.fromEntries(Object.entries(query).map(([k, v]) => [k, String(v)]));
 
 /** Reads a sentence into filters. The person sees every filter it set and can take each one off. */
-export function UnderstandRequest({ mode, category, canRequest }: { mode: ShopMode; category?: string; canRequest: boolean }) {
+export function UnderstandRequest({ path = '/market', mode, category, canRequest }: { /** The search this stands on. A sentence about the other one leads there. */ path?: '/market' | '/suppliers'; mode?: ShopMode; category?: string; canRequest: boolean }) {
   const t = useTranslations('market.understand');
   const locale = useLocale() as Locale;
   const errorText = useErrorText();
   const { params, open } = useFilterNav();
+  const router = useRouter();
   const [asTyped, setAsTyped] = useState<string | null>(null);
   const read = useMutation({
     mutationFn: (text: string) => api.post<InterpretResult>('/search/interpret', { text, locale }),
@@ -26,8 +29,11 @@ export function UnderstandRequest({ mode, category, canRequest }: { mode: ShopMo
   const ask = (text: string) => read.mutate(text, {
     onSuccess: (r) => {
       if (!r.usedAi) { setAsTyped(text); return; }
-      const found = readProductParams(Object.fromEntries(Object.entries(r.query).map(([k, v]) => [k, String(v)])));
-      open({ ...found, mode: found.mode ?? mode, asked: text });
+      const found = readProductParams(asText(r.query));
+      const [to, next] = r.suppliers
+        ? ['/suppliers' as const, readSupplierParams({ ...asText(r.suppliers.query), missed: r.suppliers.unmatched, asked: text })]
+        : ['/market' as const, { ...found, ...(found.mode ?? mode ? { mode: (found.mode ?? mode)! } : {}), asked: text }];
+      if (to === path) open(next); else router.push(hrefOf(to, next));
     },
   });
 
@@ -37,7 +43,8 @@ export function UnderstandRequest({ mode, category, canRequest }: { mode: ShopMo
         <h2 id="understood" className="text-base [font-stretch:100%]">{t('readTitle')}</h2>
         <blockquote className="mt-1 mb-3 max-w-prose text-sm break-words text-steel">{t('quoted', { text: params.asked })}</blockquote>
         <FilterChips category={category} label={t('found')} />
-        <p className="mt-3 text-xs text-steel">{t('check')} <Link href={hrefOf('/market', { q: params.asked.slice(0, 200), mode })} className="font-medium text-navy underline underline-offset-2">{t('useMyWords')}</Link></p>
+        {params.missed && <p className="mt-3 max-w-prose text-sm">{t('missed', { words: params.missed })}</p>}
+        <p className="mt-3 text-xs text-steel">{t('check')} <Link href={hrefOf(path, { q: params.asked.slice(0, 200), ...(mode && { mode }) })} className="font-medium text-navy underline underline-offset-2">{t('useMyWords')}</Link></p>
       </section>
     );
   }

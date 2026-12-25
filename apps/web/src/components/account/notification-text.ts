@@ -34,6 +34,7 @@ export function describeNotification({ type, params }: Pick<NotificationView, 'p
     if (!has('number')) return PLAIN;
     const args = { number: p.number! };
     if (p.change === 'ADDRESS') return { key: 'text.ADDRESS', args };
+    if (p.change === 'DESIGN') return has('title', 'version') ? { key: 'text.DESIGN', args: { ...args, title: p.title!, version: p.version! } } : PLAIN;
     if (!(ORDER_STAGES as readonly unknown[]).includes(p.stage)) return PLAIN;
     return { key: `stage.${p.stage}`, args, detail: written('reason'), isReason: true };
   }
@@ -45,6 +46,8 @@ export function describeNotification({ type, params }: Pick<NotificationView, 'p
     if (p.status !== 'VERIFIED' && p.status !== 'REJECTED') return PLAIN;
     return { key: `text.${p.status}`, args: {}, detail: written('note'), isReason: p.status === 'REJECTED' };
   }
+  if (type === 'COMPANY_SUSPENDED') return { key: `text.${type}`, args: {}, detail: written('reason'), isReason: true };
+  if (type === 'COMPANY_REOPENED') return { key: `text.${type}`, args: {} };
   const needs = Object.hasOwn(NEEDS, type) ? NEEDS[type] : undefined;
   if (!needs || !has(...needs)) return PLAIN;
   return {

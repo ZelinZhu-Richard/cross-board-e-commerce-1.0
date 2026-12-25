@@ -149,7 +149,8 @@ export function findProblems(f: ProductForm, publish: boolean): Problems {
     if (price === null) p[`priceTiers.${i}.unitPrice`] = 'priceBad';
     else if (price === 0) p[`priceTiers.${i}.unitPrice`] = 'priceZero';
   });
-  const prices = [...(retail ? [retail] : []), ...f.tiers.flatMap((t) => money(t.price) || [])];
+  // A sample may be free, but only when its price says so.
+  const prices = [...(retail ? [retail] : []), ...(money(f.samplePrice) ? [money(f.samplePrice)!] : []), ...f.tiers.flatMap((t) => money(t.price) || [])];
   if (prices.length) f.variants.forEach((v, i) => { const d = toDelta(v.delta); if (d !== null && Math.min(...prices) + d < 1) p[`variants.${i}.priceDelta`] ??= 'deltaLow'; });
 
   const [min, max] = [count(f.leadMin, 0, 365), count(f.leadMax, 0, 365)];

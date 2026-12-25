@@ -69,8 +69,7 @@
     "tooMany": "每条消息最多 {count} 个文件。",
     "replyingTo": "回复 {name}",
     "cancelReply": "取消回复",
-    "length": "{count} / {max} 字",
-    "queued": "文件上传完成后自动发送。"
+    "length": "{count} / {max} 字"
   },
   "translation": {
     "originalIn": "原文（{language}）",
@@ -89,7 +88,9 @@
     "again": "重新翻译",
     "checkFigures": "译文中的数字与原文不一致，请以原文为准。",
     "originalSays": "原文为：{figures}",
-    "noSuchFigure": "无此数字"
+    "noSuchFigure": "无此数字",
+    "original": "原文",
+    "ask": "翻译"
   },
   "cards": {
     "gone": "该内容已不可用。",
@@ -151,5 +152,13 @@
   },
   "waiting": "等待网络恢复，恢复后自动发送",
   "blank": "先打个招呼吧，尺寸、材料、价格都可以聊。您用中文写，对方看到的是英文；对方的回复也会翻译成中文。",
-  "blankSame": "先打个招呼吧，尺寸、材料、价格都可以聊。"
+  "blankSame": "先打个招呼吧，尺寸、材料、价格都可以聊。",
+  "uploading": "文件上传完成后自动发送。",
+  "fileLost": "发送失败。文件 {name} 已失效，请编辑消息并重新添加。",
+  "edit": "编辑",
+  "olderFailed": "更早的消息加载失败。",
+  "finding": "正在查找该消息",
+  "goToQuote": "查看被回复的消息",
+  "announce": "{name}：{text}",
+  "signOutUnsent": "您还有消息尚未发出。现在退出登录，这些消息将从本设备上删除。"
 }

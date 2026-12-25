@@ -7,7 +7,3 @@ export function StatusBadge({ status }: { status: VerificationStatus | ProductSt
   const t = useTranslations('admin.status');
   return <Badge tone={TONE[status]}>{t(status)}</Badge>;
 }
-export function DemoBadge() {
-  const t = useTranslations('common');
-  return <Badge><span title={t('demoHint')}>{t('demo')}</span></Badge>;
-}

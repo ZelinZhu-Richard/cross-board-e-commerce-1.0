@@ -8,6 +8,7 @@ import { AppError } from '../core/errors.js';
 import { checkQuote, checkSpec } from './assist-checks.js';
 import { asData, AssistContextService } from './assist-context.js';
 import { assistSystem } from './assist-prompts.js';
+import { keepSentences, overcommits } from './assist-words.js';
 import { explainAnswer, questionsAnswer, quoteAnswer, replyAnswer, specAnswer, summaryAnswer } from './assist-schemas.js';
 
 type Input = z.output<typeof assistSchema>;
@@ -50,28 +51,41 @@ export class AssistService {
         return questions.length || !a.questions.length ? { task: 'QUESTIONS', questions } : null;
       });
       case 'DRAFT_REPLY': {
-        // A figure nobody mentioned is a promise nobody made ("we ship within 5 days").
+        // A figure nobody mentioned is a promise nobody made ("we ship within 5 days"), and so is "samples are free".
+        const request = input.input ?? '';
         if (input.input) ctx.agreed.add(input.input, detectLocale(input.input), { seq: null, at: new Date() });
-        return this.checked((note) => ask(replyAnswer, note), (a) => {
-          const text = a.text.trim();
-          return text && !ctx.agreed.hasUnknown(text, locale) ? { task: 'DRAFT_REPLY', text } : null;
+        return this.checked((note) => ask(replyAnswer, note), (a, last) => {
+          const extra = overcommits(a.text, request);
+          // Second try: leave out what the person did not ask to say, if a message is left without it.
+          const text = last && extra.length ? keepSentences(a.text, locale, (s) => !extra.includes(s)) : a.text.trim();
+          return text && (last || !extra.length) && !ctx.agreed.hasUnknown(text, locale) ? { task: 'DRAFT_REPLY', text } : null;
         });
       }
       case 'EXPLAIN': {
-        const a = await ask(explainAnswer);
-        return { task: 'EXPLAIN', term: a.term.trim() || input.input!, explanation: a.explanation.trim(), example: a.example?.trim() || null };
+        const asked = input.input!;
+        const [record, note] = [{ seq: null, at: new Date() }, (t: GlossaryTerm) => (locale === 'zh' ? t.note_zh : t.note_en)];
+        ctx.shown.add(asked, detectLocale(asked), record);
+        for (const t of terms) ctx.shown.add(note(t), locale, record);
+        const known = (s: string) => !ctx.shown.hasUnknown(s, locale);
+        return this.checked((n) => ask(explainAnswer, n), (a, last) => {
+          // "Your supplier agreed to $2.10" must not come from an explanation. A general sentence without the figure can stay.
+          const explanation = last ? keepSentences(a.explanation, locale, known) : a.explanation.trim();
+          const example = a.example?.trim() || null;
+          if (!explanation || !known(explanation) || (!last && example && !known(example))) return null;
+          return { task: 'EXPLAIN', term: known(a.term) && a.term.trim() ? a.term.trim() : asked, explanation, example: example && known(example) ? example : null };
+        });
       }
       case 'DRAFT_QUOTE': return checkQuote(await ask(quoteAnswer), ctx, locale);
     }
   }
 
-  /** Ask, and ask once more when the answer contains a figure nobody wrote. An answer that still does is refused, not shown. */
+  /** Ask, and ask once more when the answer contains a figure nobody wrote or a promise nobody asked for. What still does is left out or refused, not shown. */
   private async checked<T>(write: (note?: string) => Promise<T>, accept: (answer: T, last: boolean) => AssistResult | null): Promise<AssistResult> {
-    for (const note of ['', 'An earlier draft contained a figure that is not in the request or the conversation. Use no such figure.']) {
+    for (const note of ['', 'An earlier draft contained a figure, or accepted or promised something, that is not in the request or the conversation. Leave that out.']) {
       const result = accept(await write(note), note !== '');
       if (result) return result;
     }
-    throw new AppError('AI_FAILED', 'The answer contained figures nobody mentioned');
+    throw new AppError('AI_FAILED', 'The answer contained figures or promises nobody mentioned');
   }
 
   private termsFor(input: Input): GlossaryTerm[] {

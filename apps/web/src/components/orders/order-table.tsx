@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn';
 import { T } from '@/components/ui/misc';
 import { Money } from '@/components/ui/money';
 import { Time } from '@/components/ui/time';
-import { DemoBadge } from '../buying/company';
+import { DemoBadge } from '@/components/ui/misc';
 import { Thumb } from '../selling/thumb';
 import { OrderStatusBadge } from './status';
 

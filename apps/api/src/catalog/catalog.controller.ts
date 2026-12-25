@@ -1,10 +1,10 @@
-import { Controller, Delete, Get, Param, Post, Put, Req, UseGuards, UsePipes } from '@nestjs/common';
+import { Controller, Delete, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { idSchema, interpretSchema, productQuerySchema, reviewSchema, supplierQuerySchema } from '@zelo/shared';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { Me, Public, type Actor, type OrgActor } from '../auth/session.js';
 import { OrgGuard } from '../chat/chat.controller.js';
-import { Storable } from '../core/storable.js';
+import { visitorAddress } from '../core/ids.js';
 import { ZBody, ZQuery } from '../core/validate.js';
 import { CategoryService } from './categories.service.js';
 import { HomeService } from './home.service.js';
@@ -20,7 +20,6 @@ const compareQuery = z.object({ ids: z.string().max(300).default('').transform((
 const pageQuery = z.object({ page: z.coerce.number().int().min(1).max(500).default(1) });
 
 @Controller()
-@UsePipes(Storable)
 export class CatalogController {
   constructor(
     private readonly categories: CategoryService, private readonly home: HomeService, private readonly search: SearchService, private readonly products: ProductService,
@@ -38,7 +37,7 @@ export class CatalogController {
   @Public() @Get('suppliers') findSuppliers(@ZQuery(supplierQuerySchema) q: z.output<typeof supplierQuerySchema>) { return this.suppliers.search(q); }
   @Public() @Get('suppliers/:slug') storefront(@Me() actor: Actor | null, @Param('slug', Key) slug: string) { return this.suppliers.storefront(actor, slug); }
   @Public() @Post('search/interpret')
-  interpret(@Me() actor: Actor | null, @Req() req: Request, @ZBody(interpretSchema) body: z.output<typeof interpretSchema>) { return this.interpreter.interpret(actor, req.ip ?? 'unknown', body); }
+  interpret(@Me() actor: Actor | null, @Req() req: Request, @ZBody(interpretSchema) body: z.output<typeof interpretSchema>) { return this.interpreter.interpret(actor, visitorAddress(req.ip), body); }
 
   @Get('saved') saved(@Me() actor: Actor) { return this.savedItems.list(actor.userId); }
   @Put('saved/products/:id') saveProduct(@Me() actor: Actor, @Param('id', Key) id: string) { return this.savedItems.saveProduct(actor.userId, id); }

@@ -243,7 +243,10 @@
       "VERIFIED": "Your company is now verified",
       "REJECTED": "Your company did not pass verification",
       "PRODUCT_BLOCKED": "“{title}” was blocked by an administrator",
-      "OTHER": "There is an update for you."
+      "OTHER": "There is an update for you.",
+      "COMPANY_SUSPENDED": "An administrator suspended your company",
+      "COMPANY_REOPENED": "Your company can sell again",
+      "DESIGN": "The design “{title}”, version {version}, was added to order {number}"
     },
     "payment": {
       "FULL": "Full payment",

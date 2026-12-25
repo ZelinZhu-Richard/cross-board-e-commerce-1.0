@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { ListingAssistResult, ManagedProduct, ManagedStorefront, ProductInput, StorefrontInput, SupplierOverview } from '@zelo/shared';
+import type { ListingAssistResult, ManagedProduct, ManagedStorefront, ProductInput, Storefront, StorefrontInput, SupplierOverview } from '@zelo/shared';
 import { startTestApp, type TestApp, type TestUser } from './harness.js';
 
 let t: TestApp;
@@ -15,7 +15,7 @@ const picture = async () => (await import('sharp')).default({ create: { width: 8
 const input = (over: Partial<ProductInput> = {}): ProductInput => ({
   categoryId, sku: `M-${++n}`, title: { en: 'Canvas tote', zh: '帆布托特包' }, description: { en: 'Strong and light', zh: '结实轻便' }, currency: 'USD', retailPrice: 2500, samplePrice: 3000, moq: 100,
   priceTiers: [{ minQty: 100, unitPrice: 900 }, { minQty: 500, unitPrice: 700 }], leadTimeMinDays: 7, leadTimeMaxDays: 20, readyToShip: true, customizable: true, weightGrams: 300, retailShipping: 500,
-  specs: [{ key: 'material', label: { en: 'Material', zh: '材质' }, value: { en: 'Canvas', zh: '帆布' } }], tags: ['tote'], images: [{ url: 'https://example.test/a.jpg' }],
+  specs: [{ key: 'material', label: { en: 'Material', zh: '材质' }, value: { en: 'Canvas', zh: '帆布' } }], tags: ['tote'], images: [{ url: 'https://images.unsplash.com/a.jpg' }],
   variants: [{ sku: 'NAVY', options: { color: { en: 'Navy', zh: '藏青', hex: '#1B2A4A' } }, priceDelta: 0, stock: 40 }, { sku: 'RED', options: { color: { en: 'Red' } }, priceDelta: 100, stock: 3 }], ...over,
 });
 const make = async (over: Partial<ProductInput> = {}, who = owner) => {
@@ -132,15 +132,19 @@ describe('products', () => {
     }
     for (const url of ['javascript:alert(1)', 'http://plain.test/a.jpg', '//evil.test/a.jpg']) expect((await owner.post('/manage/products', input({ images: [{ url }] }))).status, url).toBe(400);
     await t.prisma.fileAsset.update({ where: { id: mine.id }, data: { isAi: true } });
-    const p = await make({ images: [{ url: mine.url, isAi: false }, { url: 'https://example.test/ai.jpg', isAi: true }] });
+    const p = await make({ images: [{ url: mine.url, isAi: false }, { url: 'https://images.unsplash.com/ai.jpg', isAi: true }] });
     expect(p.images.map((i) => i.isAi)).toEqual([true, true]);
     const saved = await owner.put(`/manage/products/${p.id}`, { ...form(p), images: p.images.map((i) => ({ ...i, isAi: false })) });
     expect(saved.body.images.map((i: { isAi: boolean }) => i.isAi)).toEqual([true, true]);
     expect((await owner.get(`/manage/products?q=${p.sku}`)).body.items[0].image).toEqual({ url: mine.url, isAi: true });
-    // The storefront has no place for a label.
+    // The storefront: what is known to be AI stays marked, what the supplier declares is added, and nothing unused is kept.
     const shop = (await owner.get('/manage/storefront')).body as ManagedStorefront;
     const { status: _a, statusNote: _b, slug: _c, ...fields } = shop;
-    for (const url of [mine.url, 'https://example.test/ai.jpg']) expect((await owner.put('/manage/storefront', { ...fields, bannerUrl: url })).body.fields, url).toHaveProperty('bannerUrl');
+    const dressed = await owner.put('/manage/storefront', { ...fields, bannerUrl: mine.url, logoUrl: 'https://images.unsplash.com/ai.jpg', galleryUrls: [banner.url, 'https://images.unsplash.com/real.jpg'], aiImageUrls: [banner.url, 'https://images.unsplash.com/elsewhere.jpg'] });
+    expect(dressed.body.aiImageUrls).toEqual([mine.url, 'https://images.unsplash.com/ai.jpg', banner.url]);
+    const seen = (await t.guest.get(`/suppliers/${shop.slug}`)).body as Storefront;
+    expect(seen.aiImageUrls).toEqual(dressed.body.aiImageUrls);
+    expect((await owner.put('/manage/storefront', { ...fields, galleryUrls: [banner.url] })).body.aiImageUrls).toEqual([]);
   });
 
   it('refuses bad input with the field named', async () => {
@@ -253,7 +257,7 @@ describe('storefront and verification', () => {
     const send = async (over: Partial<StorefrontInput>) => (await owner.put('/manage/storefront', { ...now, ...over })).body.fields;
     expect(await send({ featuredProductIds: [theirs.id] })).toHaveProperty('featuredProductIds');
     expect(await send({ bannerUrl: '/api/files/nope' })).toHaveProperty('bannerUrl');
-    expect(await send({ galleryUrls: ['https://example.test/a.jpg', '/api/files/nope'] })).toHaveProperty(['galleryUrls.1']);
+    expect(await send({ galleryUrls: ['https://images.unsplash.com/a.jpg', '/api/files/nope'] })).toHaveProperty(['galleryUrls.1']);
     expect(await send({ names: { en: ' ' } })).toHaveProperty('names');
     expect(await send({ leadTimeMinDays: 9, leadTimeMaxDays: 3 })).toHaveProperty('leadTimeMaxDays');
     expect(await store()).toMatchObject(now);
@@ -372,7 +376,7 @@ describe('overview', () => {
     await order({ status: 'AWAITING_PAYMENT', currency: 'USD', paid: [], days: 2, product: tote, line: 90_000 });
 
     const talk = async (subject: string, last: TestUser, archived = false) => {
-      const c = await t.prisma.conversation.create({ data: { buyerOrgId: buyer.me.org!.id, supplierOrgId: org, subject, archivedAt: archived ? new Date() : null } });
+      const c = await t.prisma.conversation.create({ data: { buyerOrgId: buyer.me.org!.id, supplierOrgId: org, subject, supplierArchivedAt: archived ? new Date() : null } });
       await t.prisma.message.createMany({ data: [{ conversationId: c.id, seq: 1, clientId: 'a', senderId: last.me.id, senderOrgId: last.me.org!.id, text: 'hi' }, { conversationId: c.id, seq: 2, clientId: 'b', kind: 'SYSTEM' }] });
       return c.id;
     };
@@ -386,7 +390,7 @@ describe('overview', () => {
     expect(o.daily.reduce((s, d) => s + d.revenue, 0)).toBe(13_000);
     expect(o.daily.at(-1)).toMatchObject({ date: new Date().toISOString().slice(0, 10), revenue: 3000, orders: 1 });
     expect(o.daily.reduce((s, d) => s + d.orders, 0)).toBe(3);
-    expect(o.topProducts[0]!.image).toEqual({ url: 'https://example.test/a.jpg', isAi: false });
+    expect(o.topProducts[0]!.image).toEqual({ url: 'https://images.unsplash.com/a.jpg', isAi: false });
     expect(o.topProducts).toMatchObject([{ productId: cap.id, units: 10, revenue: 20_000 }, { productId: tote.id, units: 10, revenue: 10_000 }]);
     expect(o.lowStock.map((v) => [v.sku, v.stock])).toEqual([['RED', 3], ['RED', 3]]);
     expect((await rival.get('/manage/overview')).body).toMatchObject({ revenue30d: 0, openOrders: 0 });

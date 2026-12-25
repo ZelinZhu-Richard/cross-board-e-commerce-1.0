@@ -3,6 +3,8 @@ export * from './money.js';
 export * from './figures.js';
 export * from './glossary.js';
 export * from './cities.js';
+export * from './files.js';
+export * from './words.js';
 export * from './contracts/common.js';
 export * from './contracts/auth.js';
 export * from './contracts/catalog.js';

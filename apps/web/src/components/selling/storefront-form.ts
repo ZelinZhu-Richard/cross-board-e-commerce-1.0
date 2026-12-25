@@ -6,7 +6,7 @@ const NUMBERS = ['foundedYear', 'employees', 'monthlyCapacity', 'leadTimeMinDays
 type NumberField = (typeof NUMBERS)[number];
 export interface ShopForm extends Record<NumberField, string> {
   names: Both; tagline: Both; about: Both; shippingPolicy: Both; returnPolicy: Both; city: string; country: string;
-  capabilities: Capability[]; certifications: string[]; exportMarkets: string[]; bannerUrl: string | null; logoUrl: string | null; galleryUrls: string[]; accentColor: string; featuredProductIds: string[];
+  capabilities: Capability[]; certifications: string[]; exportMarkets: string[]; bannerUrl: string | null; logoUrl: string | null; galleryUrls: string[]; /** The pictures declared as made or changed by AI. */ aiImageUrls: string[]; accentColor: string; featuredProductIds: string[];
 }
 export type ShopProblem = 'check' | 'nameNeeded' | 'countryNeeded' | 'yearBad' | 'countBad' | 'daysBad' | 'daysOrder' | 'photoBad' | 'ownProducts' | 'characters' | 'quantityBad' | 'accentBad';
 export type ShopProblems = Partial<Record<string, ShopProblem>>;
@@ -22,7 +22,7 @@ export function fromShop(s: ManagedStorefront): ShopForm {
   return {
     names: both(s.names), tagline: both(s.tagline), about: both(s.about), shippingPolicy: both(s.shippingPolicy), returnPolicy: both(s.returnPolicy), city: s.city ?? '', country: s.country,
     ...(Object.fromEntries(NUMBERS.map((k) => [k, s[k] === null ? '' : String(s[k])])) as Record<NumberField, string>),
-    capabilities: [...s.capabilities], certifications: [...s.certifications], exportMarkets: [...s.exportMarkets], bannerUrl: s.bannerUrl, logoUrl: s.logoUrl, galleryUrls: [...s.galleryUrls], accentColor: s.accentColor, featuredProductIds: [...s.featuredProductIds],
+    capabilities: [...s.capabilities], certifications: [...s.certifications], exportMarkets: [...s.exportMarkets], bannerUrl: s.bannerUrl, logoUrl: s.logoUrl, galleryUrls: [...s.galleryUrls], aiImageUrls: [...s.aiImageUrls], accentColor: s.accentColor, featuredProductIds: [...s.featuredProductIds],
   };
 }
 export function shopProblems(f: ShopForm): ShopProblems {
@@ -42,7 +42,7 @@ export function toShop(f: ShopForm): StorefrontInput {
   return {
     names: text(f.names), tagline: text(f.tagline), about: text(f.about), shippingPolicy: text(f.shippingPolicy), returnPolicy: text(f.returnPolicy), city: f.city.trim() || null, country: f.country,
     ...(Object.fromEntries(NUMBERS.map((k) => [k, f[k].trim() ? toCount(f[k]) : null])) as Record<NumberField, number | null>),
-    capabilities: f.capabilities, certifications: f.certifications, exportMarkets: f.exportMarkets, bannerUrl: f.bannerUrl, logoUrl: f.logoUrl, galleryUrls: f.galleryUrls, accentColor: f.accentColor, featuredProductIds: f.featuredProductIds,
+    capabilities: f.capabilities, certifications: f.certifications, exportMarkets: f.exportMarkets, bannerUrl: f.bannerUrl, logoUrl: f.logoUrl, galleryUrls: f.galleryUrls, aiImageUrls: f.aiImageUrls.filter((u) => u === f.bannerUrl || u === f.logoUrl || f.galleryUrls.includes(u)), accentColor: f.accentColor, featuredProductIds: f.featuredProductIds,
   };
 }
 export function shopFromServer(fields: Record<string, string>): ShopProblems {

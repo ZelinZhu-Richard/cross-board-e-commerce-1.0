@@ -12,11 +12,11 @@ export function checkStorable(value: unknown, path = '', depth = 0): void {
   if (value && typeof value === 'object') for (const [k, v] of Object.entries(value)) checkStorable(v, path ? `${path}.${k}` : k, depth + 1);
 }
 
-/** For a whole controller: an id that could not be one is not found, and no body reaches the database unstorable. */
+/** On every route (see bootstrap.ts): an id that could not be one is not found, and no body or search reaches the database unstorable. */
 export class Storable implements PipeTransform {
   transform(value: unknown, { type }: ArgumentMetadata) {
     if (type === 'param' && typeof value === 'string' && UNSTORABLE.test(value)) throw notFound();
-    if (type === 'body') checkStorable(value);
+    if (type === 'body' || type === 'query') checkStorable(value);
     return value;
   }
 }

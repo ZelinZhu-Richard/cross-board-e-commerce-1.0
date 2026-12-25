@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { convertMinor, isCurrency, type BuyerOverview, type Currency } from '@zelo/shared';
 import type { OrgActor } from '../auth/session.js';
 import { PrismaService } from '../core/prisma.js';
+import { supplierRefSelect } from '../core/views.js';
 import { quoteInclude, quoteView } from '../deals/deal-views.js';
 import { orderRow, rowInclude } from './order-views.js';
 
@@ -25,10 +26,11 @@ export class OverviewService {
         FROM "Payment" p JOIN "Order" o ON o.id = p."orderId"
         WHERE o."buyerOrgId" = ${org} AND p.status = 'PAID' AND p."paidAt" >= ${firstMonth}
         GROUP BY 1, 2`,
-      this.prisma.order.findMany({ where: { buyerOrgId: org, status: { in: ['AWAITING_PAYMENT', 'IN_PROGRESS', 'SHIPPED'] } }, include: rowInclude, orderBy: { createdAt: 'desc' }, take: 10 }),
-      this.prisma.quote.findMany({ where: { status: 'OPEN', conversation }, orderBy: { updatedAt: 'desc' }, take: 20, include: { ...quoteInclude, conversation: { include: { supplierOrg: { select: { name: true } } } } } }),
-      this.prisma.conversation.count({ where: { ...conversation, archivedAt: null } }),
-      this.prisma.rfq.count({ where: { ...conversation, closedAt: null, OR: [{ closesAt: null }, { closesAt: { gt: now } }] } }),
+      // A delivered order can still have its last payment open, so it counts until that is made.
+      this.prisma.order.findMany({ where: { buyerOrgId: org, OR: [{ status: { in: ['AWAITING_PAYMENT', 'IN_PROGRESS', 'SHIPPED'] } }, { status: 'DELIVERED', payments: { some: { status: 'DUE' } } }] }, include: { ...rowInclude, supplierOrg: { select: { ...supplierRefSelect, suspendedAt: true } } }, orderBy: { createdAt: 'desc' }, take: 500 }),
+      this.prisma.quote.findMany({ where: { status: 'OPEN', conversation: { ...conversation, supplierOrg: { suspendedAt: null } }, revisions: { some: { validUntil: { gt: now } } } }, orderBy: { updatedAt: 'desc' }, take: 200, include: { ...quoteInclude, conversation: { include: { supplierOrg: { select: { name: true } } } } } }),
+      this.prisma.conversation.count({ where: { ...conversation, buyerArchivedAt: null } }),
+      this.prisma.rfq.count({ where: { ...conversation, closedAt: null, OR: [{ closesAt: null }, { closesAt: { gt: now } }], conversations: { none: { orders: { some: { status: { not: 'CANCELLED' } } } } } } }),
       this.prisma.design.count({ where: { conversation } }),
     ]);
     const currency: Currency = isCurrency(user.currency) ? user.currency : 'USD';
@@ -42,6 +44,9 @@ export class OverviewService {
       if (!latest || !waitingFor) return [];
       return [{ quoteId: q.id, number: q.number, conversationId: q.conversationId, supplierName: q.conversation.supplierOrg.name, total: latest.total, currency: latest.currency, validUntil: latest.validUntil, waitingFor }];
     });
-    return { currency, spend30d: recent.reduce((s, r) => s + convert(r._sum.amount, r.currency), 0), monthly, activeOrders: active.map((o) => orderRow(o, 'BUYER')), openQuotes, conversations, openRfqs, designs };
+    const rows = active.map((o) => orderRow(o, 'BUYER'));
+    // Nobody can pay a suspended supplier, so that is not asked.
+    const waitingOrders = rows.filter((o, n) => o.next && o.next.kind !== 'UNKNOWN' && o.next.side === 'BUYER' && !(o.next.kind === 'PAY' && active[n]!.supplierOrg.suspendedAt));
+    return { currency, spend30d: recent.reduce((s, r) => s + convert(r._sum.amount, r.currency), 0), monthly, activeOrders: rows.filter((o) => o.status !== 'DELIVERED').slice(0, 10), waitingOrders, openQuotes, conversations, openRfqs, designs };
   }
 }

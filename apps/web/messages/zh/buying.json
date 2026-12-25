@@ -240,8 +240,14 @@
     "whoSupplier": "由供应商操作",
     "whoYou": "由您操作",
     "ifDesign": "仅适用于附有设计稿的订单",
-    "readyAround": "计划 {date} 前后完工（自首笔付款起 {days, number} 天）。",
-    "leadTime": "生产周期为首笔付款后 {days, number} 天。",
+    "readyAround": {
+      "FIRST_PAYMENT": "计划 {date} 前后完工（自首笔付款起 {days, number} 天）。",
+      "SAMPLE_APPROVAL": "计划 {date} 前后完工（自样品确认起 {days, number} 天）。"
+    },
+    "leadTime": {
+      "FIRST_PAYMENT": "生产周期为首笔付款后 {days, number} 天。",
+      "SAMPLE_APPROVAL": "生产周期为样品确认后 {days, number} 天。"
+    },
     "copyTracking": "复制运单号",
     "items": "商品明细",
     "columns": {
@@ -252,7 +258,7 @@
     },
     "agreed": "约定的要求",
     "agreedBody": "以下为订单生成时双方确认的内容。",
-    "design": "已确认的设计稿",
+    "design": "双方已确认",
     "goods": "货款",
     "shipping": "运费",
     "notIncluded": "不含",
@@ -282,8 +288,18 @@
     "cancelDone": "订单已取消",
     "cancelledBecause": "原因：{reason}",
     "adminView": "您正以管理员身份查看此订单。只有买卖双方可以操作，其会话、订单要求和设计稿不对管理员开放。",
-    "cancelledUnpaid": "{hours, number} 小时内未付款，订单已自动关闭，商品恢复销售。",
-    "payBy": "如未付款，订单将于 <date></date> 自动取消，商品恢复销售。"
+    "cancelledUnpaid": "逾期未付款，订单已自动关闭，所占库存恢复销售。",
+    "payBy": "如未付款，订单将于 <date></date> 自动取消，所占库存恢复销售。",
+    "terms": "贸易条款及备注",
+    "offerNote": "所接受报价的备注",
+    "designs": "设计稿",
+    "designName": "{title}，第 {version} 版",
+    "designAdded": "添加时间：",
+    "designsToAdd": "已确认但未附入本订单",
+    "designsToAddBody": "以下设计稿双方已在聊天中确认。如本订单须按其生产，请添加；打样前均可添加。",
+    "addDesign": "附入订单",
+    "addDesignNamed": "将{title}第 {version} 版附入订单",
+    "designDone": "设计稿已附入订单"
   },
   "move": {
     "mine": {
@@ -318,7 +334,7 @@
       "PAY_LATER": "付款登记后即可发货。",
       "BALANCE": "货物已签收，这是最后一笔款项。",
       "ADDRESS": "供应商已准备发货，需要您提供收货地址。",
-      "DESIGN_APPROVED": "请再核对一遍下方的设计稿，供应商将严格按图生产。",
+      "DESIGN_APPROVED": "请再核对一遍下方的全部设计稿，供应商将严格按图生产。",
       "SAMPLE_PRODUCTION": "买家会看到已开始打样。如无需打样，可说明原因后直接投产。",
       "SAMPLE_PRODUCTION_ONLY": "买家会看到已开始打样。",
       "SAMPLE_APPROVED": "可以在会话中索取照片，或等收到实物后再确认。大货以您确认的样品为准，投产后订单不能取消。",
@@ -422,8 +438,8 @@
     "allOrders": "全部订单",
     "stepOf": "第 {step} 步，共 {steps} 步",
     "spend": "每月付款",
-    "spendNote": "近六个月，以 {currency} 计，不含已退款项。其他货币按参考汇率折算。",
-    "spend30": "近 30 天共 {amount}",
+    "spendNote": "本版本的付款均为模拟。近六个月，以 {currency} 计，不含已退款项。其他货币按参考汇率折算。",
+    "spend30": "近 30 天共 {amount}（模拟）",
     "spendTable": "以表格显示",
     "month": "月份",
     "paid": "已付金额",

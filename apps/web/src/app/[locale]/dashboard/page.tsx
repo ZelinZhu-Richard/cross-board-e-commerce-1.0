@@ -6,6 +6,7 @@ import { BuyerDashboard } from '@/components/buying/dashboard-view';
 import { PageHeading } from '@/components/ui/misc';
 import { requireMe, WrongAccount } from '@/components/buying/server';
 import { LiveRefresh } from '@/components/orders/use-order';
+import { SuspendedNotice } from '@/components/selling/gate';
 import { SellingOverview } from '@/components/selling/overview';
 
 type Props = { params: Promise<{ locale: string }> };
@@ -26,5 +27,5 @@ async function Buyer() {
 export default async function DashboardPage({ params }: Props) {
   setRequestLocale((await params).locale);
   const me = await requireMe('/dashboard');
-  return <div className="shell wrap-anywhere py-10">{me.org?.type === 'BUYER' ? <Buyer /> : me.org?.type === 'SUPPLIER' ? <><PageHeading title={(await getTranslations('buying.dashboard'))('title')} /><SellingOverview /></> : <WrongAccount me={me} title={(await getTranslations('buying.dashboard'))('title')} />}</div>;
+  return <div className="shell wrap-anywhere py-10">{me.org?.type === 'BUYER' ? <Buyer /> : me.org?.type === 'SUPPLIER' ? <><PageHeading title={(await getTranslations('buying.dashboard'))('title')} />{me.org.suspended && <div className="mb-10"><SuspendedNotice reason={me.org.suspended.reason} /></div>}<SellingOverview /></> : <WrongAccount me={me} title={(await getTranslations('buying.dashboard'))('title')} />}</div>;
 }

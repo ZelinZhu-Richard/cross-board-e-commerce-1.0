@@ -14,3 +14,5 @@ apps/*/test
 docs
 apps/api/src/generated
 *.log
+*.dump
+uploads-backup

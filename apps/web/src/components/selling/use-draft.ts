@@ -1,5 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { dropDraft, readDraft, writeDraft } from '@/lib/drafts';
+import { useMe } from '@/components/shell/preferences';
 
 interface Kept<V> { at: string; value: V }
 /**
@@ -7,17 +9,18 @@ interface Kept<V> { at: string; value: V }
  * cost it. `found` is what an earlier visit left; nothing new is kept until the person decides about it.
  */
 export function useDraft<V>(key: string, value: V, dirty: boolean) {
+  const who = useMe()?.id ?? null;
   const [found, setFound] = useState<Kept<V> | null>(null);
   const [looked, setLooked] = useState(false);
   const latest = useRef(value);
   useEffect(() => { latest.current = value; });
-  const clear = useCallback(() => { try { sessionStorage.removeItem(key); } catch { /* private window */ } }, [key]);
+  const clear = useCallback(() => dropDraft(who, key), [who, key]);
   useEffect(() => {
-    try { const raw = sessionStorage.getItem(key); if (raw) setFound(JSON.parse(raw) as Kept<V>); } catch { /* damaged or blocked */ }
+    try { const raw = readDraft(who, key); if (raw) setFound(JSON.parse(raw) as Kept<V>); } catch { /* damaged */ }
     setLooked(true);
-  }, [key]);
+  }, [who, key]);
   const live = useRef(false);
-  const write = useCallback(() => { if (live.current) try { sessionStorage.setItem(key, JSON.stringify({ at: new Date().toISOString(), value: latest.current } satisfies Kept<V>)); } catch { /* full or blocked */ } }, [key]);
+  const write = useCallback(() => { if (live.current) writeDraft(who, key, JSON.stringify({ at: new Date().toISOString(), value: latest.current } satisfies Kept<V>)); }, [who, key]);
   const on = looked && !found && dirty;
   useEffect(() => {
     if (!on) return;

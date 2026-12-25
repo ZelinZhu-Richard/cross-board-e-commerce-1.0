@@ -48,7 +48,7 @@ export class TranslationService {
   constructor(private readonly ai: AiService) {}
   get available() { return this.ai.available; }
 
-  async translate(req: { text: string; from: Locale; to: Locale; actor: AiActor; context?: { speaker: string; text: string }[]; kind?: 'chat' | 'product' | 'note' }): Promise<TranslationResult> {
+  async translate(req: { text: string; from: Locale; to: Locale; actor: AiActor; context?: { speaker: string; text: string }[]; kind?: 'chat' | 'product' | 'note'; /** An old message, wanted now but not urgent. */ background?: boolean }): Promise<TranslationResult> {
     const first = await this.attempt(req);
     const problems = (r: Attempt) => (r.issues ? 10 * (r.issues.missing.length + r.issues.unexpected.length) : 0) + r.leftover.length;
     if (!problems(first)) return result(first, 1);
@@ -78,7 +78,7 @@ export class TranslationService {
     ].filter(Boolean).join('\n');
     // JSON, so nothing typed in a message can close a delimiter and pose as another speaker.
     const user = JSON.stringify({ earlier_messages: req.context ?? [], message: req.text, values: figures.map(neutral), earlier_attempt_problems: failed ? retryHint(failed) : undefined });
-    const { translation } = await this.ai.structured({ feature: 'translate', name: 'translation', schema: answer, system, user, actor: req.actor, strong: !!failed, maxOutputTokens: 6000 });
+    const { translation } = await this.ai.structured({ feature: 'translate', name: 'translation', schema: answer, system, user, actor: req.actor, background: req.background, strong: !!failed, maxOutputTokens: 6000 });
     const check = checkFigures(req.text, req.from, translation, req.to);
     return { text: translation, ok: check.ok, issues: check.ok ? null : { missing: check.missing, unexpected: check.unexpected }, leftover: req.to === 'en' ? leftoverChinese(req.text, translation) : [] };
   }

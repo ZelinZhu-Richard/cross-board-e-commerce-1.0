@@ -91,7 +91,13 @@
     "description": "Description",
     "quantity": "Quantity",
     "unitPrice": "Price each",
-    "hint": { "TARGET": "The buyer hopes to pay", "LIST": "Your list price for {count, number}:", "use": "Use", "useThis": "Use {price} as the price", "otherCurrency": "In another currency" },
+    "hint": {
+      "TARGET": "The buyer hopes to pay",
+      "LIST": "Your list price for {count, number}:",
+      "use": "Use",
+      "useThis": "Use {price} as the price",
+      "otherCurrency": "In another currency"
+    },
     "removeItem": "Remove item",
     "addItem": "Add item",
     "fees": "One-time fees",
@@ -109,7 +115,6 @@
     "shippingHint": "Leave empty if it is not included.",
     "notIncluded": "Not included",
     "leadTime": "Production time",
-    "leadTimeHint": "Days from first payment.",
     "days": "{count, plural, one {# day} other {# days}}",
     "incoterm": "Delivery terms",
     "incoterms": {
@@ -125,8 +130,7 @@
     "terms": {
       "full": "100% up front",
       "d30": "30% deposit, 70% before shipping",
-      "d50": "50% deposit, 50% before shipping",
-      "same": "Keep the current terms"
+      "d50": "50% deposit, 50% before shipping"
     },
     "steps": {
       "FULL": "Full payment",
@@ -176,7 +180,56 @@
     "sheetNone": "This offer was made before there was a details sheet, so the order will not include one. To include it, send a counteroffer.",
     "sheetNew": "The details sheet changed to version {n} while you were writing. Read it before you send this offer.",
     "sheetRead": "Make the offer on version {n}",
-    "onSheet": "This offer is for details sheet version {n}"
+    "onSheet": "This offer is for details sheet version {n}",
+    "added": "New in this offer",
+    "removed": "Removed",
+    "none": "None",
+    "version": "Version {n}",
+    "currencyChanged": "The currency changed from {from} to {to}. Every amount is in {to} now.",
+    "listed": "Listed product: {title}",
+    "listedHere": "the one this chat is about",
+    "nowListed": "Now the listed product",
+    "notListed": "No longer the listed product",
+    "isListed": "This is the listed product \"{title}\"",
+    "daysFrom": {
+      "FIRST_PAYMENT": "{count, plural, one {# day} other {# days}} from the first payment",
+      "SAMPLE_APPROVAL": "{count, plural, one {# day} other {# days}} from sample approval"
+    },
+    "leadTimeDays": "Production time in days",
+    "leadTimeFrom": "Days count from",
+    "leadTimeStarts": {
+      "FIRST_PAYMENT": "First payment",
+      "SAMPLE_APPROVAL": "Sample approval"
+    },
+    "paymentChanged": "Payment steps changed",
+    "sheet": "Details sheet",
+    "designs": "Designs that go with the order",
+    "designNamed": "{title}, version {n}",
+    "designsHint": "The order is made from the designs you tick. One approved later can be added on the order page until the sample is made.",
+    "designsNone": "No design is approved by both sides yet. One approved later can be added on the order page until the sample is made.",
+    "designOpen": "Not approved by both sides now",
+    "designBlocks": "A design on this offer is no longer approved by both sides. Approve it again, or send an offer without it.",
+    "designsLeftOut": "Approved, but not part of this offer: {names}. You can add it on the order page until the sample is made.",
+    "noteWas": "The earlier note was",
+    "noteGone": "This note is no longer part of the offer",
+    "earlierNote": "Note on the last offer. It is left out unless you keep it.",
+    "keepNote": "Keep this note",
+    "feeName": "Name of the fee",
+    "validHint": "The offer ends at the close of that day in your time zone.",
+    "totalPending": "after you enter every price",
+    "notInChat": "Not found in the chat. Fill these in or check them before you send:",
+    "draftFields": {
+      "currency": "Currency",
+      "items": "Items",
+      "fees": "One-time fees",
+      "shippingCost": "Shipping",
+      "incoterm": "Delivery terms",
+      "incotermPlace": "Port or place",
+      "leadTimeDays": "Production time",
+      "validUntil": "Valid until",
+      "milestones": "Payment"
+    },
+    "removedItem": "Removed:"
   },
   "design": {
     "new": "New design",

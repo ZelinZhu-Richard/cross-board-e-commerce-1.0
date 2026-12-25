@@ -21,7 +21,7 @@ test('an English buyer and a Chinese supplier agree a deal in one chat', async (
 
   await test.step('each side reads the other in its own language, with the same figures', async () => {
     await buyer.page.getByRole('textbox', { name: 'Message', exact: true }).pressSequentially('Hi', { delay: 30 });
-    await expect(supplier.page.getByText('Dana Reyes 正在输入')).toBeVisible();
+    await expect(supplier.page.getByRole('status').filter({ hasText: 'Dana Reyes 正在输入' })).toBeAttached();
     await say(buyer, 'Hi, we need 1,500 canvas totes with a one-colour logo at $4.20 each, delivered by April 20. Is that possible?');
     const arrived = log(supplier).locator('.fig').filter({ hasText: /4\.20?/ });
     await expect(arrived.first()).toBeVisible();
@@ -76,15 +76,25 @@ test('an English buyer and a Chinese supplier agree a deal in one chat', async (
     await s.getByRole('tab', { name: '报价' }).click();
     await s.getByRole('button', { name: '填写报价' }).first().click();
     const form = s.getByRole('dialog');
+    await expect(form.getByText('填完所有价格后显示')).toBeVisible();
     await form.getByLabel('品名及说明').fill('帆布托特包，单色丝印');
     await form.getByLabel('数量', { exact: true }).fill('1500');
     await form.getByLabel('单价', { exact: true }).fill('4.60');
     await expect(form.getByText(/6,900\.00/)).toBeVisible();
+    await form.getByLabel('生产周期（天）').fill('25');
+    await form.getByLabel('起算时间').selectOption({ label: '样品确认' });
+    // The design both approved goes with the order because the offer names it.
+    await expect(form.getByRole('checkbox', { name: 'Harbor logo tote，第 1 版' })).toBeChecked();
+    await form.getByLabel('备注').fill('含单色丝印');
     await form.getByRole('button', { name: '发送报价' }).click();
 
     const b = buyer.page;
     await b.getByRole('tab', { name: /Quotes/ }).click();
     await expect(b.getByRole('tabpanel').getByText('$6,900.00').first()).toBeVisible();
+    await expect(b.getByRole('tabpanel')).toContainText('25 days from sample approval');
+    await expect(b.getByRole('tabpanel')).toContainText('Harbor logo tote, version 1');
+    // What was written in Chinese has a translation beside it.
+    await expect(b.getByRole('tabpanel').getByText('Original in Chinese').first()).toBeVisible();
     await b.getByRole('button', { name: 'Counter', exact: true }).click();
     await b.getByRole('dialog').getByLabel('Price each').fill('4.40');
     await b.getByRole('dialog').getByRole('button', { name: 'Send counteroffer' }).click();
@@ -93,7 +103,8 @@ test('an English buyer and a Chinese supplier agree a deal in one chat', async (
     await expect(s.getByRole('tabpanel').getByText(/原为/).first()).toBeVisible();
     await s.getByRole('button', { name: '接受', exact: true }).click();
     const sure = s.getByRole('dialog');
-    await expect(sure).toContainText('6,600.00');
+    // The question shows the same marks as the offer: the new price, and the note that is gone.
+    for (const text of ['6,600.00', /原为\s*1,500 × US\$4\.60/, '本次报价已不含以下备注', '含单色丝印', '自样品确认起 25 天', 'Harbor logo tote']) await expect(sure).toContainText(text);
     await sure.getByRole('button', { name: /接受/ }).click();
     await expect(s.getByRole('link', { name: '查看订单' }).first()).toBeVisible();
     // One order, the same number and total on both sides.
@@ -118,12 +129,16 @@ test('an English buyer and a Chinese supplier agree a deal in one chat', async (
       await expect(d).toHaveCount(0);
     };
     await expect(next(s)).toContainText('等待Harbor Row Shop支付首笔款项');
+    await expect(s.getByText('生产周期为样品确认后 25 天。')).toBeVisible();
+    await expect(b.getByRole('heading', { name: 'Delivery terms and note' })).toBeVisible();
+    await expect(b.getByText('Harbor logo tote, version 1').first()).toBeVisible();
     await act(b, /^Pay \$1,980\.00 \(simulated\)$/, /simulated/);
     await expect(b.getByText('Paid (simulated)').first()).toBeVisible();
     await expect(b.getByText('No money moves.').first()).toBeVisible();
     await act(b, 'Approve design', 'Approve design');
     await act(s, '开始打样', '开始打样');
     await act(b, 'Approve sample', 'Approve sample');
+    await expect(b.getByText(/25 days after the sample was approved/)).toBeVisible();
     await act(s, '开始生产', '开始生产');
     await expect(b.getByRole('button', { name: 'Cancel order' })).toHaveCount(0);
     await act(s, '开始质检', '开始质检');

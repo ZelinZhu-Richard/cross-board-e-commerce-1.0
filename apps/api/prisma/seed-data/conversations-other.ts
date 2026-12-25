@@ -72,7 +72,7 @@ const CAPS: ConversationSeed = {
       kind: 'quote', from: 'xiaolin', at: 420,
       body: {
         currency: 'USD', items: [{ description: 'Trucker cap, white and black, 3D and flat embroidery / 卡车帽，白配黑，立体加平绣', quantity: 600, unitPrice: 325 }],
-        fees: [{ kind: 'CUSTOM', label: 'Embroidery digitising / 绣花打版费', amount: 3000 }], shippingCost: 28_600, incoterm: 'DAP', place: 'Portland', leadTimeDays: 18, validDays: 10, milestones: thirtySeventy,
+        fees: [{ kind: 'CUSTOM', label: 'Embroidery digitising / 绣花打版费', amount: 3000 }], shippingCost: 28_600, incoterm: 'DAP', place: 'Portland', placeTr: '波特兰', leadTimeDays: 18, validDays: 10, milestones: thirtySeventy,
         note: '打版费只收一次，返单不再收。', noteTr: 'The digitising fee is charged once and not again on reorders.',
       },
     },
@@ -180,7 +180,7 @@ const RFQ_LIBU: ConversationSeed = {
       kind: 'quote', from: 'zhipeng', at: [3, '02:00'],
       body: {
         currency: 'USD', items: [{ description: 'Low-top sneaker LB-S118, cow leather, printed tongue / 低帮休闲鞋LB-S118，牛皮鞋面，鞋舌印标', quantity: 600, unitPrice: 1580 }],
-        fees: [{ kind: 'SAMPLE', label: 'Sample pair / 样品鞋', amount: 3200 }], incoterm: 'FOB', place: 'Xiamen', leadTimeDays: 35, validDays: 15, milestones: thirtySeventy,
+        fees: [{ kind: 'SAMPLE', label: 'Sample pair / 样品鞋', amount: 3200 }], incoterm: 'FOB', place: 'Xiamen', placeTr: '厦门', leadTimeDays: 35, validDays: 15, milestones: thirtySeventy,
         note: '用现有大底，不收模具费。下大货后退还样品费。', noteTr: 'Uses our existing sole, no mould fee. The sample cost is refunded once you place the bulk order.',
       },
     },
@@ -230,7 +230,7 @@ const RFQ_XUANYU: ConversationSeed = {
       kind: 'quote', from: 'limin', at: [2, '02:20'],
       body: {
         currency: 'USD', items: [{ description: 'Low-top sneaker, full-grain leather, pigskin lining / 低帮休闲鞋，头层牛皮，猪皮内里', quantity: 600, unitPrice: 1890 }],
-        incoterm: 'FOB', place: 'Ningbo', leadTimeDays: 40, validDays: 14, milestones: thirtySeventy,
+        incoterm: 'FOB', place: 'Ningbo', placeTr: '宁波', leadTimeDays: 40, validDays: 14, milestones: thirtySeventy,
         note: '含鞋盒、拷贝纸和防尘袋。', noteTr: 'Includes shoe box, tissue paper and dust bag.',
       },
     },

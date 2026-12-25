@@ -2,7 +2,8 @@ import { ORDER_STAGES, STAGE_ACTOR, STAGE_FLOW, type OrderKind, type OrderMove, 
 
 export interface FlowOrder { kind: OrderKind; quoteId: string | null }
 export type Side = 'BUYER' | 'SUPPLIER' | 'ADMIN';
-export interface StageOrder extends FlowOrder { status: OrderStatus; designVersionId: string | null; events: { stage: OrderStage }[] }
+/** `designs`: whatever is attached; only whether there is any matters here. */
+export interface StageOrder extends FlowOrder { status: OrderStatus; designs: unknown[]; events: { stage: OrderStage }[] }
 
 /**
  * The path an order follows. Wholesale goods bought from the cart already exist or are standard
@@ -19,7 +20,7 @@ export const currentStage = (events: { stage: OrderStage }[]): OrderStage =>
 
 const isOver = (o: { status: OrderStatus }) => o.status === 'CANCELLED' || o.status === 'DELIVERED';
 /** Steps still to come. Without a design there is nothing to approve, so that step is left out. */
-const stagesAhead = (order: StageOrder, hasDesign = order.designVersionId !== null): OrderStage[] =>
+const stagesAhead = (order: StageOrder, hasDesign = order.designs.length > 0): OrderStage[] =>
   isOver(order) ? [] : stageFlow(order).filter((s) => (s !== 'DESIGN_APPROVED' || hasDesign) && rank(s) > rank(currentStage(order.events)));
 
 /**
@@ -69,8 +70,12 @@ export function nextMove(o: StageOrder & { shippingAddress: unknown }, payments:
 /** How far along. An administrator is not told whether there is a design, so the step always counts for them. */
 export function stepCount(o: StageOrder, side: Side): OrderRow['steps'] {
   const done = new Set(o.events.map((e) => e.stage).filter((s) => s !== 'CANCELLED' && s !== 'REFUNDED')).size;
-  return { done, total: done + stagesAhead(o, side === 'ADMIN' || o.designVersionId !== null).length };
+  return { done, total: done + stagesAhead(o, side === 'ADMIN' || o.designs.length > 0).length };
 }
+
+/** An order from a quote takes another agreed design until its sample, or the goods themselves, are being made. */
+export const canAddDesign = (o: StageOrder): boolean =>
+  o.quoteId !== null && (o.status === 'AWAITING_PAYMENT' || o.status === 'IN_PROGRESS') && rank(currentStage(o.events)) < rank('SAMPLE_PRODUCTION');
 
 /** Until goods are being made or packed. For a sample order, making the sample is the work. */
 export function canCancel(order: StageOrder): boolean {

@@ -28,7 +28,7 @@ export class OverviewService {
       this.prisma.$queryRaw<{ n: number }[]>`
         SELECT count(*)::int AS n FROM "Conversation" c CROSS JOIN LATERAL (
           SELECT m."senderOrgId" FROM "Message" m WHERE m."conversationId" = c.id AND m.kind <> 'SYSTEM' AND m."senderOrgId" IS NOT NULL ORDER BY m.seq DESC LIMIT 1) last
-        WHERE c."supplierOrgId" = ${org} AND c."archivedAt" IS NULL AND last."senderOrgId" = c."buyerOrgId"`,
+        WHERE c."supplierOrgId" = ${org} AND c."supplierArchivedAt" IS NULL AND last."senderOrgId" = c."buyerOrgId"`,
       // A quote past its date is still OPEN in the table, so the date of its latest revision decides.
       this.prisma.$queryRaw<{ n: number }[]>`
         SELECT count(*)::int AS n FROM "Quote" q JOIN "Conversation" c ON c.id = q."conversationId" JOIN "QuoteRevision" r ON r."quoteId" = q.id AND r.version = q."currentRevision"

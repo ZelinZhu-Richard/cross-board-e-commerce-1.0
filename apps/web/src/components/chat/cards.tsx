@@ -9,6 +9,7 @@ import { Money } from '@/components/ui/money';
 import { Button } from '@/components/ui/button';
 import { Time } from '@/components/ui/time';
 import { Thumb } from '../selling/thumb';
+import { ShortWords } from '../deals/offer-words';
 import { SpecRows } from '../deals/spec-rows';
 import { QuoteStatusBadge } from '../deals/quote-status';
 import type { DealTab } from '../deals/deal-panel';
@@ -85,12 +86,12 @@ export function Card({ card, message, onOpen }: { card: MessageCard; message: Me
       if (!q || !r) return <Missing />;
       const latest = q.revisions[0]!.version === r.version;
       return (
-        <div className={cn(frame, !latest && 'opacity-75')}>
+        <div className={cn(frame, !latest && 'bg-mist')}>
           <div className="flex items-start justify-between gap-3">
             <div><p className="font-semibold">{r.version === 1 ? t('quote') : t('counter')}</p><p className="data text-xs text-steel">{q.number}, {t('version', { n: r.version })}</p></div>
             {latest ? <QuoteStatusBadge quote={q} /> : <Badge>{t('replaced')}</Badge>}
           </div>
-          <ul className="mt-3 space-y-1 text-sm">{r.items.slice(0, 3).map((i, n) => <li key={n} className="flex justify-between gap-3"><span className="line-clamp-3 min-w-0 break-words">{i.description}</span><span className="data shrink-0">{i.quantity.toLocaleString()} × <Money amount={i.unitPrice} currency={r.currency} /></span></li>)}</ul>
+          <ul className="mt-3 space-y-1 text-sm">{r.items.slice(0, 3).map((i, n) => <li key={n} className="flex justify-between gap-3"><span className="line-clamp-4 min-w-0 break-words"><ShortWords text={i.description} translations={r.translations} /></span><span className="data shrink-0">{i.quantity.toLocaleString()} × <Money amount={i.unitPrice} currency={r.currency} /></span></li>)}</ul>
           {r.items.length > 3 && <p className="mt-1 text-xs text-steel">{t('moreItems', { count: r.items.length - 3 })}</p>}
           <div className="mt-3 flex items-baseline justify-between border-t pt-3"><span className="text-sm text-steel">{t('total')}</span><Money amount={r.total} currency={r.currency} className="text-lg font-semibold" /></div>
           {latest && <Button size="sm" className="mt-3 w-full" variant={q.waitingFor ? 'primary' : 'secondary'} onClick={() => onOpen('quotes', q.id)}>{t('openQuote')}</Button>}

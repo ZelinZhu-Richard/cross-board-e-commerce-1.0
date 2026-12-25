@@ -43,8 +43,11 @@ jobs:
       - run: corepack enable && pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - run: docker compose up -d --wait
-      - run: pnpm --filter @zelo/shared build && pnpm --filter @zelo/api build
-      - run: pnpm --filter @zelo/api db:deploy && pnpm --filter @zelo/api db:seed
+      # The commands of the README, in its order and before anything else is built, so a step missing there fails here.
+      - run: pnpm --filter @zelo/shared build
+      - run: pnpm --filter @zelo/api db:deploy
+      - run: pnpm --filter @zelo/api db:seed
+      - run: pnpm --filter @zelo/api build
       - run: NODE_ENV=production pnpm --filter @zelo/web build
       - name: Start the site
         run: |
@@ -64,4 +67,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - run: docker build --target api . && docker build --target web .
+      - run: docker build --target api . && docker build --target web . && docker build --target tools -t zelo-tools .
+      # What a new server does at its first start. Without categories nobody could list a product there; test/fresh-site.test.ts lists one.
+      - run: docker compose up -d --wait postgres
+      - name: Prepare a production database without demo data, twice
+        run: |
+          for start in first second; do docker run --rm --network host -e NODE_ENV=production -e DATABASE_URL -e REDIS_URL zelo-tools; done
+          test "$(docker compose exec -T postgres psql -U zelo -tAc 'SELECT count(*) > 4 FROM "Category"')" = t
+          test "$(docker compose exec -T postgres psql -U zelo -tAc 'SELECT count(*) FROM "User"')" = 0

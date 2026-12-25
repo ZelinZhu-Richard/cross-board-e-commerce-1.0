@@ -7,10 +7,13 @@ import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CURRENCIES, LOCALES, LOCALE_META, type Me, type Locale } from '@zelo/shared';
 import { Link, usePathname, useRouter } from '@/i18n/routing';
-import { api, toQuery } from '@/lib/api';
+import { api, ApiFailure, toQuery } from '@/lib/api';
 import { BRAND } from '@/lib/brand';
 import { cn } from '@/lib/cn';
+import { forgetDrafts } from '@/lib/drafts';
+import { forgetChat, hasUnsent } from '@/components/chat/chat-session';
 import { Button, IconButton } from '@/components/ui/button';
+import { useToast } from '@/components/ui/feedback';
 import { T } from '@/components/ui/misc';
 import { Sheet } from '@/components/ui/overlay';
 import { usePreferences, type ShopMode } from './preferences';
@@ -114,7 +117,16 @@ function accountLinks(me: Me): { href: string; key: string }[] {
 function AccountMenu({ me }: { me: Me }) {
   const t = useTranslations('common.nav');
   const router = useRouter();
-  const signOut = async () => { await api.post('/auth/logout').catch(() => undefined); window.location.assign('/'); };
+  const chat = useTranslations('chat');
+  const toast = useToast();
+  const signOut = async () => {
+    if (hasUnsent() && !window.confirm(chat('signOutUnsent'))) return;
+    // Not reached: still signed in, so say so and delete nothing. 401: the session was over already.
+    try { await api.post('/auth/logout'); } catch (e) { if (!(e instanceof ApiFailure && e.status === 401)) { toast.fail(e); return; } }
+    forgetChat();
+    forgetDrafts();
+    window.location.assign('/');
+  };
   return (
     <Drop.Root>
       <Drop.Trigger asChild><IconButton label={t('account')}><CircleUserRound className="size-5.5" /></IconButton></Drop.Trigger>

@@ -23,6 +23,11 @@ export const envSchema = z.object({
    */
   TRUST_PROXY: z.string().trim().default(''),
   STORAGE_DIR: z.string().default(path.join(import.meta.dirname, '../../../../storage')),
+  /** File space of one company, in MB. The second is for a company in its first week. */
+  UPLOAD_QUOTA_MB: z.coerce.number().min(0).default(1024),
+  UPLOAD_QUOTA_NEW_MB: z.coerce.number().min(0).default(200),
+  /** Uploads stop for everyone while the disk has less than this left, in MB. The database usually shares that disk. */
+  UPLOAD_MIN_FREE_MB: z.coerce.number().min(0).default(1024),
   DEMO_LOGIN: flag,
   /** One-click administrator sign-in. Ignored in production whatever it says. */
   DEMO_ADMIN_LOGIN: flag,
@@ -36,6 +41,10 @@ export const envSchema = z.object({
   AI_IMAGE_MODEL: z.string().default('gpt-image-2.6-flare'),
   AI_IMAGE_QUALITY: z.enum(['low', 'medium', 'high']).default('medium'),
   AI_DAILY_BUDGET_USD: z.coerce.number().min(0).default(5),
+  /** The most one company may use of the daily budget, in percent. */
+  AI_COMPANY_SHARE_PERCENT: z.coerce.number().min(1).max(100).default(10),
+  /** Part of the daily budget, and of each company's share, that only translation of new text may use, in percent. */
+  AI_TRANSLATION_RESERVE_PERCENT: z.coerce.number().min(0).max(90).default(30),
 });
 export type Env = z.output<typeof envSchema>;
 

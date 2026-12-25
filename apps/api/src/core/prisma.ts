@@ -19,3 +19,6 @@ export type Tx = Prisma.TransactionClient;
 export function isUniqueViolation(e: unknown): boolean {
   return typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2002';
 }
+
+/** For `contains`: what a person typed is text, so % and _ stand for themselves and match nothing else. */
+export const literally = (typed: string) => typed.replace(/[\\%_]/g, '\\$&');

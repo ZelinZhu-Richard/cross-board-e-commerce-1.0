@@ -69,8 +69,7 @@
     "tooMany": "Up to {count} files per message.",
     "replyingTo": "Replying to {name}",
     "cancelReply": "Cancel reply",
-    "length": "{count} of {max} characters",
-    "queued": "Sends as soon as the file is ready."
+    "length": "{count} of {max} characters"
   },
   "translation": {
     "originalIn": "Original in {language}",
@@ -89,7 +88,9 @@
     "again": "Translate again",
     "checkFigures": "The numbers in this translation do not match the original. Go by the original.",
     "originalSays": "Original says: {figures}",
-    "noSuchFigure": "no such number"
+    "noSuchFigure": "no such number",
+    "original": "Original",
+    "ask": "Translate"
   },
   "cards": {
     "gone": "This item is no longer available.",
@@ -151,5 +152,13 @@
   },
   "waiting": "Waiting for a connection. It goes out by itself.",
   "blank": "Say hello, and ask about sizes, materials or price. Write in English: the other side reads it in Chinese, and you read their replies in English.",
-  "blankSame": "Say hello, and ask about sizes, materials or price."
+  "blankSame": "Say hello, and ask about sizes, materials or price.",
+  "uploading": "Sends as soon as the file is ready.",
+  "fileLost": "Not sent. {name} is no longer available. Edit the message and attach it again.",
+  "edit": "Edit",
+  "olderFailed": "Older messages could not be loaded.",
+  "finding": "Looking for the message",
+  "goToQuote": "Go to the message this answers",
+  "announce": "{name}: {text}",
+  "signOutUnsent": "Some of your messages have not been sent yet. If you sign out now, they are deleted from this device."
 }

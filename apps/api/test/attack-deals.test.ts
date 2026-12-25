@@ -101,13 +101,16 @@ describe('two decisions at the same moment', () => {
 });
 
 describe('the design an order is made from', () => {
-  it('is the one agreed last, not the one drawn last', async () => {
+  const onOrder = async (orderId: string) => (await t.prisma.orderDesign.findMany({ where: { orderId }, orderBy: { versionId: 'asc' } })).map((d) => d.versionId);
+  it('is every one the offer names, and none it does not', async () => {
     const id = await talk();
-    const first = await design(id, 1);
-    const second = await design(id, 1);
-    for (const d of [second, first]) for (const u of [buyer, supplier]) await approve(u, d.versions[0]!).expect(201);
-    const { orderId } = (await buyer.post(`/quotes/${(await quote(id)).id}/accept`, { version: 1 }).expect(201)).body;
-    expect((await t.prisma.order.findUniqueOrThrow({ where: { id: orderId } })).designVersionId).toBe(first.versions[0]);
+    const [first, second, old] = [await design(id, 1), await design(id, 1), await design(id, 1)];
+    for (const d of [second, first, old]) for (const u of [buyer, supplier]) await approve(u, d.versions[0]!).expect(201);
+    const designVersionIds = [first.versions[0]!, second.versions[0]!];
+    const { orderId } = (await buyer.post(`/quotes/${(await quote(id, { designVersionIds })).id}/accept`, { version: 1 }).expect(201)).body;
+    expect(await onOrder(orderId)).toEqual([...designVersionIds].sort());
+    const plain = (await buyer.post(`/quotes/${(await quote(id)).id}/accept`, { version: 1 }).expect(201)).body.orderId;
+    expect(await onOrder(plain)).toEqual([]);
   });
 
   it('is never a version whose approval was taken back in the same moment', async () => {
@@ -116,11 +119,12 @@ describe('the design an order is made from', () => {
       const d = await design(id, 1);
       const v = d.versions[0]!;
       for (const u of [buyer, supplier]) await approve(u, v).expect(201);
-      const q = await quote(id);
+      const q = await quote(id, { designVersionIds: [v] });
       const [accepted, withdrawn] = await Promise.all([buyer.post(`/quotes/${q.id}/accept`, { version: 1 }), supplier.delete(`/design-versions/${v}/approve`)]);
-      expect(accepted.status).toBe(201);
-      const order = await t.prisma.order.findUniqueOrThrow({ where: { id: accepted.body.orderId } });
-      expect([withdrawn.status, order.designVersionId === v]).toEqual(withdrawn.status === 200 ? [200, false] : [409, true]);
+      // Either the order holds the design, or it is not made at all: never an order without what the offer named.
+      expect([accepted.status, withdrawn.status]).toEqual(accepted.status === 201 ? [201, 409] : [409, 200]);
+      const order = await t.prisma.order.findUnique({ where: { quoteId: q.id } });
+      expect(order ? await onOrder(order.id) : null).toEqual(accepted.status === 201 ? [v] : null);
       await t.prisma.designApproval.deleteMany({ where: { versionId: v } });
     }
   });

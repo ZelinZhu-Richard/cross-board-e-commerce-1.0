@@ -140,7 +140,12 @@
     "noneBody": "Choose fewer conditions to see more suppliers.",
     "clear": "Clear conditions"
   },
-  "states": { "OPEN": "Open", "ORDERED": "Ordered", "DELIVERED": "Delivered", "CLOSED": "Closed" },
+  "states": {
+    "OPEN": "Open",
+    "ORDERED": "Ordered",
+    "DELIVERED": "Delivered",
+    "CLOSED": "Closed"
+  },
   "list": {
     "title": "Quote requests",
     "new": "New request",
@@ -187,7 +192,6 @@
     "lowest": "Lowest total",
     "yourCounter": "You offered",
     "forPieces": "for {count, number}",
-    "days": "{count, plural, one {# day} other {# days}}",
     "shippingIncluded": "includes shipping",
     "shippingNot": "shipping not included",
     "noOffer": "No offer yet",
@@ -213,8 +217,8 @@
   },
   "designs": {
     "title": "Designs",
-    "bodyBuyer": "Every design from your conversations with suppliers. Open one to comment, ask for a change or approve it.",
-    "bodySupplier": "Every design from your conversations with buyers. Open one to comment, ask for a change or approve it.",
+    "bodyBuyer": "Every design from your conversations with suppliers. Open one to ask for a change or approve it. To discuss it, write in the chat.",
+    "bodySupplier": "Every design from your conversations with buyers. Open one to see each version and the buyer's decision. To discuss it, write in the chat.",
     "openMessages": "Open messages",
     "emptyTitle": "No designs yet",
     "emptyBuyer": "Designs are made inside a conversation. Open one with a supplier, choose Designs, then describe an idea or share your own drawing.",

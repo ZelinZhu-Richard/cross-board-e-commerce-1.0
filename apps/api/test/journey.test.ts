@@ -77,12 +77,12 @@ it('takes a buyer and a factory from the first message to the review', async () 
 
   // --- offer, counteroffer, agreement
   const offer: QuoteInput = {
-    currency: 'USD', items: [{ description: '帆布托特包', quantity: 1500, unitPrice: 450 }], fees: [{ kind: 'MOLD', label: 'Logo', amount: 12_000 }], shippingCost: 30_001, incoterm: 'FOB', incotermPlace: 'Ningbo', leadTimeDays: 30,
+    currency: 'USD', items: [{ description: '帆布托特包', quantity: 1500, unitPrice: 450, productId: product.id }], designVersionIds: [version], fees: [{ kind: 'MOLD', label: 'Logo', amount: 12_000 }], shippingCost: 30_001, incoterm: 'FOB', incotermPlace: 'Ningbo', leadTimeDays: 30,
     validUntil: new Date(Date.now() + 7 * 86_400_000).toISOString(), milestones: [{ label: 'DEPOSIT', percent: 30 }, { label: 'BEFORE_SHIPMENT', percent: 70 }], note: '价格含标志', specVersion: ((await supplier.get(`/conversations/${id}`)).body as ConversationDetail).spec?.version ?? 0,
   };
   const quote = (await supplier.post(`/conversations/${id}/quotes`, offer).expect(201)).body as QuoteView;
-  await b.see('the offer', (m) => m.card?.type === 'QUOTE' && m.card.quote?.waitingFor === 'BUYER' && m.card.quote.revisions[0]!.total === 717_001 && m.card.quote.revisions[0]!.noteTranslations.en);
-  await buyer.post(`/quotes/${quote.id}/revisions`, { ...offer, items: [{ description: 'Canvas tote', quantity: 1500, unitPrice: 421 }], note: 'Could you do 4.21?', baseVersion: 1 }).expect(201);
+  await b.see('the offer', (m) => m.card?.type === 'QUOTE' && m.card.quote?.waitingFor === 'BUYER' && m.card.quote.revisions[0]!.total === 717_001 && m.card.quote.revisions[0]!.translations.en?.['价格含标志'] && m.card.quote.revisions[0]!.translations.en['帆布托特包']);
+  await buyer.post(`/quotes/${quote.id}/revisions`, { ...offer, items: [{ description: 'Canvas tote', quantity: 1500, unitPrice: 421, productId: product.id }], note: 'Could you do 4.21?', baseVersion: 1 }).expect(201);
   const total = 1500 * 421 + 12_000 + 30_001;
   await s.see('the counteroffer', (m) => m.card?.type === 'QUOTE' && m.card.version === 2 && m.card.quote?.waitingFor === 'SUPPLIER' && m.card.quote.revisions[0]!.total === total);
   await supplier.post(`/quotes/${quote.id}/accept`, { version: 1 }).expect(409);
@@ -96,7 +96,7 @@ it('takes a buyer and a factory from the first message to the review', async () 
   // --- order
   const order = async (u: TestUser) => (await u.get(`/orders/${orderId}`).expect(200)).body as OrderDetail;
   const placed = await order(buyer);
-  expect(placed).toMatchObject({ status: 'AWAITING_PAYMENT', stage: 'PLACED', total, spec: fields, designImage: { url: `/api/files/${uploadedFileId}`, isAi: false }, quoteNumber: quote.number, conversationId: id, items: [{ title: { en: 'Harbor tote', zh: '港湾托特包' }, quantity: 1500, unitPrice: 421 }] });
+  expect(placed).toMatchObject({ status: 'AWAITING_PAYMENT', stage: 'PLACED', total, spec: fields, designs: [{ versionId: version, title: '正面图', version: 1, image: { url: `/api/files/${uploadedFileId}`, isAi: false }, addedAt: null }], designsToAdd: [], quoteNumber: quote.number, conversationId: id, terms: { incoterm: 'FOB', place: 'Ningbo', note: 'Could you do 4.21?' }, items: [{ title: { en: 'Harbor tote', zh: '港湾托特包' }, description: 'Canvas tote', quantity: 1500, unitPrice: 421 }] });
   expect(placed.payments.map((p) => [p.label, p.amount, p.status, p.provider])).toEqual([['DEPOSIT', Math.floor(total * 0.3), 'DUE', 'SIMULATED'], ['BEFORE_SHIPMENT', total - Math.floor(total * 0.3), 'DUE', 'SIMULATED']]);
   const [deposit, final] = placed.payments;
   const pay = (paymentId: string, idempotencyKey: string) => buyer.post(`/orders/${orderId}/pay`, { paymentId, idempotencyKey });

@@ -6,12 +6,15 @@ import { api } from '@/lib/api';
 import { Time } from '@/components/ui/time';
 import { actionKey, auditFacts } from './audit-text';
 import { ConfirmButton } from './confirm-button';
-import { DemoBadge, StatusBadge } from './status';
+import { Badge, DemoBadge } from '@/components/ui/misc';
+import { StatusBadge } from './status';
 
 /** The name or number may have been replaced since this page was read. The server refuses a decision about details no one looked at. */
 async function decide(s: AdminSupplierRow, status: 'VERIFIED' | 'REJECTED', note: string) {
   await api.post(`/admin/suppliers/${s.orgId}/decision`, { status, note: note || undefined, seen: { name: s.name, names: s.names, licenseNumber: s.licenseNumber } });
 }
+
+const suspend = (s: AdminSupplierRow, reason: string) => api.post(`/admin/suppliers/${s.orgId}/suspend`, { suspended: !s.suspended, reason: reason || undefined });
 
 /** Older decisions stay a click away. */
 const RECENT = 3;
@@ -57,7 +60,8 @@ export function SuppliersList({ rows, history }: { rows: AdminSupplierRow[]; his
         return (
           <li key={s.orgId} id={s.orgId} className="grid gap-x-10 gap-y-4 border-b py-5 lg:grid-cols-[minmax(0,1fr)_auto]">
             <div className="min-w-0">
-              <h2 className="flex flex-wrap items-center gap-2 text-base"><span className="min-w-0 break-words">{name}</span><StatusBadge status={s.status} />{s.isDemo && <DemoBadge />}</h2>
+              <h2 className="flex flex-wrap items-center gap-2 text-base"><span className="min-w-0 break-words">{name}</span><StatusBadge status={s.status} />{s.suspended && <Badge tone="alert">{t('suspended')}</Badge>}{s.isDemo && <DemoBadge />}</h2>
+              {s.suspended && <div className="mt-2 rounded-md bg-alert-tint px-3 py-2 text-sm"><p className="font-medium">{t.rich('suspendedNote', { when: () => <Time value={s.suspended!.since} /> })}</p><p className="break-words whitespace-pre-wrap">{s.suspended.reason}</p></div>}
               {other && <p className="text-sm text-steel">{other}</p>}
               <dl className="data mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr]">
                 <div className="max-sm:col-span-2"><dt className="text-xs text-steel">{t('license')}</dt><dd className="font-semibold break-all select-all">{s.licenseNumber ?? <span className="font-normal text-steel">{t('noLicense')}</span>}</dd></div>
@@ -81,7 +85,12 @@ export function SuppliersList({ rows, history }: { rows: AdminSupplierRow[]; his
                   {license}<p>{t(s.status === 'VERIFIED' ? 'revokeBody' : 'rejectBody')}</p>
                 </ConfirmButton>
               )}
-              <Link href={`/suppliers/${s.slug}`} className="inline-flex min-h-10 items-center px-3 text-sm font-medium text-navy underline-offset-4 hover:underline">{t('storefront')}</Link>
+              {/* One button for both ways, so the keyboard stays on the row. */}
+              <ConfirmButton key="open" label={t(s.suspended ? 'reopen' : 'suspend')} about={t(s.suspended ? 'reopenNamed' : 'suspendNamed', { name })} danger={!s.suspended} title={t(s.suspended ? 'reopenTitle' : 'suspendTitle', { name })} confirm={t(s.suspended ? 'reopen' : 'suspend')} done={t(s.suspended ? 'reopened' : 'suspendDone', { name })}
+                note={s.suspended ? undefined : { label: t('reason'), hint: t('noteHint'), required: t('reasonMissing') }} run={(reason) => suspend(s, reason)}>
+                <p>{t(s.suspended ? 'reopenBody' : 'suspendBody')}</p>
+              </ConfirmButton>
+              {!s.suspended && <Link href={`/suppliers/${s.slug}`} className="inline-flex min-h-10 items-center px-3 text-sm font-medium text-navy underline-offset-4 hover:underline">{t('storefront')}</Link>}
             </div>
           </li>
         );

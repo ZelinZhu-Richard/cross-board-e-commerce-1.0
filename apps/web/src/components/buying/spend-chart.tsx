@@ -34,7 +34,7 @@ export function SpendChart({ monthly, currency }: { monthly: { month: string; sp
   // The axis counts whole currency units; the data is in cents.
   const ticks = scale(Math.max(...monthly.map((m) => m.spend)) / 100);
   const top = ticks.at(-1)! || 1;
-  const axis = (n: number) => new Intl.NumberFormat(lang, { style: 'currency', currency, notation: top >= 10_000 ? 'compact' : 'standard', maximumFractionDigits: top >= 10_000 ? 1 : 0 }).format(n);
+  const axis = (n: number) => new Intl.NumberFormat(lang, { style: 'currency', currency, notation: top >= 10_000 ? 'compact' : 'standard', minimumFractionDigits: 0, maximumFractionDigits: top >= 10_000 ? 1 : 0 }).format(n);
   const y = (n: number) => BASE - (n / top) * (BASE - TOP);
   const slot = (W - LEFT) / monthly.length;
   const peak = monthly.reduce((best, m, i) => (m.spend > monthly[best]!.spend ? i : best), 0);

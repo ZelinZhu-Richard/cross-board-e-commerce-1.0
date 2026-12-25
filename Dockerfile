@@ -1,4 +1,4 @@
-# One file, three images: `tools` (migrations, demo data, administrator), `api` and `web`.
+# One file, three images: `tools` (migrations, categories, demo data, administrator), `api` and `web`.
 # Nothing secret is needed to build, and nothing secret ends up inside.
 FROM node:22-bookworm-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
@@ -23,7 +23,8 @@ FROM source AS tools
 COPY apps/api apps/api
 RUN pnpm --filter @zelo/api build
 USER node
-CMD ["pnpm", "--filter", "@zelo/api", "db:deploy"]
+# The client was generated above, and this user may not write there.
+CMD ["pnpm", "--filter", "@zelo/api", "db:release"]
 
 FROM tools AS api-files
 USER root

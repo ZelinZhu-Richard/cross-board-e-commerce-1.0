@@ -8,10 +8,11 @@ import { Link } from '@/i18n/routing';
 import { api, toQuery } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/feedback';
-import { AiMark, Badge, OrgMark, T } from '@/components/ui/misc';
+import { AiMark, Badge, DemoBadge, OrgMark, T } from '@/components/ui/misc';
 import { Time } from '@/components/ui/time';
 import { Button } from '@/components/ui/button';
 import { useMe } from '@/components/shell/preferences';
+import { useRealtime } from '@/components/shell/realtime';
 import { useSystemText } from './system-text';
 
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
@@ -27,7 +28,7 @@ function Row({ row: r, active }: { row: ConversationRow; active: boolean }) {
     <Link href={`/messages/${r.id}`} aria-current={active ? 'page' : undefined} className={cn('flex gap-3 px-4 py-3.5 outline-offset-[-2px] transition-colors hover:bg-mist', active && 'bg-navy-tint hover:bg-navy-tint')}>
       <span className="relative shrink-0 self-start">{r.productImage ? <><img src={r.productImage.url} alt="" className="size-11 rounded-md object-cover" />{r.productImage.isAi && <AiMark />}</> : <OrgMark name={r.other.name} />}{r.other.online && <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-white bg-ok"><span className="sr-only">{t('online')}</span></span>}</span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-baseline justify-between gap-2"><span className="truncate text-sm font-semibold"><T text={r.other.names} fallback={r.other.name} /></span><Time value={r.lastMessageAt} format={isToday(r.lastMessageAt) ? 'time' : 'day'} className="shrink-0 text-xs text-steel" /></span>
+        <span className="flex items-baseline justify-between gap-2"><span className="flex min-w-0 items-baseline gap-2"><span className="truncate text-sm font-semibold"><T text={r.other.names} fallback={r.other.name} /></span>{r.other.isDemo && <DemoBadge className="shrink-0" />}</span><Time value={r.lastMessageAt} format={isToday(r.lastMessageAt) ? 'time' : 'day'} className="shrink-0 text-xs text-steel" /></span>
         {r.subject !== r.other.name && r.subject !== me.org?.name && <span className="block truncate text-xs text-steel">{r.subject}</span>}
         <span className="mt-1 flex items-center gap-2"><span className={cn('min-w-0 flex-1 truncate text-sm', r.unread ? 'font-medium' : 'text-steel')}>{m?.senderOrgId === me.org?.id && m?.text ? t('you', { text: words }) : words}</span>{r.stage !== 'TALKING' && !r.unread && <Badge tone={r.stage === 'ORDERED' ? 'ok' : 'neutral'}>{t(`stages.${r.stage}`)}</Badge>}{r.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-navy px-1.5 text-xs font-semibold text-white"><span aria-hidden>{r.unread > 99 ? '99+' : r.unread}</span><span className="sr-only">{t('unread', { count: r.unread })}</span></span>}</span>
       </span>
@@ -43,7 +44,8 @@ export function ConversationList({ activeId, className }: { activeId?: string; c
   const [text, setText] = useState('');
   const [archived, setArchived] = useState(false);
   const q = useDeferredValue(text.trim());
-  const rows = useQuery({ queryKey: ['conversations', { q, archived }], queryFn: ({ signal }) => api.get<ConversationRow[]>(`/conversations${toQuery({ q, archived: archived || undefined })}`, signal), placeholderData: keepPreviousData });
+  const { status } = useRealtime();
+  const rows = useQuery({ queryKey: ['conversations', { q, archived }], queryFn: ({ signal }) => api.get<ConversationRow[]>(`/conversations${toQuery({ q, archived: archived || undefined })}`, signal), placeholderData: keepPreviousData, refetchInterval: status === 'live' ? false : 15_000 });
   const hits = useQuery({ queryKey: ['message-search', q], queryFn: ({ signal }) => api.get<MessageHit[]>(`/messages/search${toQuery({ q })}`, signal), enabled: q.length >= 2, placeholderData: keepPreviousData });
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>

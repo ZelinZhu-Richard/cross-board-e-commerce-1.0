@@ -1,8 +1,7 @@
-import { Controller, Get, Param, Patch, Post, Put, UsePipes } from '@nestjs/common';
+import { Controller, Get, Param, Patch, Post, Put } from '@nestjs/common';
 import { listingAssistSchema, productInputSchema, productStatusSchema, stockSchema, storefrontInputSchema, verificationSchema } from '@zelo/shared';
 import { z } from 'zod';
 import { Me, Only, type OrgActor } from '../auth/session.js';
-import { Storable } from '../core/storable.js';
 import { ZBody, ZQuery } from '../core/validate.js';
 import { Key } from '../core/key.pipe.js';
 import { ListingAssistService } from './listing-assist.service.js';
@@ -14,7 +13,6 @@ const listQuery = z.object({ status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED', '
 
 /** Every role may work on products. The storefront and verification are for the owner and managers. */
 @Controller('manage')
-@UsePipes(Storable)
 @Only('SUPPLIER')
 export class ManageController {
   constructor(private readonly products: ManageProductService, private readonly storefronts: ManageStorefrontService, private readonly assistant: ListingAssistService, private readonly overviews: OverviewService) {}

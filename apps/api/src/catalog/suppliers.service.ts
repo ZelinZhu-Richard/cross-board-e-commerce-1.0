@@ -3,6 +3,7 @@ import type { Capability, Page, Storefront, SupplierCard, supplierQuerySchema } 
 import type { z } from 'zod';
 import type { Actor } from '../auth/session.js';
 import { notFound } from '../core/errors.js';
+import { openSupplier } from '../core/on-sale.js';
 import { PrismaService } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
 import { supplierRef, supplierRefSelect, text } from '../core/views.js';
@@ -15,6 +16,13 @@ const RESPONSE_DAYS = 90;
 const RESPONSE_MIN_SAMPLES = 3;
 const RESPONSE_CACHE_SECONDS = 600;
 const PREVIEWS = 4;
+/** What a declared service is called when someone searches for it. */
+const SERVICE_WORDS: Record<Capability, string> = {
+  OEM: 'oem, contract manufacturing, makes your design, 来样加工, 代工', ODM: 'odm, own designs to rebrand, white label, 提供款式, 贴牌', SAMPLES: 'samples, sampling, 打样, 样品',
+  LOGO: 'your logo, logo printing, branding, 加印标志, 印标, 印logo', PACKAGING: 'custom packaging, packing, 定制包装, 包装定制', SMALL_BATCH: 'small batches, small orders, low minimum, 小批量, 小单',
+};
+/** "Suppliers offering custom packaging": everyone here is a supplier offering something. */
+const ABOUT_ASKING = /\b(offer(s|ing)?|provid(e|es|ing)|who|that|which|can|do|does|compan(y|ies)|makers?|find|show|me)\b|提供|可以|能够|公司|有哪些|寻找/gi;
 const FEATURED = 8;
 
 @Injectable()
@@ -27,7 +35,7 @@ export class SupplierService {
     const ids = [...new Set(orgIds)];
     if (!ids.length) return new Map();
     const [orgs, stats, previews, response] = await Promise.all([
-      this.prisma.organization.findMany({ where: { id: { in: ids }, type: 'SUPPLIER' }, select: { ...supplierRefSelect, supplier: true } }),
+      this.prisma.organization.findMany({ where: { id: { in: ids }, ...openSupplier }, select: { ...supplierRefSelect, supplier: true } }),
       this.prisma.$queryRaw<{ orgId: string; products: number; reviews: number; stars: number; categories: string[] }[]>`
         SELECT p."orgId", count(*)::int AS products, sum(p."ratingCount")::int AS reviews, sum(p."ratingAvg" * p."ratingCount")::float8 AS stars, array_agg(DISTINCT c.slug) AS categories
         FROM "Product" p JOIN "Category" c ON c.id = p."categoryId" WHERE p.status = 'PUBLISHED' AND p."orgId" = ANY(${ids}::text[]) GROUP BY 1`,
@@ -47,7 +55,7 @@ export class SupplierService {
       const pictures = new Map<string, boolean>();
       for (const i of previews) if (i.orgId === o.id) pictures.set(i.url, i.isAi || pictures.get(i.url) === true);
       return [o.id, {
-        ...supplierRef(o), tagline: text(p?.tagline), logoUrl: p?.logoUrl ?? null, bannerUrl: p?.bannerUrl ?? null, foundedYear: p?.foundedYear ?? null,
+        ...supplierRef(o), tagline: text(p?.tagline), logoUrl: p?.logoUrl ?? null, bannerUrl: p?.bannerUrl ?? null, aiImageUrls: p?.aiImageUrls ?? [], foundedYear: p?.foundedYear ?? null,
         monthlyCapacity: p?.monthlyCapacity ?? null, capacityUnit: p?.capacityUnit ?? 'pcs', minOrderQty: p?.minOrderQty ?? null, leadTimeMinDays: p?.leadTimeMinDays ?? null, leadTimeMaxDays: p?.leadTimeMaxDays ?? null,
         capabilities: (p?.capabilities ?? []) as Capability[], categories: s?.categories ?? [], productCount: s?.products ?? 0, ratingAvg: s?.reviews ? s.stars / s.reviews : 0, ratingCount: s?.reviews ?? 0,
         responseMinutes: response.get(o.id) ?? null, previewImages: [...pictures].map(([url, isAi]) => ({ url, isAi })),
@@ -95,14 +103,16 @@ export class SupplierService {
 
   /** Companies with something to show: a published product, or a verified profile. Verified first. */
   async search(q: z.output<typeof supplierQuerySchema>): Promise<Page<SupplierCard>> {
-    const { terms } = parseSearch(q.q ?? '');
+    const said = q.q ?? '';
+    const { terms } = parseSearch(said.replace(ABOUT_ASKING, ' ').trim() || said);
     const index = await this.categories.index();
     const categoryIds = q.category === undefined ? null : index.idsUnder(q.category);
     const kinds = index.words();
     const body = Prisma.sql`lower(concat_ws(E'\n', o.name, o.names->>'en', o.names->>'zh', o.city, s.tagline->>'en', s.tagline->>'zh', s.about->>'en', s.about->>'zh',
+      (SELECT string_agg(k.words, E'\n') FROM unnest(${Object.keys(SERVICE_WORDS)}::text[], ${Object.values(SERVICE_WORDS)}::text[]) AS k(id, words) WHERE k.id = ANY(s.capabilities)),
       (SELECT string_agg(DISTINCT c.words, E'\n') FROM "Product" p JOIN unnest(${kinds.ids}::text[], ${kinds.words}::text[]) AS c(id, words) ON c.id = p."categoryId" WHERE p."orgId" = o.id AND p.status = 'PUBLISHED')))`;
     const where = [
-      Prisma.sql`o.type = 'SUPPLIER' AND (s.status = 'VERIFIED' OR stats.products > 0)`,
+      Prisma.sql`o.type = 'SUPPLIER' AND o."suspendedAt" IS NULL AND (s.status = 'VERIFIED' OR stats.products > 0)`,
       ...(terms.length ? [matchesAll({ near: Prisma.sql`x.body`, body: Prisma.sql`x.body` }, terms)] : []),
       ...(categoryIds ? [Prisma.sql`EXISTS (SELECT 1 FROM "Product" p WHERE p."orgId" = o.id AND p.status = 'PUBLISHED' AND p."categoryId" = ANY(${categoryIds}::text[]))`] : []),
       ...(q.capability ? [Prisma.sql`${q.capability} = ANY(s.capabilities)`] : []),
@@ -129,7 +139,7 @@ export class SupplierService {
   }
 
   async storefront(actor: Actor | null, slug: string): Promise<Storefront> {
-    const o = await this.prisma.organization.findFirst({ where: { slug, type: 'SUPPLIER' }, select: { id: true, isDemo: true, supplier: true } });
+    const o = await this.prisma.organization.findFirst({ where: { slug, ...openSupplier }, select: { id: true, isDemo: true, supplier: true } });
     if (!o?.supplier) throw notFound();
     const p = o.supplier;
     const chosen = p.featuredProductIds;

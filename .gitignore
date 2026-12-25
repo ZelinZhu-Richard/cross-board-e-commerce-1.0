@@ -22,5 +22,9 @@ playwright-report/
 .test-artifacts/
 .claude/settings.local.json
 
+# database and upload copies made by the commands in docs/deploy.md, should they ever land here
+*.dump
+uploads-backup/
+
 # generated code
 apps/api/src/generated/

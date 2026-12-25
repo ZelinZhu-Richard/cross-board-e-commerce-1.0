@@ -25,11 +25,14 @@ function clean(shape: Record<string, { safeParse: (v: unknown) => { success: boo
 export function readProductParams(raw: RawSearch): Params {
   const out = clean(productQuerySchema.shape, PRODUCT_KEYS, raw);
   if (!out.minPrice && !out.maxPrice) delete out.currency;
-  const asked = [raw.asked].flat()[0]?.trim();
-  if (asked) out.asked = asked.slice(0, 400);
-  return out;
+  return { ...out, ...spoken(raw, 'asked', 400) };
 }
-export const readSupplierParams = (raw: RawSearch): Params => clean(supplierQuerySchema.shape, SUPPLIER_KEYS, raw);
+export const readSupplierParams = (raw: RawSearch): Params => ({ ...clean(supplierQuerySchema.shape, SUPPLIER_KEYS, raw), ...spoken(raw, 'asked', 400), ...spoken(raw, 'missed', 200) });
+/** Words shown back to the person: the sentence they `asked`, and the part of it that no supplier's page mentions (`missed`). */
+function spoken(raw: RawSearch, key: 'asked' | 'missed', max: number): Params {
+  const text = [raw[key]].flat()[0]?.trim();
+  return text ? { [key]: text.slice(0, max) } : {};
+}
 
 /** The same search with something changed. Anything but turning the page starts again at page one. */
 export function change(params: Params, patch: Patch): Params {
@@ -45,6 +48,7 @@ export function change(params: Params, patch: Patch): Params {
 export const hrefOf = (path: '/market' | '/suppliers', params: Params) => `${path}${toQuery(params)}`;
 
 /** What to ask the API: the words the person typed (`asked`) are only for showing. */
+export const supplierApiQuery = ({ asked: _asked, missed: _missed, ...rest }: Params, extra: Patch = {}) => toQuery({ ...rest, ...extra });
 export function apiQuery(params: Params, mode: ShopMode, extra: Patch = {}): string {
   const { asked: _asked, ...rest } = params;
   return toQuery({ ...rest, mode, ...extra });

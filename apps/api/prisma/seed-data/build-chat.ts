@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import {
-  detectLocale, extractFigures, quoteBodySchema, quoteTotals, SPEC_FIELDS, SPEC_TEXT_FIELDS, specFieldsSchema, splitByPercent, STAGE_ACTOR, type Locale, type MessageKind, type OrderStage, type SpecFields, type SystemEvent,
+  detectLocale, extractFigures, inTwoLanguages, quoteBodySchema, quoteTotals, SPEC_FIELDS, SPEC_TEXT_FIELDS, specFieldsSchema, splitByPercent, STAGE_ACTOR, type Locale, type MessageKind, type OrderStage, type SpecFields, type SystemEvent, type WordTranslations,
 } from '@zelo/shared';
 import type { Prisma } from '../../src/generated/prisma/client.js';
 import { stageFlow } from '../../src/orders/stages.js';
@@ -151,18 +151,27 @@ class Thread {
     const where = `${this.c.key} quote v${version}`;
     const validUntil = daysFrom(at, q.validDays);
     const fees = q.fees ?? [];
+    const leadTimeFrom = q.leadTimeFrom ?? 'FIRST_PAYMENT';
+    // In a conversation about a product, the quote form names it on the line.
+    const items = q.items.map((i) => ({ ...i, ...(this.c.product ? { productId: id('product', this.c.product) } : {}) }));
     const shippingCost = q.shippingCost ?? 0;
-    const parsed = quoteBodySchema.safeParse({ currency: q.currency, items: q.items, fees, shippingCost, incoterm: q.incoterm, incotermPlace: q.place, leadTimeDays: q.leadTimeDays, validUntil: validUntil.toISOString(), milestones: q.milestones, note: q.note });
+    const parsed = quoteBodySchema.safeParse({ currency: q.currency, items, fees, shippingCost, incoterm: q.incoterm, incotermPlace: q.place, leadTimeDays: q.leadTimeDays, leadTimeFrom, validUntil: validUntil.toISOString(), milestones: q.milestones, note: q.note });
     if (!parsed.success) this.problems.add(where, parsed.error.message);
     this.problems.expect(version > 1 || from.orgId === this.supplier.orgId, where, 'only the supplier opens a quote');
     if (q.note) {
       if (this.readsOther(from.locale) && q.noteTr) this.problems.translation(`${where} note`, q.note, from.locale, q.noteTr);
       else this.problems.add(where, 'the note needs a translation');
     }
+    // Lines and fee names are written in both languages, so only the place and the note are translated.
+    for (const text of [...items.map((i) => i.description), ...fees.map((f) => f.label)]) this.problems.expect(inTwoLanguages(text), where, `not in both languages: ${text}`);
+    const translations: WordTranslations = {};
+    const translate = (text: string, tr: string) => { const from = detectLocale(text)!; (translations[other(from)] ??= {})[text] = { text: tr, issues: null }; };
+    if (this.readsOther(detectLocale(q.place)!)) translate(q.place, q.placeTr);
+    if (q.note && q.noteTr) translate(q.note, q.noteTr);
     const { subtotal, total } = quoteTotals({ items: q.items, fees, shippingCost });
     revisions.push({
-      id: id('revision', this.c.key, version), quoteId, version, proposedByOrgId: from.orgId, createdById: from.id, currency: q.currency, items: json(q.items), fees: json(fees), shippingCost, incoterm: q.incoterm, incotermPlace: q.place,
-      specVersion: this.spec?.version ?? 0, leadTimeDays: q.leadTimeDays, validUntil, milestones: json(q.milestones), note: q.note ?? null, noteLocale: q.note ? from.locale : null, noteTranslations: json(q.noteTr ? { [other(from.locale)]: q.noteTr } : {}), subtotal, total, createdAt: at,
+      id: id('revision', this.c.key, version), quoteId, version, proposedByOrgId: from.orgId, createdById: from.id, currency: q.currency, items: json(items), fees: json(fees), shippingCost, incoterm: q.incoterm, incotermPlace: q.place,
+      specVersion: this.spec?.version ?? 0, leadTimeDays: q.leadTimeDays, leadTimeFrom, validUntil, milestones: json(q.milestones), note: q.note ?? null, noteLocale: q.note ? from.locale : null, translations: json(translations), subtotal, total, createdAt: at,
     });
     if (version === 1) quotes.push({ id: quoteId, number: stableReference('Q', this.c.key), conversationId: this.cid, status: 'OPEN', createdAt: at });
     Object.assign(quotes[0]!, { currentRevision: version, updatedAt: at });

@@ -155,7 +155,7 @@ export class DesignGenerator implements OnApplicationBootstrap {
   }
 }
 
-const REASONS: ErrorCode[] = ['AI_UNAVAILABLE', 'AI_BUDGET_REACHED', 'AI_REFUSED', 'RATE_LIMITED'];
+const REASONS: ErrorCode[] = ['AI_UNAVAILABLE', 'AI_BUDGET_REACHED', 'AI_COMPANY_LIMIT', 'AI_REFUSED', 'RATE_LIMITED'];
 
 /** A stalled picture is failed, not run again: the person decides whether to pay for another try. */
 @Processor(DESIGN_QUEUE, { concurrency: 4, maxStalledCount: 0 })

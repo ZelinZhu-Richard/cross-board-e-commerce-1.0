@@ -30,7 +30,7 @@ function NeedRow({ need: n, chat }: { need: Need; chat: ConversationRow | undefi
       {n.kind === 'QUOTE' && !chat?.productImage ? <OrgMark name={n.name.plain} className="size-14" /> : <Photo image={n.kind === 'QUOTE' ? chat!.productImage : n.order.image} />}
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-medium">{t(`need.${n.kind}`, { name })}</p>
-        <p className="mt-0.5 text-sm text-steel">{n.kind === 'QUOTE' ? t.rich('quoteLine', { number: n.number, when: () => <Time value={n.until} /> }) : <span className="flex flex-wrap gap-x-2.5"><T text={n.order.title} /><span className="data">{n.order.number}</span></span>}</p>
+        <p className="mt-0.5 text-sm text-steel">{n.kind === 'QUOTE' ? t.rich('quoteLine', { number: n.number, when: () => <Time value={n.until} format="full" /> }) : <span className="flex flex-wrap gap-x-2.5"><T text={n.order.title} /><span className="data">{n.order.number}</span></span>}</p>
       </div>
       <div className="flex w-full items-center justify-between gap-5 pl-[4.75rem] sm:w-auto sm:pl-0"><Money amount={n.money.amount} currency={n.money.currency} className="font-semibold" /><Button asChild size="sm" className="h-10 sm:min-w-32"><Link href={n.href} aria-label={`${t(`act.${n.kind}`)}: ${t(`need.${n.kind}`, { name })}`}>{t(`act.${n.kind}`)}</Link></Button></div>
     </li>

@@ -5,7 +5,8 @@ import type { z } from 'zod';
 import { OrgGuard } from '../chat/chat.controller.js';
 import { AuditService } from '../core/audit.js';
 import { AppError, notFound } from '../core/errors.js';
-import { secretToken, sha256 } from '../core/ids.js';
+import { secretToken, sha256, visitorAddress } from '../core/ids.js';
+import { Key } from '../core/key.pipe.js';
 import { PrismaService } from '../core/prisma.js';
 import { ZBody } from '../core/validate.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -13,7 +14,7 @@ import { RealtimeService } from '../realtime/realtime.service.js';
 import { AuthService } from './auth.service.js';
 import { Me, Public, requireRole, SessionService, type Actor, type OrgActor } from './session.js';
 
-const meta = (req: Request) => ({ ip: req.ip ?? 'unknown', userAgent: req.headers['user-agent'] });
+const meta = (req: Request) => ({ ip: visitorAddress(req.ip), userAgent: req.headers['user-agent'] });
 
 @Controller('auth')
 export class AuthController {
@@ -66,7 +67,7 @@ export class TeamController {
     return rows.map((r) => ({ id: r.id, role: r.role, createdBy: names.get(r.createdBy) ?? '', mayRevoke: actor.org.role === 'OWNER' || r.createdBy === actor.userId, expiresAt: r.expiresAt.toISOString() }));
   }
   @Delete('invites/:id') @UseGuards(OrgGuard)
-  async revoke(@Me() actor: OrgActor, @Param('id') id: string) {
+  async revoke(@Me() actor: OrgActor, @Param('id', Key) id: string) {
     requireRole(actor, 'OWNER', 'MANAGER');
     const gone = await this.prisma.invite.deleteMany({ where: { id, orgId: actor.org.id, acceptedAt: null, ...(actor.org.role === 'OWNER' ? {} : { createdBy: actor.userId }) } });
     if (!gone.count) throw notFound();
@@ -84,14 +85,14 @@ export class TeamController {
   private dropInvites(orgId: string, createdBy: string) { return this.prisma.invite.deleteMany({ where: { orgId, createdBy, acceptedAt: null } }); }
 
   @Patch(':id') @UseGuards(OrgGuard)
-  async role(@Me() actor: OrgActor, @Param('id') id: string, @ZBody(updateTeamMemberSchema) body: z.output<typeof updateTeamMemberSchema>) {
+  async role(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(updateTeamMemberSchema) body: z.output<typeof updateTeamMemberSchema>) {
     const m = await this.target(actor, id);
     if (body.role === 'AGENT') await this.dropInvites(actor.org.id, m.userId);
     await this.audit.write(actor.userId, 'team.role', id, { role: body.role });
     return memberView(await this.prisma.membership.update({ where: { id }, data: { role: body.role }, include: memberInclude }));
   }
   @Delete(':id') @UseGuards(OrgGuard)
-  async remove(@Me() actor: OrgActor, @Param('id') id: string) {
+  async remove(@Me() actor: OrgActor, @Param('id', Key) id: string) {
     const m = await this.target(actor, id);
     // Links they made would let them, or a friend, straight back in.
     await this.prisma.$transaction([this.dropInvites(actor.org.id, m.userId), this.prisma.membership.delete({ where: { id } }), this.prisma.session.deleteMany({ where: { userId: m.userId, orgId: actor.org.id } })]);
@@ -122,7 +123,7 @@ export class AddressController {
     });
   }
   @Post() create(@Me() actor: Actor, @ZBody(addressSchema) body: z.output<typeof addressSchema>) { return this.save(actor.userId, null, body); }
-  @Patch(':id') edit(@Me() actor: Actor, @Param('id') id: string, @ZBody(addressSchema) body: z.output<typeof addressSchema>) { return this.save(actor.userId, id, body); }
+  @Patch(':id') edit(@Me() actor: Actor, @Param('id', Key) id: string, @ZBody(addressSchema) body: z.output<typeof addressSchema>) { return this.save(actor.userId, id, body); }
   @Delete(':id')
-  async remove(@Me() actor: Actor, @Param('id') id: string) { if (!(await this.prisma.address.deleteMany({ where: { id, userId: actor.userId } })).count) throw notFound(); return { ok: true }; }
+  async remove(@Me() actor: Actor, @Param('id', Key) id: string) { if (!(await this.prisma.address.deleteMany({ where: { id, userId: actor.userId } })).count) throw notFound(); return { ok: true }; }
 }

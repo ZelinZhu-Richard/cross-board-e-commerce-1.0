@@ -2,17 +2,18 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { ImagePlus, LoaderCircle, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { PICTURE_ACCEPT } from '@zelo/shared';
 import { cn } from '@/lib/cn';
 import { Button, IconButton, type ButtonProps } from '@/components/ui/button';
 import { useErrorText } from '@/components/ui/feedback';
-import { PICTURES, type Uploads } from './use-uploads';
+import type { Uploads } from './use-uploads';
 
 /** A button that opens the file chooser. */
 export function PickButton({ onFiles, multiple, children, ...button }: { onFiles: (files: File[]) => void; multiple?: boolean; children: ReactNode } & Omit<ButtonProps, 'onClick' | 'asChild'>) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <input ref={input} type="file" accept={PICTURES} multiple={multiple} hidden tabIndex={-1} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; if (files.length) onFiles(files); }} />
+      <input ref={input} type="file" accept={PICTURE_ACCEPT} multiple={multiple} hidden tabIndex={-1} onChange={(e) => { const files = [...(e.target.files ?? [])]; e.target.value = ''; if (files.length) onFiles(files); }} />
       <Button variant="secondary" icon={<ImagePlus className="size-4.5" aria-hidden />} {...button} onClick={() => input.current?.click()}>{children}</Button>
     </>
   );

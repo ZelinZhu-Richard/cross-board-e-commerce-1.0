@@ -4,7 +4,7 @@ import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import { formatMoney, type Currency, type Locale, type SupplierOverview } from '@zelo/shared';
 import { Money } from '@/components/ui/money';
 import { formatTime } from '@/components/ui/time';
-import { axisTicks } from './chart-scale';
+import { axisTicks, labelledDays, labelWidth } from './chart-scale';
 
 const H = 208;
 const TOP = 12;
@@ -35,7 +35,7 @@ export function RevenueChart({ daily, currency }: { daily: SupplierOverview['dai
   const bar = Math.min(24, Math.max(3, slot - 2));
   const y = (v: number) => TOP + (H - TOP - BOTTOM) * (1 - v / top);
   const axis = (v: number) => format.number(v / 100, { style: 'currency', currency, notation: top / 100 >= 10_000 ? 'compact' : 'standard', maximumFractionDigits: top < 1000 ? 2 : top / 100 >= 10_000 ? 1 : 0 });
-  const every = Math.ceil(76 / slot);
+  const labelled = new Set(labelledDays(daily.length, slot, Math.max(...daily.map((d) => labelWidth(day(d.date))))));
   const move = (e: KeyboardEvent) => {
     const to = { ArrowLeft: (at ?? daily.length) - 1, ArrowRight: (at ?? -1) + 1, Home: 0, End: daily.length - 1 }[e.key];
     if (e.key === 'Escape') setAt(null);
@@ -59,7 +59,7 @@ export function RevenueChart({ daily, currency }: { daily: SupplierOverview['dai
               <g key={d.date} onPointerEnter={() => setAt(i)} onPointerDown={() => setAt(i)}>
                 <rect x={LEFT + slot * i} y={TOP} width={slot} height={H - TOP - BOTTOM} className={at === i ? 'fill-navy-tint' : 'fill-transparent'} />
                 {d.revenue > 0 && <path d={`M${x},${H - BOTTOM} v${-(h - r)} q0,${-r} ${r},${-r} h${bar - 2 * r} q${r},0 ${r},${r} v${h - r} z`} className="fill-navy" />}
-                {(daily.length - 1 - i) % every === 0 && (i === daily.length - 1 || width - x - bar / 2 > 84) && <text x={Math.min(width - 2, x + bar / 2)} y={H - 6} textAnchor={i === daily.length - 1 ? 'end' : 'middle'} className="fill-steel">{day(d.date)}</text>}
+                {labelled.has(i) && <text x={i === daily.length - 1 ? width : x + bar / 2} y={H - 6} textAnchor={i === daily.length - 1 ? 'end' : 'middle'} className="fill-steel">{day(d.date)}</text>}
               </g>
             );
           })}

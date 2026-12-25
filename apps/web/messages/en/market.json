@@ -69,14 +69,15 @@
   },
   "understand": {
     "action": "Understand my request",
-    "offer": "This reads like a full request. AI can turn it into filters for quantity, price and timing, and you can undo any of them.",
+    "offer": "This reads like a full request. AI can turn it into filters, such as quantity, price, timing or a service, and you can undo any of them.",
     "unavailable": "AI could not read your request just now. The results below use your words exactly as typed.",
     "askSuppliers": "Send it to suppliers instead",
     "readTitle": "Filters read from your request",
     "quoted": "“{text}”",
     "found": "What we understood",
     "check": "AI set these filters. Remove any that are wrong, or",
-    "useMyWords": "search for the exact words"
+    "useMyWords": "search for the exact words",
+    "missed": "No supplier page mentions “{words}”, so this list does not take it into account. Ask the suppliers about it."
   },
   "empty": {
     "widen": "Take away one filter to see matches",

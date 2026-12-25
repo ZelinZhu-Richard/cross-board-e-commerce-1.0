@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import type { InvitePreview, Me } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
 import { api } from '@/lib/api';
+import { forgetDrafts } from '@/lib/drafts';
+import { forgetChat, hasUnsent } from '@/components/chat/chat-session';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/feedback';
 import { homeFor } from './next-path';
@@ -13,9 +15,11 @@ export function InviteChoice({ me, invite, role }: { me: Me; invite: InvitePrevi
   const t = useTranslations('account.invite');
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const chat = useTranslations('chat');
   const leave = async () => {
+    if (hasUnsent() && !window.confirm(chat('signOutUnsent'))) return;
     setBusy(true);
-    try { await api.post('/auth/logout'); window.location.reload(); } catch (e) { toast.fail(e); setBusy(false); }
+    try { await api.post('/auth/logout'); forgetChat(); forgetDrafts(); window.location.reload(); } catch (e) { toast.fail(e); setBusy(false); }
   };
   return (
     <div className="shell py-12 md:py-20">

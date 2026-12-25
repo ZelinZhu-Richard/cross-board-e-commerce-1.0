@@ -17,7 +17,7 @@ async function product(title: string, who = supplier) {
   n += 1;
   const body = {
     categoryId, sku: `CA-${n}`, title: { en: title }, description: { en: 'Plain words' }, currency: 'USD', retailPrice: 1000, samplePrice: 500, moq: 1, priceTiers: [{ minQty: 10, unitPrice: 800 }], leadTimeMinDays: 1, leadTimeMaxDays: 9, readyToShip: true, customizable: true,
-    weightGrams: null, retailShipping: 0, specs: [], tags: [], images: [{ url: `https://example.test/${n}.jpg` }], variants: [{ sku: 'A', options: {}, priceDelta: 0, stock: 10 }],
+    weightGrams: null, retailShipping: 0, specs: [], tags: [], images: [{ url: `https://images.unsplash.com/${n}.jpg` }], variants: [{ sku: 'A', options: {}, priceDelta: 0, stock: 10 }],
   };
   const made = await who.post('/manage/products', body);
   expect(made.status, JSON.stringify(made.body)).toBe(201);
@@ -149,7 +149,7 @@ describe('hostile input', () => {
     }
     const paths = await Promise.all([admin.post('/admin/products/%00/block', { blocked: true }), admin.post('/admin/users/%00/disable', { disabled: true }), admin.post('/admin/reports/%00/resolve'), admin.post('/admin/suppliers/%00/decision', { status: 'VERIFIED', seen: { name: 'x', names: {}, licenseNumber: null } })]);
     expect(paths.map((r) => r.status)).toEqual([404, 404, 404, 404]);
-    for (const list of ['products', 'users']) expect((await admin.get(`/admin/${list}?q=%00`)).status).toBe(200);
+    for (const list of ['products', 'users']) expect((await admin.get(`/admin/${list}?q=%00`)).status).toBe(400);
     // Sent by hand, because the test client cannot write anything this deep either.
     const deep = await fetch(`${t.url}/api/search/interpret`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: `{"locale":"en","text":${'['.repeat(20_000)}${']'.repeat(20_000)}}` });
     expect(deep.status).toBe(400);

@@ -1,7 +1,20 @@
 import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { isIPv6 } from 'node:net';
 
 export const secretToken = () => randomBytes(32).toString('base64url');
 export const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
+
+/** Who limits per address count as one visitor. A home or phone on IPv6 has a whole /64 block to itself, so one address there says nothing. */
+export function visitorAddress(ip: string | undefined): string {
+  if (!ip) return 'unknown';
+  const v4 = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(ip)?.[1];
+  if (v4 || !isIPv6(ip)) return v4 ?? ip;
+  const [head = '', tail] = ip.split('%')[0]!.toLowerCase().split('::');
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === undefined ? left : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, '')).join(':')}::/64`;
+}
 
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 /** Human-friendly reference such as Q-7KM4XP2A. Uniqueness is enforced by the database. */

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { CategoryNode, LocalizedText } from '@zelo/shared';
+import { onSale } from '../core/on-sale.js';
 import { PrismaService } from '../core/prisma.js';
 import { text } from '../core/views.js';
 import type { Category } from '../generated/prisma/client.js';
@@ -57,7 +58,7 @@ export class CategoryService {
   async index() { return new CategoryIndex(await this.prisma.category.findMany({ orderBy: [{ sortOrder: 'asc' }, { slug: 'asc' }] })); }
 
   async tree(): Promise<CategoryNode[]> {
-    const [index, counts] = await Promise.all([this.index(), this.prisma.product.groupBy({ by: ['categoryId'], where: { status: 'PUBLISHED' }, _count: { _all: true } })]);
+    const [index, counts] = await Promise.all([this.index(), this.prisma.product.groupBy({ by: ['categoryId'], where: onSale, _count: { _all: true } })]);
     const total = index.rollUp(new Map(counts.map((c) => [c.categoryId, c._count._all])));
     const node = (c: Category): CategoryNode => ({ id: c.id, slug: c.slug, names: text(c.names), imageUrl: c.imageUrl, productCount: total.get(c.id) ?? 0, children: index.children(c.id).map(node) });
     return index.children(null).map(node);

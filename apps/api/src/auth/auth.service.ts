@@ -18,6 +18,8 @@ import { SessionService, type Actor } from './session.js';
 /** OWASP-recommended argon2id settings. */
 const ARGON = { memoryCost: 19_456, timeCost: 2, parallelism: 1 };
 export const hashPassword = (p: string) => hash(p, ARGON);
+/** How long a place someone signed in from is remembered, as a hash only. */
+const KNOWN_ADDRESS_SECONDS = 90 * 86_400;
 /** Fixed demo accounts, made by the seed. They have no password, so only the demo button opens them. */
 export const DEMO_EMAILS = { buyer: 'buyer@demo.zelo.test', supplier: 'supplier@demo.zelo.test', admin: 'admin@demo.zelo.test' } as const;
 
@@ -75,11 +77,16 @@ export class AuthService {
   }
 
   async login(email: string, password: string, res: Response, meta: { ip: string; userAgent?: string }) {
-    await this.redis.limit('login-email', sha256(email), 10, 900);
-    await this.redis.limit('login-ip', meta.ip, this.perAddress(100), 900);
+    // Only failures count, per email and address together: whoever guesses locks out themselves, not the owner of the email.
+    // The limit for the email alone is for guessing from many addresses at once, and never applies where its owner has signed in before.
+    const pair = sha256(`${email}|${meta.ip}`);
+    const known = this.redis.key('signed-in-from', pair);
+    const counted = [await this.redis.limit('login-pair', pair, 10, 900), await this.redis.limit('login-ip', meta.ip, this.perAddress(100), 900)];
+    if (!(await this.redis.client.exists(known))) counted.push(await this.redis.limit('login-email', sha256(email), 100, 3600));
     const user = await this.prisma.user.findUnique({ where: { email }, include: { memberships: { orderBy: { createdAt: 'asc' }, take: 1 } } });
     const ok = await verify(user?.passwordHash ?? (await this.decoy), password).catch(() => false);
     if (!user?.passwordHash || !ok) throw new AppError('BAD_CREDENTIALS');
+    await Promise.all([...counted.map((c) => this.redis.forgive(c)), this.redis.client.set(known, '1', 'EX', KNOWN_ADDRESS_SECONDS)]);
     if (user.disabledAt) throw new AppError('ACCOUNT_DISABLED');
     const orgId = user.memberships[0]?.orgId ?? null;
     await this.sessions.start(res, user.id, orgId, meta.userAgent);
@@ -99,7 +106,7 @@ export class AuthService {
   async me(userId: string, orgId: string | null): Promise<Me> {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, include: { memberships: { where: { orgId: orgId ?? '' }, include: { org: true } } } });
     const m = user.memberships[0];
-    const org = m ? { id: m.org.id, type: m.org.type, slug: m.org.slug, name: m.org.name, names: text(m.org.names), role: m.role } : null;
+    const org = m ? { id: m.org.id, type: m.org.type, slug: m.org.slug, name: m.org.name, names: text(m.org.names), role: m.role, ...(m.org.suspendedAt ? { suspended: { reason: m.org.suspendReason ?? '' } } : {}) } : null;
     const [notifications, cartCount, unread] = await Promise.all([
       this.prisma.notification.count({ where: { userId, readAt: null } }),
       this.prisma.cartItem.count({ where: { userId } }),

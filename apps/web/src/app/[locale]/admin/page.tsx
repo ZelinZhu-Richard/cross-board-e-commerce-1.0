@@ -8,7 +8,7 @@ import { getOverview, requireAdmin } from '@/components/admin/data';
 import { formatUsd, sharePercent } from '@/components/admin/format';
 import { AdminHeading } from '@/components/admin/heading';
 import { SpendChart } from '@/components/admin/spend-chart';
-import { DemoBadge } from '@/components/admin/status';
+import { DemoBadge } from '@/components/ui/misc';
 import { Button } from '@/components/ui/button';
 import { Time } from '@/components/ui/time';
 

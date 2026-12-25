@@ -24,7 +24,7 @@ async function product(o: ProductOptions = {}) {
       slug: `p-${n}`, sku: `SKU-${n}`, orgId: (o.owner ?? supplier).me.org!.id, categoryId, status: 'PUBLISHED', currency: o.currency ?? 'USD',
       retailPrice: o.retailPrice === undefined ? 1000 : o.retailPrice, samplePrice: o.samplePrice === undefined ? 1500 : o.samplePrice, readyToShip: o.readyToShip ?? true, retailShipping: o.retailShipping ?? 500,
       translations: { create: [{ locale: 'en', title: `Tote ${n}`, description: '' }, { locale: 'zh', title: `手袋 ${n}`, description: '' }] },
-      images: { create: { url: `https://img.example/${n}.jpg` } },
+      images: { create: { url: `https://images.unsplash.com/${n}.jpg` } },
       priceTiers: { create: (o.tiers ?? []).map(([minQty, unitPrice]) => ({ minQty, unitPrice })) },
       variants: { create: (o.variants ?? [{ stock: 10 }]).map((v, i) => ({ sku: `V${i}`, options: { size: `S${i}`, color: { en: 'Navy' } }, stock: v.stock, priceDelta: v.priceDelta ?? 0, sortOrder: i })) },
     },
@@ -70,7 +70,7 @@ async function customOrder(b: TestUser, o: { design?: boolean; milestones?: [str
   const total = steps.reduce((s, [, a]) => s + a, 0);
   const order = await t.prisma.order.create({
     data: {
-      number: `O-T${n}`, kind: 'WHOLESALE', buyerOrgId: b.me.org!.id, supplierOrgId: supplier.me.org!.id, placedById: b.me.id, conversationId: conversation.id, quoteId: quote.id, designVersionId: design?.versions[0]!.id,
+      number: `O-T${n}`, kind: 'WHOLESALE', buyerOrgId: b.me.org!.id, supplierOrgId: supplier.me.org!.id, placedById: b.me.id, conversationId: conversation.id, quoteId: quote.id, designs: { create: (design?.versions ?? []).map((v) => ({ versionId: v.id })) },
       specSnapshot: { product: 'Tote' }, currency: 'USD', subtotal: total, total, items: { create: { title: { en: 'Custom tote' }, quantity: 100, unitPrice: total / 100, lineTotal: total } },
       events: { create: { stage: 'PLACED', actorId: b.me.id } }, payments: { create: steps.map(([label, amount], i) => ({ sequence: i + 1, label, amount, currency: 'USD' })) },
     },
@@ -291,8 +291,8 @@ describe('pictures on orders', () => {
     const b = await buyer();
     const { order: o } = await customOrder(b, { design: true });
     const file = await t.prisma.fileAsset.create({ data: { purpose: 'DESIGN', storageKey: `k-${o.id}`, name: 'v1.webp', mime: 'image/webp', size: 1, isAi: true, uploaderId: b.me.id, orgId: b.me.org!.id } });
-    await t.prisma.designVersion.updateMany({ where: { orders: { some: { id: o.id } } }, data: { fileId: file.id } });
-    expect((await view(b, o.id)).designImage).toEqual({ url: `/api/files/${file.id}`, isAi: true });
+    await t.prisma.designVersion.updateMany({ where: { orders: { some: { orderId: o.id } } }, data: { fileId: file.id } });
+    expect((await view(b, o.id)).designs).toMatchObject([{ title: 'Logo', version: 1, image: { url: `/api/files/${file.id}`, isAi: true } }]);
   });
 });
 
@@ -536,7 +536,7 @@ describe('cancelling', () => {
     expect((await pay(b, o!)).body.code).toBe('ORDER_STATE');
   });
 
-  it('closes a cart order nobody paid for two days, once, and puts the goods back on sale', async () => {
+  it('closes a cart order nobody paid in time, once, and puts the goods back on sale', async () => {
     const b = await buyer();
     const p = await product({ variants: [{ stock: 10 }] });
     const [late] = await buy(b, [p.v[0]!, 4]);
@@ -544,10 +544,11 @@ describe('cancelling', () => {
     const [fresh] = await buy(b, [p.v[0]!, 2]);
     const { order: quoted } = await customOrder(b);
     await pay(b, paid!).expect(201);
-    expect(late!.payBy).toBe(new Date(Date.parse(late!.createdAt) + 48 * 3_600_000).toISOString());
+    // A few pieces are held for two hours.
+    expect(Date.parse(late!.payBy!) - Date.parse(late!.createdAt)).toBeLessThan(2 * 3_600_000 + 1000);
+    expect(Date.parse(late!.payBy!) - Date.parse(late!.createdAt)).toBeGreaterThan(2 * 3_600_000 - 5000);
     expect((await view(b, paid!.id)).payBy).toBeNull();
-    const long = new Date(Date.now() - 49 * 3_600_000);
-    await t.prisma.order.updateMany({ where: { id: { in: [late!.id, paid!.id, quoted.id] } }, data: { createdAt: long } });
+    await t.prisma.order.updateMany({ where: { id: { in: [late!.id, paid!.id] } }, data: { payBy: new Date(Date.now() - 1000) } });
     const orders = t.app.get(OrdersService);
     // Two servers sweep at the same time, and the buyer tries to pay in that moment.
     const [x, y] = await Promise.all([orders.releaseUnpaid(), orders.releaseUnpaid()]);

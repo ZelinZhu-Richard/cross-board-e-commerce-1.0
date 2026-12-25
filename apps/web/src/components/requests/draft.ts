@@ -1,4 +1,5 @@
 import { detectLocale, rfqSchema, type Currency, type ImageView, type Locale, type LocalizedText, type RfqInput, type SupplierRef } from '@zelo/shared';
+import { adoptGuestDraft, dropDraft, readDraft, writeDraft } from '@/lib/drafts';
 import { toCount, toMinor } from '@/lib/parse';
 
 /** The sheet of optional details, in the order a factory reads them. Lengths follow the contract. */
@@ -59,7 +60,7 @@ export function toRfqInput(d: RfqDraft, reader: Locale, today: string, endOfDay:
   return wrong.size ? { wrong: [...wrong] } : { input };
 }
 
-/* Kept in this tab only, so a failed send or a trip to the sign-in page costs nobody their words. */
+/* Kept in this tab only and for this person only, so a failed send or a trip to the sign-in page costs nobody their words. */
 const KEY = 'rfq-draft';
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 
@@ -73,6 +74,10 @@ export function parseDraft(raw: string | null, origin: string, blank: RfqDraft):
     return { ...blank, ...(d as unknown as RfqDraft) };
   } catch { return null; }
 }
-export const loadDraft = (origin: string, blank: RfqDraft) => { try { return parseDraft(sessionStorage.getItem(KEY), origin, blank); } catch { return null; } };
-export function keepDraft(origin: string, draft: RfqDraft) { try { sessionStorage.setItem(KEY, JSON.stringify({ origin, draft })); } catch { /* private window */ } }
-export function forgetDraft() { try { sessionStorage.removeItem(KEY); } catch { /* private window */ } }
+/** `userId` is null for a visitor, whose words follow them through the sign-in page. */
+export function loadDraft(userId: string | null, origin: string, blank: RfqDraft): RfqDraft | null {
+  if (userId) adoptGuestDraft(userId, KEY);
+  return parseDraft(readDraft(userId, KEY), origin, blank);
+}
+export const keepDraft = (userId: string | null, origin: string, draft: RfqDraft) => writeDraft(userId, KEY, JSON.stringify({ origin, draft }));
+export const forgetDraft = (userId: string | null) => dropDraft(userId, KEY);

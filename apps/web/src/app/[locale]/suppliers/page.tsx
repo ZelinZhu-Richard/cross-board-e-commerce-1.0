@@ -2,9 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { pickText, type CategoryNode, type Locale, type Page, type ProductSearchResult, type SupplierCard } from '@zelo/shared';
 import { redirect } from '@/i18n/routing';
-import { toQuery } from '@/lib/api';
 import { serverGet } from '@/lib/server-api';
-import { change, hrefOf, readSupplierParams, type RawSearch } from '@/components/market/query';
+import { change, hrefOf, readSupplierParams, supplierApiQuery, type RawSearch } from '@/components/market/query';
 import { SuppliersScreen } from '@/components/market/suppliers-screen';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<RawSearch> };
@@ -19,7 +18,7 @@ export default async function SuppliersPage({ params, searchParams }: Props) {
   setRequestLocale(locale);
   const query = readSupplierParams(await searchParams);
   const [result, categories, products] = await Promise.all([
-    serverGet<Page<SupplierCard>>(`/suppliers${toQuery({ ...query, pageSize: 18 })}`),
+    serverGet<Page<SupplierCard>>(`/suppliers${supplierApiQuery(query, { pageSize: 18 })}`),
     serverGet<CategoryNode[]>('/categories'),
     // Supplier search has no facets, so the countries come from the goods on sale.
     serverGet<ProductSearchResult>('/products?pageSize=1'),

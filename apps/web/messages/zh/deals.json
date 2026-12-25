@@ -91,7 +91,13 @@
     "description": "品名及说明",
     "quantity": "数量",
     "unitPrice": "单价",
-    "hint": { "TARGET": "买家目标价", "LIST": "您的标价（数量 {count, number}）", "use": "采用", "useThis": "采用 {price} 作为单价", "otherCurrency": "币种不同" },
+    "hint": {
+      "TARGET": "买家目标价",
+      "LIST": "您的标价（数量 {count, number}）",
+      "use": "采用",
+      "useThis": "采用 {price} 作为单价",
+      "otherCurrency": "币种不同"
+    },
     "removeItem": "删除此项",
     "addItem": "添加一项",
     "fees": "一次性费用",
@@ -109,7 +115,6 @@
     "shippingHint": "不含运费请留空。",
     "notIncluded": "不含",
     "leadTime": "生产周期",
-    "leadTimeHint": "自首笔付款起的天数。",
     "days": "{count} 天",
     "incoterm": "贸易条款",
     "incoterms": {
@@ -125,8 +130,7 @@
     "terms": {
       "full": "100% 预付",
       "d30": "30% 定金，发货前付 70%",
-      "d50": "50% 定金，发货前付 50%",
-      "same": "沿用当前付款方式"
+      "d50": "50% 定金，发货前付 50%"
     },
     "steps": {
       "FULL": "全款",
@@ -176,7 +180,56 @@
     "sheetNone": "本报价发出时尚无订单要求，订单中不会包含。如需包含，请发起还价。",
     "sheetNew": "您填写期间，订单要求已更新至第 {n} 版，请先查看再发送报价。",
     "sheetRead": "按第 {n} 版报价",
-    "onSheet": "本报价依据第 {n} 版订单要求"
+    "onSheet": "本报价依据第 {n} 版订单要求",
+    "added": "本次新增",
+    "removed": "已删除",
+    "none": "无",
+    "version": "第 {n} 版",
+    "currencyChanged": "币种已由 {from} 改为 {to}，所有金额现均以 {to} 计。",
+    "listed": "在售商品：{title}",
+    "listedHere": "本次沟通的商品",
+    "nowListed": "现为在售商品",
+    "notListed": "不再是在售商品",
+    "isListed": "即在售商品“{title}”",
+    "daysFrom": {
+      "FIRST_PAYMENT": "自首笔付款起 {count} 天",
+      "SAMPLE_APPROVAL": "自样品确认起 {count} 天"
+    },
+    "leadTimeDays": "生产周期（天）",
+    "leadTimeFrom": "起算时间",
+    "leadTimeStarts": {
+      "FIRST_PAYMENT": "首笔付款",
+      "SAMPLE_APPROVAL": "样品确认"
+    },
+    "paymentChanged": "付款方式有变动",
+    "sheet": "订单要求",
+    "designs": "随订单执行的设计稿",
+    "designNamed": "{title}，第 {n} 版",
+    "designsHint": "订单按勾选的设计稿生产。之后双方确认的设计稿，可在打样前于订单页面添加。",
+    "designsNone": "目前没有双方都已确认的设计稿。之后确认的设计稿，可在打样前于订单页面添加。",
+    "designOpen": "目前未经双方确认",
+    "designBlocks": "本报价中的一份设计稿已不再是双方确认状态。请重新确认，或发送不含该设计稿的报价。",
+    "designsLeftOut": "以下设计稿双方已确认，但不在本报价中：{names}。可在打样前于订单页面添加。",
+    "noteWas": "此前备注为",
+    "noteGone": "本次报价已不含以下备注",
+    "earlierNote": "上次报价的备注，如不保留则不再包含。",
+    "keepNote": "保留此备注",
+    "feeName": "费用名称",
+    "validHint": "以您所在地当日结束为准。",
+    "totalPending": "填完所有价格后显示",
+    "notInChat": "聊天中未提及以下内容，发送前请填写或核对：",
+    "draftFields": {
+      "currency": "币种",
+      "items": "明细",
+      "fees": "一次性费用",
+      "shippingCost": "运费",
+      "incoterm": "贸易条款",
+      "incotermPlace": "港口或地点",
+      "leadTimeDays": "生产周期",
+      "validUntil": "有效期",
+      "milestones": "付款方式"
+    },
+    "removedItem": "已删除："
   },
   "design": {
     "new": "新建设计",

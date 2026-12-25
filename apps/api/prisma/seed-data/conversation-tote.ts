@@ -15,7 +15,7 @@ const third: SpecFields = { ...second, packaging: '折叠，挂纸吊牌（买�
 
 const item = (unitPrice: number) => [{ description: '12 oz canvas tote, printed, with zip pocket / 12安帆布托特包，含丝印和拉链里袋', quantity: 1500, unitPrice }];
 const terms = {
-  currency: 'USD' as const, fees: [{ kind: 'CUSTOM' as const, label: 'Screen fee / 丝印网版费', amount: 4500 }], incoterm: 'FOB' as const, place: 'Nansha', validDays: 14,
+  currency: 'USD' as const, fees: [{ kind: 'CUSTOM' as const, label: 'Screen fee / 丝印网版费', amount: 4500 }], incoterm: 'FOB' as const, place: 'Nansha', placeTr: '南沙', validDays: 14,
   milestones: [{ label: 'DEPOSIT' as const, percent: 30 }, { label: 'BALANCE' as const, percent: 70 }],
 };
 
@@ -111,7 +111,7 @@ export const TOTE: ConversationSeed = {
     },
     {
       kind: 'quote', from: 'jamie', at: [27, '02:50'],
-      body: { ...terms, items: item(295), leadTimeDays: 25, note: '吊牌由买方提供。交期25天，从确认产前样当天起算。', noteTr: 'Hangtags supplied by the buyer. Lead time is 25 days, counted from the day the pre-production sample is approved.' },
+      body: { ...terms, items: item(295), leadTimeDays: 25, leadTimeFrom: 'SAMPLE_APPROVAL', note: '吊牌由买方提供。交期25天，从确认产前样当天起算。', noteTr: 'Hangtags supplied by the buyer. Lead time is 25 days, counted from the day the pre-production sample is approved.' },
     },
     { kind: 'accept', from: 'nora', at: [27, '18:00'], order: 'tote' },
     { kind: 'pay', from: 'nora', at: [27, '18:04'], sequence: 1 },

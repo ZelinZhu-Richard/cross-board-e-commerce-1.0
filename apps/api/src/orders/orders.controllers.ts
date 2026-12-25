@@ -1,9 +1,8 @@
-import { Controller, Delete, Get, Param, Patch, Post, UseGuards, UsePipes } from '@nestjs/common';
-import { advanceStageSchema, cancelOrderSchema, cartAddSchema, cartUpdateSchema, checkoutSchema, orderAddressSchema, paySchema } from '@zelo/shared';
+import { Controller, Delete, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { advanceStageSchema, cancelOrderSchema, cartAddSchema, cartUpdateSchema, checkoutSchema, orderAddressSchema, orderDesignSchema, paySchema } from '@zelo/shared';
 import { z } from 'zod';
 import { Me, Only, type Actor, type OrgActor } from '../auth/session.js';
 import { OrgGuard } from '../chat/chat.controller.js';
-import { Storable } from '../core/storable.js';
 import { ZBody, ZQuery } from '../core/validate.js';
 import { CartService } from './cart.service.js';
 import { CheckoutService } from './checkout.service.js';
@@ -18,7 +17,6 @@ const listQuery = z.object({
 
 /** Buying is for buyer companies: a supplier account gets 403 on every route here. */
 @Controller()
-@UsePipes(Storable)
 @Only('BUYER')
 export class BuyingController {
   constructor(private readonly cart: CartService, private readonly checkouts: CheckoutService, private readonly overviews: OverviewService) {}
@@ -31,7 +29,6 @@ export class BuyingController {
 }
 
 @Controller('orders')
-@UsePipes(Storable)
 export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
   // Reading is also open to administrators, who may have no company.
@@ -46,6 +43,8 @@ export class OrdersController {
   cancel(@Me() actor: OrgActor, @Param('id') id: string, @ZBody(cancelOrderSchema) body: z.output<typeof cancelOrderSchema>) { return this.orders.cancel(actor, id, body.reason); }
   @Post(':id/address') @UseGuards(OrgGuard)
   address(@Me() actor: OrgActor, @Param('id') id: string, @ZBody(orderAddressSchema) body: z.output<typeof orderAddressSchema>) { return this.orders.setAddress(actor, id, body.address); }
+  @Post(':id/designs') @UseGuards(OrgGuard)
+  design(@Me() actor: OrgActor, @Param('id') id: string, @ZBody(orderDesignSchema) body: z.output<typeof orderDesignSchema>) { return this.orders.addDesign(actor, id, body.versionId); }
   @Post(':id/reorder') @UseGuards(OrgGuard)
   reorder(@Me() actor: OrgActor, @Param('id') id: string) { return this.orders.reorder(actor, id); }
 }

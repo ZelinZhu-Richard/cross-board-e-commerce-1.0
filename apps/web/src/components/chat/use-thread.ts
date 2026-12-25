@@ -1,68 +1,29 @@
 'use client';
-import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { ConversationDetail, ConversationRow, FileView, MessagePage, MessageView, SendMessageInput, TranslationView } from '@zelo/shared';
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import type { ConversationDetail, ConversationRow, MessageView, SendMessageInput, TranslationView } from '@zelo/shared';
 import { api, newId } from '@/lib/api';
+import { useMe } from '@/components/shell/preferences';
 import { useRealtime } from '@/components/shell/realtime';
-import { addPage, drop, EMPTY, hasGap, solidUntil, translate, upsert, type ThreadState } from './thread-state';
-import { Outbox } from './outbox';
+import type { Attachment } from './attachments';
+import { keys, sessionOf } from './chat-session';
+import { EMPTY, type ThreadState } from './thread-state';
 
-export const keys = {
-  thread: (id: string) => ['thread', id] as const,
-  detail: (id: string) => ['conversation', id] as const,
-  list: ['conversations'] as const,
-};
-const PAGE = 50;
-const patch = (client: QueryClient, id: string, fn: (s: ThreadState) => ThreadState) => client.setQueryData<ThreadState>(keys.thread(id), (s) => fn(s ?? EMPTY));
-
-/** One outbox per conversation, kept outside the page so that leaving a chat does not stop what is still going out. */
-const outboxes = new WeakMap<QueryClient, Map<string, Outbox>>();
-function outboxOf(client: QueryClient, id: string): Outbox {
-  let all = outboxes.get(client);
-  if (!all) outboxes.set(client, (all = new Map()));
-  let box = all.get(id);
-  if (!box) all.set(id, (box = new Outbox({ read: () => client.getQueryData<ThreadState>(keys.thread(id)) ?? EMPTY, change: (fn) => void patch(client, id, fn), post: (input) => api.post<MessageView>(`/conversations/${id}/messages`, input) })));
-  return box;
-}
-const unsent = (client: QueryClient) => client.getQueriesData<ThreadState>({ queryKey: ['thread'] }).some(([, s]) => s?.pending.some((p) => p.state !== 'failed'));
-
-/** Load the newest page, or, when some of the thread is already here, only what came after it. */
-async function loadThread(client: QueryClient, id: string, signal?: AbortSignal): Promise<ThreadState> {
-  const held = () => client.getQueryData<ThreadState>(keys.thread(id)) ?? EMPTY;
-  if (!held().messages.length) return addPage(held(), await api.get<MessagePage>(`/conversations/${id}/messages?limit=${PAGE}`, signal), 'latest');
-  let after = solidUntil(held().messages);
-  for (;;) {
-    const page = await api.get<MessagePage>(`/conversations/${id}/messages?after=${after}&limit=100`, signal);
-    // Read the cache again: live messages may have landed while this was loading.
-    const next = addPage(held(), page, 'after');
-    if (page.items.length < 100) return next;
-    after = page.items.at(-1)!.seq;
-    client.setQueryData(keys.thread(id), next);
-  }
-}
+export const useChatSession = () => sessionOf(useQueryClient(), useMe()!.id);
+/** Without a live connection, ask every few seconds instead. */
+const POLL = 5000;
+const SLOW_POLL = 15_000;
 
 /** Mounted once around the message pages. Writes live events into every cached thread and the inbox. */
 export function useChatSync() {
   const client = useQueryClient();
+  const session = useChatSession();
   const { socket } = useRealtime();
-  // Closing the tab would lose what has not gone out yet, so the browser asks first.
-  useEffect(() => {
-    const ask = (e: BeforeUnloadEvent) => { if (unsent(client)) e.preventDefault(); };
-    window.addEventListener('beforeunload', ask);
-    return () => window.removeEventListener('beforeunload', ask);
-  }, [client]);
   useEffect(() => {
     if (!socket) return;
-    const onMessage = (m: MessageView) => {
-      if (client.getQueryData(keys.thread(m.conversationId))) {
-        patch(client, m.conversationId, (s) => upsert(s, [m]));
-        const now = client.getQueryData<ThreadState>(keys.thread(m.conversationId));
-        if (now && hasGap(now.messages)) void client.invalidateQueries({ queryKey: keys.thread(m.conversationId) });
-      }
-      void client.invalidateQueries({ queryKey: keys.list });
-    };
+    const onMessage = (m: MessageView) => { session.receive(m); void client.invalidateQueries({ queryKey: keys.list }); };
     const onTranslation = (e: { conversationId: string; messageId: string; translation: TranslationView }) => {
-      if (client.getQueryData(keys.thread(e.conversationId))) patch(client, e.conversationId, (s) => translate(s, e.messageId, e.translation));
+      session.translated(e.conversationId, e.messageId, e.translation);
       void client.invalidateQueries({ queryKey: keys.list });
     };
     const onRead = (e: { conversationId: string; userId: string; seq: number }) => {
@@ -76,6 +37,8 @@ export function useChatSync() {
     };
     // Every (re)connection: fetch whatever happened while we were away.
     const onConnect = () => { for (const k of ['thread', 'conversation', 'conversations']) void client.invalidateQueries({ queryKey: [k] }); };
+    // Back from another page of the site, where nobody listened.
+    if (socket.connected) onConnect();
     socket.on('connect', onConnect);
     socket.on('message:upsert', onMessage);
     socket.on('translation:update', onTranslation);
@@ -86,46 +49,30 @@ export function useChatSync() {
       socket.off('connect', onConnect); socket.off('message:upsert', onMessage); socket.off('translation:update', onTranslation);
       socket.off('conversation:read', onRead); socket.off('conversation:changed', onChanged); socket.off('presence', onPresence);
     };
-  }, [socket, client]);
+  }, [socket, client, session]);
 }
 
 export function useThread(id: string) {
-  const client = useQueryClient();
+  const session = useChatSession();
   const { status } = useRealtime();
-  const query = useQuery({
-    queryKey: keys.thread(id), queryFn: ({ signal }) => loadThread(client, id, signal), staleTime: 0, gcTime: 30 * 60_000,
-    // Without a live connection, fall back to asking every few seconds.
-    refetchInterval: status === 'live' ? false : 5000,
+  const { data, error, refetch } = useQuery<ThreadState>({
+    queryKey: keys.thread(id), queryFn: ({ signal }) => session.load(id, signal), staleTime: 0, gcTime: 30 * 60_000,
+    refetchInterval: status === 'live' ? false : POLL,
   });
-  const state = query.data ?? EMPTY;
+  const state = data ?? EMPTY;
+  const pending = useSyncExternalStore(session.store.subscribe, () => session.store.of(id), () => session.store.of(id));
 
-  // Back online, by any sign: send what is waiting at once.
-  useEffect(() => {
-    const nudge = () => outboxOf(client, id).nudge();
-    if (status === 'live') nudge();
-    window.addEventListener('online', nudge);
-    return () => window.removeEventListener('online', nudge);
-  }, [status, client, id]);
-
-  const older = useRef(false);
-  const loadOlder = useCallback(async () => {
-    const s = client.getQueryData<ThreadState>(keys.thread(id));
-    if (older.current || !s?.hasMoreBefore) return;
-    older.current = true;
-    try {
-      const page = await api.get<MessagePage>(`/conversations/${id}/messages?before=${s.messages[0]!.seq}&limit=${PAGE}`);
-      patch(client, id, (x) => addPage(x, page, 'before'));
-    } finally { older.current = false; }
-  }, [client, id]);
-
-  return useMemo(() => ({
-    ...state, isLoading: query.isPending, error: query.error, reload: () => void query.refetch(), loadOlder,
-    send: (input: Omit<SendMessageInput, 'clientId'>, files: FileView[] = []) => { const clientId = newId(); return outboxOf(client, id).add({ clientId, input: { ...input, clientId }, files, createdAt: new Date().toISOString() }); },
-    retry: (clientId: string) => outboxOf(client, id).retry(clientId),
-    discard: (clientId: string) => patch(client, id, (s) => drop(s, clientId)),
-    setTranslation: (messageId: string, t: TranslationView) => patch(client, id, (s) => translate(s, messageId, t)),
-  }), [state, query, loadOlder, client, id]);
+  const older = useCallback((to?: number) => session.older(id, to), [session, id]);
+  const send = useCallback((input: Omit<SendMessageInput, 'clientId' | 'fileIds'>, files: readonly Attachment[] = []) => session.outbox(id).add({ clientId: newId(), input, files: [...files] }), [session, id]);
+  const retry = useCallback((clientId: string) => session.outbox(id).retry(clientId), [session, id]);
+  const discard = useCallback((clientId: string) => session.outbox(id).discard(clientId), [session, id]);
+  const setTranslation = useCallback((messageId: string, t: TranslationView) => session.translated(id, messageId, t), [session, id]);
+  const reload = useCallback(() => void refetch(), [refetch]);
+  return useMemo(() => ({ ...state, pending, error: state.loaded ? null : error, reload, older, send, retry, discard, setTranslation }), [state, pending, error, reload, older, send, retry, discard, setTranslation]);
 }
 export type Thread = ReturnType<typeof useThread>;
 
-export const useConversation = (id: string) => useQuery({ queryKey: keys.detail(id), queryFn: ({ signal }) => api.get<ConversationDetail>(`/conversations/${id}`, signal) });
+export const useConversation = (id: string) => {
+  const { status } = useRealtime();
+  return useQuery({ queryKey: keys.detail(id), queryFn: ({ signal }) => api.get<ConversationDetail>(`/conversations/${id}`, signal), refetchInterval: status === 'live' ? false : SLOW_POLL });
+};

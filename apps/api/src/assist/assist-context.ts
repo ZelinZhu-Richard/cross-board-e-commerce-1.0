@@ -3,6 +3,7 @@ import { SPEC_FIELDS, type Locale, type SpecFields } from '@zelo/shared';
 import type { ConversationAccess } from '../chat/access.js';
 import { PrismaService } from '../core/prisma.js';
 import { asLocale, titleOf } from '../core/views.js';
+import { Wording } from './assist-words.js';
 import { FigureBook } from './figure-book.js';
 
 const MESSAGES = 80;
@@ -29,6 +30,8 @@ export interface AssistContext {
   prompt: string;
   /** Messages the model was shown; evidence may point at these and no others. */
   seqs: Set<number>;
+  /** What those messages say, with their translations: evidence for a field in words must stand in here. */
+  words: Map<number, Wording>;
   /** Figures said in those messages. */
   said: FigureBook;
   /** The same, plus figures from the saved requirement sheet and open offers. Prices only ever come from messages and offers. */
@@ -53,7 +56,7 @@ export class AssistContextService {
   async build({ conversation }: ConversationAccess): Promise<AssistContext> {
     const now = new Date();
     const [rows, c] = await Promise.all([
-      this.prisma.message.findMany({ where: { conversationId: conversation.id, OR: [{ text: { not: null } }, { kind: 'RFQ' }] }, orderBy: { seq: 'desc' }, take: MESSAGES, select: { seq: true, kind: true, text: true, locale: true, senderOrgId: true, createdAt: true } }),
+      this.prisma.message.findMany({ where: { conversationId: conversation.id, OR: [{ text: { not: null } }, { kind: 'RFQ' }] }, orderBy: { seq: 'desc' }, take: MESSAGES, select: { seq: true, kind: true, text: true, locale: true, senderOrgId: true, createdAt: true, translations: { where: { text: { not: null } }, select: { text: true, correctedText: true } } } }),
       this.prisma.conversation.findUniqueOrThrow({
         where: { id: conversation.id },
         include: {
@@ -110,6 +113,7 @@ export class AssistContextService {
 
     const lines: string[] = [];
     const seqs = new Set<number>();
+    const words = new Map<number, Wording>();
     let room = MAX_CHARS - facts.join('\n').length;
     for (const m of rows) {
       // A request for quotation: what the buyer wrote, then the form part.
@@ -121,6 +125,7 @@ export class AssistContextService {
       room -= line.length + 1;
       lines.unshift(line);
       seqs.add(m.seq);
+      words.set(m.seq, new Wording(text, ...m.translations.map((x) => x.correctedText ?? x.text ?? '')));
       const locale: Locale | null = asLocale(m.kind === 'RFQ' ? (c.rfq?.locale ?? null) : m.locale);
       const where = { seq: m.seq, at: m.createdAt };
       said.add(text, locale, where);
@@ -129,6 +134,6 @@ export class AssistContextService {
       shown.addKey(`date:${m.createdAt.toISOString().slice(0, 10)}`, where);
     }
     const prompt = [`<deal_facts>\n${facts.join('\n')}\n</deal_facts>`, `<conversation>\n${lines.join('\n')}\n</conversation>`].join('\n\n');
-    return { prompt, seqs, said, agreed, shown };
+    return { prompt, seqs, words, said, agreed, shown };
   }
 }

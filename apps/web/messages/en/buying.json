@@ -240,8 +240,14 @@
     "whoSupplier": "The supplier does this",
     "whoYou": "You do this",
     "ifDesign": "Only if the order has a design attached",
-    "readyAround": "Planned to be ready around {date}, {days, plural, one {# day} other {# days}} after the first payment.",
-    "leadTime": "Production takes {days, plural, one {# day} other {# days}} from the first payment.",
+    "readyAround": {
+      "FIRST_PAYMENT": "Planned to be ready around {date}, {days, plural, one {# day} other {# days}} after the first payment.",
+      "SAMPLE_APPROVAL": "Planned to be ready around {date}, {days, plural, one {# day} other {# days}} after the sample was approved."
+    },
+    "leadTime": {
+      "FIRST_PAYMENT": "Production takes {days, plural, one {# day} other {# days}} from the first payment.",
+      "SAMPLE_APPROVAL": "Production takes {days, plural, one {# day} other {# days}} from sample approval."
+    },
     "copyTracking": "Copy tracking number",
     "items": "Items",
     "columns": {
@@ -252,7 +258,7 @@
     },
     "agreed": "What was agreed",
     "agreedBody": "The details as they stood when the order was made.",
-    "design": "Approved design",
+    "design": "Approved by both sides",
     "goods": "Goods",
     "shipping": "Shipping",
     "notIncluded": "Not included",
@@ -282,8 +288,18 @@
     "cancelDone": "Order cancelled",
     "cancelledBecause": "Reason: {reason}",
     "adminView": "You are looking at this order as an administrator. Only the two companies can change it, and their chat, details and design stay private.",
-    "cancelledUnpaid": "Nobody paid within {hours, number} hours, so the order was closed and the goods are on sale again.",
-    "payBy": "Unpaid orders are cancelled on <date></date>, and the goods go back on sale."
+    "cancelledUnpaid": "Nobody paid in time, so the order was closed. Any stock it held is on sale again.",
+    "payBy": "Unpaid, this order is cancelled on <date></date>, and any stock it holds goes back on sale.",
+    "terms": "Delivery terms and note",
+    "offerNote": "Note on the accepted offer",
+    "designs": "Designs",
+    "designName": "{title}, version {version}",
+    "designAdded": "Added",
+    "designsToAdd": "Approved, but not on this order",
+    "designsToAddBody": "Both sides approved these in the chat. Add one if this order should be made from it. That is possible until the sample is made.",
+    "addDesign": "Add to order",
+    "addDesignNamed": "Add {title}, version {version}, to the order",
+    "designDone": "Design added to the order"
   },
   "move": {
     "mine": {
@@ -318,7 +334,7 @@
       "PAY_LATER": "The goods ship once this is recorded.",
       "BALANCE": "The goods have arrived. This is the last payment.",
       "ADDRESS": "The supplier is ready to ship and needs to know where to.",
-      "DESIGN_APPROVED": "Look at the design below once more. The supplier works from exactly this picture.",
+      "DESIGN_APPROVED": "Look at every design below once more. The supplier works from exactly these.",
       "SAMPLE_PRODUCTION": "The buyer sees that work has begun. If no sample is needed, go straight to production and say why.",
       "SAMPLE_PRODUCTION_ONLY": "The buyer sees that work has begun.",
       "SAMPLE_APPROVED": "Ask for photos in the chat, or wait until you hold the sample. Production starts from what you approve, and the order cannot be cancelled after that.",
@@ -422,8 +438,8 @@
     "allOrders": "All orders",
     "stepOf": "Step {step} of {steps}",
     "spend": "Paid each month",
-    "spendNote": "Last six months in {currency}, refunds left out. Other currencies are converted at reference rates.",
-    "spend30": "{amount} in the last 30 days",
+    "spendNote": "Payments are simulated in this version. Last six months in {currency}, refunds left out. Other currencies are converted at reference rates.",
+    "spend30": "{amount} in the last 30 days (simulated)",
     "spendTable": "Show as a table",
     "month": "Month",
     "paid": "Paid",

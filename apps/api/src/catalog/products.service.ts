@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { ProductCard, ProductDetail } from '@zelo/shared';
 import type { Actor } from '../auth/session.js';
 import { notFound } from '../core/errors.js';
+import { onSale, P_ON_SALE } from '../core/on-sale.js';
 import { PrismaService } from '../core/prisma.js';
 import { asLocale, text } from '../core/views.js';
 import type { Prisma } from '../generated/prisma/client.js';
@@ -20,16 +21,16 @@ export class ProductService {
   /** Cards in the order asked for. Products taken down since the ids were read are left out. */
   async cards(ids: string[]): Promise<ProductCard[]> {
     if (!ids.length) return [];
-    const rows = await this.prisma.product.findMany({ where: { id: { in: ids }, status: 'PUBLISHED' }, include: cardInclude });
+    const rows = await this.prisma.product.findMany({ where: { id: { in: ids }, ...onSale }, include: cardInclude });
     const byId = new Map(rows.map((r) => [r.id, productCard(r)]));
     return ids.flatMap((id) => byId.get(id) ?? []);
   }
   async list(where: Prisma.ProductWhereInput, orderBy: Prisma.ProductOrderByWithRelationInput[], take: number): Promise<ProductCard[]> {
-    return (await this.prisma.product.findMany({ where: { ...where, status: 'PUBLISHED' }, orderBy: [...orderBy, { id: 'asc' }], take, include: cardInclude })).map(productCard);
+    return (await this.prisma.product.findMany({ where: { ...where, ...onSale }, orderBy: [...orderBy, { id: 'asc' }], take, include: cardInclude })).map(productCard);
   }
 
   async detail(actor: Actor | null, slug: string): Promise<ProductDetail> {
-    const row = await this.prisma.product.findFirst({ where: { slug, status: 'PUBLISHED' }, include: detailInclude });
+    const row = await this.prisma.product.findFirst({ where: { slug, ...onSale }, include: detailInclude });
     if (!row) throw notFound();
     const [view] = await this.details(actor, [row]);
     // A failed history write must never hide the product.
@@ -37,7 +38,7 @@ export class ProductService {
     return view!;
   }
   async compare(actor: Actor | null, ids: string[]): Promise<ProductDetail[]> {
-    const rows = await this.prisma.product.findMany({ where: { id: { in: ids }, status: 'PUBLISHED' }, include: detailInclude });
+    const rows = await this.prisma.product.findMany({ where: { id: { in: ids }, ...onSale }, include: detailInclude });
     const views = await this.details(actor, rows);
     return ids.flatMap((id) => views.find((v) => v.id === id) ?? []);
   }
@@ -64,18 +65,18 @@ export class ProductService {
         SELECT "productId" FROM "RecentView" WHERE "userId" = ${userId} ORDER BY "viewedAt" DESC, "productId" OFFSET ${RECENT_KEPT})`;
   }
   async recent(userId: string, take = RECENT_KEPT): Promise<ProductCard[]> {
-    const rows = await this.prisma.recentView.findMany({ where: { userId, product: { status: 'PUBLISHED' } }, orderBy: { viewedAt: 'desc' }, take, select: { productId: true } });
+    const rows = await this.prisma.recentView.findMany({ where: { userId, product: onSale }, orderBy: { viewedAt: 'desc' }, take, select: { productId: true } });
     return this.cards(rows.map((r) => r.productId));
   }
 
   /** Same category first, then its neighbours under the same parent; more shared tags rank higher. */
   async similar(slug: string): Promise<ProductCard[]> {
-    const p = await this.prisma.product.findFirst({ where: { slug, status: 'PUBLISHED' }, select: { id: true, categoryId: true, tags: true } });
+    const p = await this.prisma.product.findFirst({ where: { slug, ...onSale }, select: { id: true, categoryId: true, tags: true } });
     if (!p) throw notFound();
     const index = await this.categories.index();
     const family = index.idsUnder(index.path(p.categoryId).at(-2)?.slug ?? index.path(p.categoryId)[0]!.slug);
     const rows = await this.prisma.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "Product" WHERE status = 'PUBLISHED' AND id <> ${p.id} AND "categoryId" = ANY(${family}::text[])
+      SELECT id FROM "Product" p WHERE ${P_ON_SALE} AND id <> ${p.id} AND "categoryId" = ANY(${family}::text[])
       ORDER BY ("categoryId" = ${p.categoryId}) DESC, cardinality(ARRAY(SELECT unnest(tags) INTERSECT SELECT unnest(${p.tags}::text[]))) DESC, "ratingAvg" DESC, "soldCount" DESC, id
       LIMIT ${SIMILAR}`;
     return this.cards(rows.map((r) => r.id));

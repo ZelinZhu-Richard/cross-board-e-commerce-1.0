@@ -113,6 +113,8 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
   };
   const input = (k: 'foundedYear' | 'employees' | 'monthlyCapacity' | 'minOrderQty' | 'leadTimeMinDays' | 'leadTimeMaxDays', label: string) => <Field label={label} error={bad(k)}><Input className="data" inputMode="numeric" value={form[k]} onChange={(x) => edit({ [k]: x.target.value })} /></Field>;
   const pair = (k: 'names' | 'tagline' | 'about' | 'shippingPolicy' | 'returnPolicy') => ({ value: form[k], error: bad(k), onChange: (l: Locale, value: string) => edit((f) => ({ [k]: { ...f[k], [l]: value } }), k) });
+  const isAi = (url: string | null) => !!url && form.aiImageUrls.includes(url);
+  const declareAi = (url: string, on: boolean) => edit((f) => ({ aiImageUrls: on ? [...f.aiImageUrls, url] : f.aiImageUrls.filter((u) => u !== url) }));
   const swap = (i: number, n: number) => edit((f) => { const g = [...f.galleryUrls]; [g[i], g[n]] = [g[n]!, g[i]!]; return { galleryUrls: g }; }, 'galleryUrls');
   const name = text(form.names) || me?.org?.name || '';
 
@@ -135,7 +137,7 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
             <Section id="top" title={t('top')} body={canEdit ? t('topBody') : undefined}>
               <DropArea disabled={!canEdit} onFiles={(f) => banner.add(f.slice(0, 1))} className="grid items-center gap-x-8 gap-y-5 border bg-white p-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
                 <div className="min-w-0">
-                  {logo.active ? <span className="grid size-14 place-items-center rounded-md border"><LoaderCircle className="size-6 animate-spin text-navy" aria-hidden /></span> : <StoreMark name={name} logoUrl={form.logoUrl} accent={form.accentColor} className="size-14 text-lg" />}
+                  {logo.active ? <span className="grid size-14 place-items-center rounded-md border"><LoaderCircle className="size-6 animate-spin text-navy" aria-hidden /></span> : <StoreMark name={name} logoUrl={form.logoUrl} logoIsAi={isAi(form.logoUrl)} accent={form.accentColor} className="size-14 text-lg" />}
                   <p className="mt-4 text-xl leading-snug font-semibold break-words">{name}</p>
                   <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">{placeText(form.city, country(form.country), locale)}{saved.status === 'VERIFIED' && !nameChanged && <Verified />}{isDemo && <Badge>{c('demo')}</Badge>}</p>
                   <p className="mt-2">{text(form.tagline)}</p>
@@ -143,6 +145,7 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
                 <div className="relative overflow-hidden rounded-lg bg-mist max-lg:order-first">
                   {form.bannerUrl || banner.active ? <img src={banner.items.find((u) => u.state !== 'failed')?.preview ?? form.bannerUrl!} alt="" className={cn('aspect-2/1 w-full object-cover lg:aspect-3/2', banner.active && 'opacity-50')} /> : <div className="grid aspect-2/1 w-full place-items-center px-4 text-center text-sm text-steel lg:aspect-3/2">{t('bannerNone')}</div>}
                   {banner.active && <LoaderCircle className="absolute inset-0 m-auto size-7 animate-spin text-navy" aria-hidden />}
+                  {isAi(form.bannerUrl) && !banner.active && <Badge className="absolute bottom-3 left-3 bg-white">{c('aiImage')}</Badge>}
                 </div>
               </DropArea>
               {canEdit && (
@@ -150,7 +153,9 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
                   <div className="flex flex-col gap-3">
                     <div className="flex flex-wrap items-center gap-2"><PickButton onFiles={(f) => banner.add(f.slice(0, 1))} disabled={banner.active} data-invalid={problems.bannerUrl ? 'true' : undefined}>{form.bannerUrl ? t('changeBanner') : t('addBanner')}</PickButton>{form.bannerUrl && <Button variant="quiet" onClick={() => edit({ bannerUrl: null })}>{t('removeBanner')}</Button>}</div>
                     <p className="-mt-1 mb-1 text-xs text-steel">{t('bannerHint')}</p>
+                    {form.bannerUrl && <div><Checkbox className="min-h-10" label={t('bannerAi')} checked={isAi(form.bannerUrl)} onChange={(x) => declareAi(form.bannerUrl!, x.target.checked)} /><p className="pl-7 text-xs text-steel">{photo('isAiHint')}</p></div>}
                     <div className="flex flex-wrap items-center gap-2"><PickButton onFiles={(f) => logo.add(f.slice(0, 1))} disabled={logo.active} data-invalid={problems.logoUrl ? 'true' : undefined}>{form.logoUrl ? t('changeLogo') : t('addLogo')}</PickButton>{form.logoUrl && <Button variant="quiet" onClick={() => edit({ logoUrl: null })}>{t('removeLogo')}</Button>}</div>
+                    {form.logoUrl && <div><Checkbox className="min-h-10" label={t('logoAi')} checked={isAi(form.logoUrl)} onChange={(x) => declareAi(form.logoUrl!, x.target.checked)} /><p className="pl-7 text-xs text-steel">{photo('isAiHint')}</p></div>}
                     {(problems.bannerUrl || problems.logoUrl) && <Trouble>{err('photoBad')}</Trouble>}
                     <UploadStatus uploads={banner} /><UploadStatus uploads={logo} />
                   </div>
@@ -201,7 +206,8 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
                 <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
                   {form.galleryUrls.map((url, i) => (
                     <li key={url} className={cn('overflow-hidden rounded-md border', problems[`galleryUrls.${i}`] && 'border-alert')}>
-                      <img src={url} alt={photo('photo', { n: i + 1 })} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                      <div className="relative"><img src={url} alt={photo('photo', { n: i + 1 })} loading="lazy" className="aspect-[4/3] w-full object-cover" />{isAi(url) && <Badge className="absolute bottom-2 left-2 bg-white">{c('aiImage')}</Badge>}</div>
+                      {canEdit && <Checkbox className="min-h-10 border-t px-2" label={<>{t('photoAi')}<span className="sr-only">, {photo('photo', { n: i + 1 })}</span></>} checked={isAi(url)} onChange={(x) => declareAi(url, x.target.checked)} />}
                       {canEdit && <div className="grid grid-cols-3 border-t"><IconButton label={photo('earlier', { n: i + 1 })} className="h-10 w-full rounded-none" disabled={!i} onClick={() => swap(i, i - 1)}><ArrowLeft className="size-4" /></IconButton><IconButton label={photo('later', { n: i + 1 })} className="h-10 w-full rounded-none" disabled={i === form.galleryUrls.length - 1} onClick={() => swap(i, i + 1)}><ArrowRight className="size-4" /></IconButton><IconButton label={photo('remove', { n: i + 1 })} className="h-10 w-full rounded-none" onClick={() => edit((f) => ({ galleryUrls: f.galleryUrls.filter((x) => x !== url) }), 'galleryUrls')}><Trash2 className="size-4" /></IconButton></div>}
                       {problems[`galleryUrls.${i}`] && <div className="p-2"><Trouble>{err('photoBad')}</Trouble></div>}
                     </li>

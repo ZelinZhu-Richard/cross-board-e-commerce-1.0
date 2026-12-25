@@ -2,20 +2,21 @@
 import { useState, type FormEvent } from 'react';
 import { BookOpenText, FileText, LoaderCircle, MessageCircleQuestion, PenLine, ReceiptText, ScrollText } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import type { AssistResult, AssistTask, ConversationDetail, Locale, QuoteDraft, SpecFields } from '@zelo/shared';
+import type { AssistResult, AssistTask, ConversationDetail, Locale, SpecFields } from '@zelo/shared';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { Field, Textarea } from '@/components/ui/field';
 import { ErrorState } from '@/components/ui/feedback';
 import { usePreferences } from '@/components/shell/preferences';
+import type { ChatQuote } from './quote-start';
 import { SpecRows } from './spec-rows';
 
 const TASKS: { task: AssistTask; icon: typeof FileText; asks?: boolean; only?: 'SUPPLIER' }[] = [
   { task: 'SUMMARIZE', icon: ScrollText }, { task: 'EXTRACT_SPEC', icon: FileText }, { task: 'QUESTIONS', icon: MessageCircleQuestion },
   { task: 'DRAFT_REPLY', icon: PenLine, asks: true }, { task: 'DRAFT_QUOTE', icon: ReceiptText, only: 'SUPPLIER' }, { task: 'EXPLAIN', icon: BookOpenText, asks: true },
 ];
-export interface AssistHandlers { onText: (text: string) => void; onSpec: (f: SpecFields) => void; onQuote: (q: QuoteDraft) => void; onJump: (seq: number) => void }
+export interface AssistHandlers { onText: (text: string) => void; onSpec: (f: SpecFields) => void; onQuote: (q: ChatQuote) => void; onJump: (seq: number) => void }
 
 const List = ({ title, items }: { title: string; items: string[] }) => (items.length ? <div><p className="mb-1 font-semibold">{title}</p><ul className="list-disc space-y-1 pl-5">{items.map((x) => <li key={x}>{x}</li>)}</ul></div> : null);
 
@@ -41,7 +42,7 @@ function Result({ r, h }: { r: AssistResult; h: AssistHandlers }) {
     case 'EXPLAIN':
       return <div className="flex flex-col gap-2"><p className="font-semibold">{r.term}</p><p>{r.explanation}</p>{r.example && <p className="text-steel">{r.example}</p>}</div>;
     case 'DRAFT_QUOTE':
-      return <div className="flex flex-col gap-4"><p>{t('quoteReady')}</p><List title={t('missing')} items={r.missing} /><Button size="sm" className="self-start" onClick={() => h.onQuote(r.quote)}>{t('useQuote')}</Button></div>;
+      return <div className="flex flex-col gap-4"><p>{t('quoteReady')}</p><List title={t('missing')} items={r.missing} /><Button size="sm" className="self-start" onClick={() => h.onQuote(r)}>{t('useQuote')}</Button></div>;
   }
 }
 

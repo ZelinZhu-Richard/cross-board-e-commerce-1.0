@@ -26,9 +26,11 @@ export function MessageBody({ message, mine, otherLocale, showBoth, onTranslatio
   const [busy, setBusy] = useState(false);
   if (!message.text) return null;
 
-  const foreign = message.locale !== null && message.locale !== reader;
+  /** Its language could not be told, as in a short word or a code. Only the reader knows whether they need it in theirs. */
+  const unsure = message.locale === null && !mine && /\p{L}{3}|\p{Script=Han}/u.test(message.text);
+  const foreign = unsure || (message.locale !== null && message.locale !== reader);
   // My own words: compare against the other side's language. Theirs: against mine.
-  const target: Locale | null = message.locale === null ? null : foreign ? reader : otherLocale && otherLocale !== message.locale ? otherLocale : null;
+  const target: Locale | null = message.locale === null && !unsure ? null : foreign ? reader : otherLocale && otherLocale !== message.locale ? otherLocale : null;
   const tr = target ? message.translations[target] : undefined;
   const usable = tr?.text ? tr : null;
   const leadWithTranslation = foreign && !!usable;
@@ -57,7 +59,7 @@ export function MessageBody({ message, mine, otherLocale, showBoth, onTranslatio
       <p lang={langOf(leadWithTranslation ? reader : message.locale)}>{leadWithTranslation ? translated : original}</p>
       {usable && second && (
         <div className="mt-2 border-t border-line-strong/40 pt-2 text-sm text-steel">
-          <p className="mb-0.5 text-xs font-medium">{leadWithTranslation ? t('originalIn', { language: names(`languageNames.${message.locale!}`) }) : t('theyRead', { language: names(`languageNames.${target!}`) })}</p>
+          <p className="mb-0.5 text-xs font-medium">{leadWithTranslation ? message.locale ? t('originalIn', { language: names(`languageNames.${message.locale}`) }) : t('original') : t('theyRead', { language: names(`languageNames.${target!}`) })}</p>
           <p lang={langOf(leadWithTranslation ? message.locale : target)}>{leadWithTranslation ? original : translated}</p>
         </div>
       )}
@@ -67,6 +69,7 @@ export function MessageBody({ message, mine, otherLocale, showBoth, onTranslatio
           <p>{t('checkFigures')} {bad.size > 0 && <span className="data font-semibold">{t('originalSays', { figures: (tr.issues?.missing ?? []).map((f) => f.raw).join(', ') || t('noSuchFigure') })}</span>}</p>
         </div>
       )}
+      {unsure && !tr && <button className={cn(link, 'mt-1 min-h-10')} disabled={busy} onClick={() => void again()}>{t('ask')}</button>}
       {tr && !fixing && (
         <div className={cn('mt-1 flex flex-wrap items-center gap-x-3 text-xs text-steel', !usable && 'mt-1.5')}>
           {tr.status === 'PENDING' && <span className="inline-flex items-center gap-1.5 py-1.5"><LoaderCircle className="size-3.5 animate-spin" aria-hidden />{t('working')}</span>}

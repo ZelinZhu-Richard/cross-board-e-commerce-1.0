@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { ACCEPTED_CHAT_FILES } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
 import { BRAND } from '@/lib/brand';
 import { HELP, type HelpSection } from '@/components/info/help-items';
@@ -17,12 +18,14 @@ export default async function HelpPage({ params, searchParams }: Props) {
   setRequestLocale((await params).locale);
   const [t, asked] = await Promise.all([getTranslations('info.help'), searchParams]);
   const q = (Array.isArray(asked.find) ? asked.find[0] : asked.find)?.slice(0, 80) ?? '';
+  // Read from the list the server checks against, so this page never promises a type that is refused.
+  const types = ACCEPTED_CHAT_FILES.map((k) => `- ${t('fileKind', { kind: t(`fileKinds.${k.kind}`), endings: k.extensions.map((x) => x.slice(1).toUpperCase()).join(', ') })}`).join('\n');
   const sections = Object.keys(HELP) as HelpSection[];
   const groups: HelpGroup[] = sections.map((s) => ({
     id: s,
     title: t(`sections.${s}`),
     items: Object.entries(HELP[s] as Record<string, Record<string, string>>).map(([id, links]) => {
-      const answer = t(`items.${id}.a` as 'items.account.a');
+      const answer = t(`items.${id}.a` as 'items.account.a', { types });
       const more = Object.entries(links);
       return {
         id, question: t(`items.${id}.q` as 'items.account.q'), text: plainText(answer),

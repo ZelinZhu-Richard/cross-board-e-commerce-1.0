@@ -134,7 +134,7 @@
     "warning": "This is a test version. Payments are simulated and the site ships no goods. Do not send real money or real goods because of an order you see here.",
     "quotes": {
       "title": "The agreed quote becomes the order",
-      "text": "A quote lists the items, quantities, prices, fees, shipping, production time, delivery terms and payment steps. The site adds up the total, so nobody can type in a different one.\nEvery change makes a new offer, and the earlier ones stay readable. You can only accept the newest offer, and only until its end date. If the other side changes it while you are reading, the site stops you and shows you the new one.\nAccepting creates the order with exactly those quantities, prices, fees and total. The details sheet is copied into it too, and so is the design if both sides approved one. Changing the product page later does not change the order."
+      "text": "A quote lists the items, quantities, prices, fees, shipping, production time, delivery terms and payment steps. The site adds up the total, so nobody can type in a different one.\nEvery change makes a new offer, and the earlier ones stay readable. You can only accept the newest offer, and only until its end date. If the other side changes it while you are reading, the site stops you and shows you the new one.\nAccepting creates the order with exactly those items, prices, fees, terms and total. The details sheet is copied into it too, and so are the approved designs the offer names. A design approved later can be added to the order until the sample is made. Changing the product page later does not change the order."
     },
     "numbers": {
       "title": "Every figure in a translation is checked",
@@ -144,7 +144,7 @@
       "original": "Original",
       "translation": "Translation",
       "wrong": "The original says {original}. The translation says {translation}.",
-      "after": "When a figure does not match, the message is translated again by a stronger model. If it still differs, you see both texts and a warning in the chat. In a details sheet, a quote note or a review there is no room for a warning, so a doubtful translation is left out and you read the original.\nThe check covers figures only. It cannot tell whether the words around them are translated well, or whether a price is a good one. For anything important, open the original and ask."
+      "after": "When a figure does not match, the message is translated again by a stronger model. If it still differs, you see both texts and a warning in the chat. On a quote you see the same warning. In a details sheet or a review there is no room for one, so a doubtful translation is left out and you read the original.\nThe check covers figures only. It cannot tell whether the words around them are translated well, or whether a price is a good one. For anything important, open the original and ask."
     },
     "timeline": {
       "title": "Every step is on the order timeline",
@@ -264,7 +264,7 @@
       },
       "offer": {
         "q": "What happens when I accept a quote?",
-        "a": "The order is created at once, with the quantities, prices, fees and total of that offer. Read it in full before you accept.\nIf you want something changed, send a counteroffer instead. The other side sees each change next to the earlier offer. You can also decline and keep talking."
+        "a": "The order is created at once, with everything on that offer: items, prices, fees, delivery terms, production time, note and the designs it names. Read it in full before you accept.\nIf you want something changed, send a counteroffer instead. The other side sees everything you changed, added or removed next to the earlier offer. You can also decline and keep talking."
       },
       "pay": {
         "q": "Will I be charged?",
@@ -276,7 +276,7 @@
       },
       "cancel": {
         "q": "Can I cancel an order?",
-        "a": "Yes, with a reason, until production starts. For a sample it is until the sample is started, and for products from the cart until packing starts. Open the order to cancel it. After that, talk to the supplier in the chat.\nAn order from the cart that is not paid within 48 hours is cancelled automatically."
+        "a": "Yes, with a reason, until production starts. For a sample it is until the sample is started, and for products from the cart until packing starts. Open the order to cancel it. After that, talk to the supplier in the chat.\nAn order from the cart is cancelled automatically when it is not paid in time: after 2 hours for retail orders and samples, after 48 hours for wholesale, and after 2 hours if you left an earlier order with that supplier unpaid. The order page shows the exact time.\nA company with 5 orders from the cart in one week that were never paid has to pay an open one, or wait until they are a week old, before it can place another."
       },
       "review": {
         "q": "Who can write a review?",
@@ -320,7 +320,7 @@
       },
       "files": {
         "q": "Which files can I send?",
-        "a": "Pictures, PDF, Word, Excel, PowerPoint, and plain text or CSV files, up to 15 MB each and 10 in a message. Location data is removed from pictures. Documents are sent as they are, so check them for names and notes first."
+        "a": "You can send:\n{types}\nEach file can be up to 15 MB, with up to 10 in a message. Location data is removed from pictures. Documents are sent as they are, so check them for names and notes first."
       },
       "assistant": {
         "q": "Does the other side see what I ask the assistant?",
@@ -328,7 +328,7 @@
       },
       "design": {
         "q": "Are the AI designs real products?",
-        "a": "No. They are concepts to talk about and are always labelled. A factory still has to say whether it can be made. When both sides approve the same version, it is attached to the order."
+        "a": "No. They are concepts to talk about and are always labelled. A factory still has to say whether it can be made. When both sides have approved a version, an offer can name it, and the order is then made from it. If you agree on a design after ordering, either side can add it on the order page until the sample is made."
       },
       "report": {
         "q": "How do I report something?",
@@ -342,7 +342,16 @@
         "q": "How do I delete my account?",
         "a": "There is no button for it yet. You can change your name, company and password in Settings, and remove addresses and saved items yourself. For anything else, contact the operator named on the privacy page."
       }
-    }
+    },
+    "fileKinds": {
+      "picture": "Pictures",
+      "pdf": "PDF",
+      "word": "Word",
+      "excel": "Excel",
+      "powerpoint": "PowerPoint",
+      "text": "Plain text and tables"
+    },
+    "fileKind": "{kind} ({endings})"
   },
   "legal": {
     "draftTitle": "Draft, not legal advice",
@@ -424,7 +433,7 @@
         },
         "collect": {
           "h": "What we store",
-          "t": "- Account: name, email address, password as a one-way code that cannot be read back, language, currency, company, country and role.\n- Supplier details: business license number and everything on the storefront.\n- Deals: messages, translations and corrections, files, details sheets, quotes, designs, approvals and orders.\n- Delivery addresses: recipient, phone number and address.\n- Use of the site: saved items, cart, products you opened while signed in, reviews, reports, notifications, and how far you have read in a conversation.\n- Sign-ins: the time and the name of your browser.\nYour internet address is used to stop too many sign-ins, sign-ups or searches in a short time. It is held in a counter for up to one hour and is not saved in the database. [[Fill in: access logs kept by the hosting company, and for how long.]]"
+          "t": "- Account: name, email address, password as a one-way code that cannot be read back, language, currency, company, country and role.\n- Supplier details: business license number and everything on the storefront.\n- Deals: messages, translations and corrections, files, details sheets, quotes, designs, approvals and orders.\n- Delivery addresses: recipient, phone number and address.\n- Use of the site: saved items, cart, products you opened while signed in, reviews, reports, notifications, and how far you have read in a conversation.\n- Sign-ins: the time and the name of your browser.\nYour internet address is used to stop too many sign-ins, sign-ups or searches in a short time. It is held in a counter for up to one hour and is not saved in the database. When you sign in, a code made from your email address and internet address is kept for 90 days, so that someone else guessing your password cannot lock you out. The addresses cannot be read back from it directly. [[Fill in: access logs kept by the hosting company, and for how long.]]"
         },
         "why": {
           "h": "Why we use it",
@@ -440,11 +449,11 @@
         },
         "openai": {
           "h": "What is sent to OpenAI",
-          "t": "AI features are provided by OpenAI. These texts and pictures are sent when they are needed:\n- Translation: the message and up to 6 earlier messages for context. Also details sheets, quote notes, design instructions and reviews.\n- Chat assistant: up to 80 recent messages, the details sheet, open offers and the product page, when you ask it something.\n- Listing drafts: the notes and text you enter.\n- Search: the sentence you type, when it is turned into filters.\n- Design pictures: your description, the details sheet and the reference pictures.\nWe do not add your name, email address or delivery address. If you write them in a message, they are sent with it. OpenAI also gets a code made from your account number, so that it can stop misuse.\nWe have turned off storage of these requests. OpenAI can still keep them for up to 30 days to look for abuse. It may process them outside your country. [[Lawyer to confirm: contract with OpenAI, and the rules for sending data abroad, including from the EU and mainland China.]]"
+          "t": "AI features are provided by OpenAI. These texts and pictures are sent when they are needed:\n- Translation: the message and up to 6 earlier messages for context. Also details sheets, the items, fee names, delivery place and note of a quote, order notes, the reason for a cancelled order, design instructions and reviews.\n- Chat assistant: up to 80 recent messages, the details sheet, open offers and the product page, when you ask it something.\n- Listing drafts: the notes and text you enter.\n- Search: the sentence you type, when it is turned into filters.\n- Design pictures: your description, the details sheet and the reference pictures.\nWe do not add your name, email address or delivery address. If you write them in a message, they are sent with it. OpenAI also gets a code made from your account number, so that it can stop misuse.\nWe have turned off storage of these requests. OpenAI can still keep them for up to 30 days to look for abuse. It may process them outside your country. [[Lawyer to confirm: contract with OpenAI, and the rules for sending data abroad, including from the EU and mainland China.]]"
         },
         "services": {
           "h": "Other companies involved",
-          "t": "- Hosting: [[fill in: company and country where the site, the database and uploaded files are stored.]]\n- Pictures of example products are loaded from Unsplash. Suppliers can also link to pictures on other websites. Your browser fetches these directly, so those websites see your internet address."
+          "t": "- Hosting: [[fill in: company and country where the site, the database and uploaded files are stored.]]\n- Pictures of example products are loaded from Unsplash. Your browser fetches these directly, so Unsplash sees your internet address. All other pictures come from this site."
         },
         "cookies": {
           "h": "Cookies and browser storage",
@@ -471,8 +480,13 @@
             },
             "tab": {
               "name": "Browser storage, this tab",
-              "purpose": "Keeps unsent messages, unfinished forms and the products you compare. It stays on your device.",
-              "lasts": "Until you close the tab"
+              "purpose": "Keeps the message you are writing, unfinished forms and the products you compare. It stays on your device.",
+              "lasts": "Until you close the tab or sign out"
+            },
+            "outbox": {
+              "name": "Browser storage, unsent messages",
+              "purpose": "Keeps messages that could not be sent yet, and which account wrote them, so that closing the page does not lose them. They go out when you open the site again. Until then they are only on your device.",
+              "lasts": "Until they are sent, you discard them or you sign out"
             },
             "both": {
               "name": "Browser storage",
@@ -483,7 +497,7 @@
         },
         "keep": {
           "h": "How long we keep it",
-          "t": "Nothing is deleted automatically yet. Accounts, messages, files, orders and logs stay until the operator removes them. Addresses, saved items and things in your cart are deleted when you remove them.\n[[Before launch: set how long each kind of data is kept, and delete it on time.]]"
+          "t": "Files that were uploaded but never sent are deleted after a day. Nothing else is deleted automatically yet. Accounts, messages, files, orders and logs stay until the operator removes them. Addresses, saved items and things in your cart are deleted when you remove them.\n[[Before launch: set how long each kind of data is kept, and delete it on time.]]"
         },
         "security": {
           "h": "How we protect it",
@@ -546,7 +560,7 @@
         },
         "enforcement": {
           "h": "What we can do",
-          "t": "Reports go to an administrator. Depending on how serious it is, an administrator can:\n- block a product. The supplier gets the reason and cannot publish it until the block is lifted;\n- reject verification or remove the badge, with a reason;\n- disable a person's account. They are signed out and cannot sign in again.\nImportant actions are recorded. If a message is reported, only that message is shown to the administrator, not the conversation around it. We may have to answer requests from authorities if the law requires it."
+          "t": "Reports go to an administrator. Depending on how serious it is, an administrator can:\n- block a product. The supplier gets the reason and cannot publish it until the block is lifted;\n- reject verification or remove the badge, with a reason;\n- suspend a supplier, with the reason. Its storefront and products are hidden and it takes no new orders, payments or conversations. Existing orders and conversations stay open to both sides;\n- disable a person's account. They are signed out and cannot sign in again.\nImportant actions are recorded. If a message is reported, only that message is shown to the administrator, not the conversation around it. We may have to answer requests from authorities if the law requires it."
         },
         "appeal": {
           "h": "If you disagree",

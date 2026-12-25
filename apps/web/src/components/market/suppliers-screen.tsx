@@ -16,6 +16,7 @@ import { FilterSheet } from './filter-sheet';
 import { QuantityForm } from './filters';
 import { FilterNav, Results, useFilterNav } from './nav';
 import { change, hrefOf, type Params } from './query';
+import { UnderstandRequest } from './understand';
 import { useCountryName } from './use-country-name';
 
 interface Props { params: Params; result: Page<Supplier>; categories: CategoryNode[]; countries: string[]; category?: string }
@@ -75,8 +76,9 @@ function Screen({ params, result, categories, countries, category }: Props) {
       <div className="hidden md:block">{filters}</div>
       <div className="mt-6 mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 border-t pt-5">
         <h2 id="results-title" tabIndex={-1} role="status" className="text-base outline-none [font-stretch:100%]">{t('count', { count: result.total })}</h2>
-        <FilterChips category={category} />
+        {!params.asked && <FilterChips category={category} />}
       </div>
+      <UnderstandRequest key={params.q ?? ''} path="/suppliers" category={category} canRequest={me?.org?.type !== 'SUPPLIER'} />
       <Results>
         {result.items.length ? (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

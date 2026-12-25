@@ -57,7 +57,7 @@ export function CartLineRow({ line, group, edit, error, onQuantity, onRemove }: 
           {error ? <><p className="min-w-0 flex-1 basis-48">{t('notSaved')} {errorText(error)}</p><Button size="sm" variant="secondary" className="h-10" onClick={() => onQuantity(quantity)}>{c('tryAgain')}</Button></>
             : line.issue === 'BELOW_MOQ' ? <><p className="min-w-0 flex-1 basis-48">{t('issues.belowMoq', { count: p.moq })}</p>{fix !== null && fix !== quantity && <Button size="sm" variant="secondary" className="h-10" onClick={() => onQuantity(fix)}>{t('issues.raise', { count: fix })}</Button>}</>
             : line.issue === 'OUT_OF_STOCK' && fix !== null ? <><p className="min-w-0 flex-1 basis-48">{t('issues.outOfStock', { count: line.variant.stock })}</p>{fix !== quantity && <Button size="sm" variant="secondary" className="h-10" onClick={() => onQuantity(fix)}>{t('issues.lower', { count: fix })}</Button>}</>
-            : <><p className="min-w-0 flex-1 basis-48">{line.issue === 'OUT_OF_STOCK' ? t('issues.soldOut') : t('issues.unavailable')}</p>{line.issue === 'UNAVAILABLE' && <Link href={`/suppliers/${group.supplier.slug}`} className="inline-block py-2.5 text-navy underline underline-offset-4">{t('issues.similar')}</Link>}</>}
+            : <><p className="min-w-0 flex-1 basis-48">{line.issue === 'OUT_OF_STOCK' ? t('issues.soldOut') : t('issues.unavailable')}</p>{line.issue === 'UNAVAILABLE' && group.supplierOpen && <Link href={`/suppliers/${group.supplier.slug}`} className="inline-block py-2.5 text-navy underline underline-offset-4">{t('issues.similar')}</Link>}</>}
         </div>
       )}
     </li>

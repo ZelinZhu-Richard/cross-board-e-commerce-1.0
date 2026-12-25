@@ -143,6 +143,8 @@ export interface SupplierCard extends SupplierRef {
   tagline: LocalizedText;
   logoUrl: string | null;
   bannerUrl: string | null;
+  /** The storefront pictures (logo, banner, workshop) that AI made or changed. Each is labelled where it is shown. */
+  aiImageUrls: string[];
   foundedYear: number | null;
   monthlyCapacity: number | null;
   capacityUnit: string;
@@ -202,13 +204,16 @@ export interface InterpretResult {
   query: ProductQuery;
   /** False when AI was unavailable and the words were used as typed. */
   usedAi: boolean;
+  /** Set when the sentence asks for companies, not goods: what to put in the supplier search URL. `unmatched` are words no supplier's page mentions. */
+  suppliers?: { query: SupplierQuery; unmatched?: string };
 }
 
 export interface ReviewView { id: string; author: string; rating: number; body: string; locale: Locale; translations: LocalizedText; createdAt: string }
 export const reviewSchema = z.object({ orderId: idSchema, rating: z.int().min(1).max(5), body: z.string().trim().min(3).max(2000) });
 export type ReviewInput = z.input<typeof reviewSchema>;
 
-const urlSchema = z.string().max(1000).refine((v) => v.startsWith('/api/files/') || v.startsWith('https://'), 'Must be an uploaded file or an https address');
+/** Uploads, and the photo library the demo data uses. The page policy (apps/web/src/proxy.ts) loads pictures from nowhere else. */
+const urlSchema = z.string().max(1000).refine((v) => v.startsWith('/api/files/') || v.startsWith('https://images.unsplash.com/'), 'Must be an uploaded picture');
 
 export const productInputSchema = z
   .object({
@@ -243,7 +248,7 @@ export const productInputSchema = z
           priceDelta: z.int().min(-1_000_000).max(1_000_000),
           stock: z.int().min(0).max(10_000_000),
           /** Stock when the form was opened, as GET returned it. Equal to `stock` means untouched, so sales made since are kept. */
-          stockBefore: z.int().min(0).optional(),
+          stockBefore: z.int().min(0).max(10_000_000).optional(),
         }),
       )
       .min(1)
@@ -265,7 +270,7 @@ export interface ManagedProductRow {
 }
 export const productStatusSchema = z.object({ status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']) });
 /** `stockBefore` is the figure the person was looking at. If it has moved since, by a sale for example, the answer is CONFLICT and nothing changes. */
-export const stockSchema = z.object({ stock: z.int().min(0).max(10_000_000), stockBefore: z.int().min(0) });
+export const stockSchema = z.object({ stock: z.int().min(0).max(10_000_000), stockBefore: z.int().min(0).max(10_000_000) });
 
 export const listingAssistSchema = z.object({
   /** Whatever the supplier typed, in any language. */
@@ -297,6 +302,8 @@ export const storefrontInputSchema = z.object({
   bannerUrl: urlSchema.nullable(),
   logoUrl: urlSchema.nullable(),
   galleryUrls: z.array(urlSchema).max(12),
+  /** Which of these pictures AI made or changed, as the supplier declares. The server adds the ones it knows of. */
+  aiImageUrls: z.array(urlSchema).max(20).default([]),
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   featuredProductIds: z.array(idSchema).max(8),
 });

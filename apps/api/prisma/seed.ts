@@ -9,6 +9,7 @@ import { DEMO_EMAILS } from '../src/auth/auth.service.js';
 import { loadEnv } from '../src/core/env.js';
 import { PrismaService, type Tx } from '../src/core/prisma.js';
 import type { PrismaClient } from '../src/generated/prisma/client.js';
+import { seedCategories } from './reference.js';
 import { buildDemo, type Demo } from './seed-data/build.js';
 
 type Counts = Record<'categories' | 'users' | 'companies' | 'products' | 'requests' | 'conversations' | 'orders', number>;
@@ -17,16 +18,6 @@ type Counts = Record<'categories' | 'users' | 'companies' | 'products' | 'reques
 async function missing<T extends { id?: string }>(rows: T[], find: (ids: string[]) => Promise<{ id: string }[]>): Promise<T[]> {
   const known = new Set((await find(rows.map((r) => r.id!))).map((r) => r.id));
   return rows.filter((r) => !known.has(r.id!));
-}
-
-/** Categories are shared with real products, so an existing slug is used as it is and never changed. */
-async function seedCategories(tx: Tx, rows: Demo['categories']) {
-  const existing = await tx.category.findMany({ where: { slug: { in: rows.map((c) => c.slug) } }, select: { id: true, slug: true } });
-  const idOf = new Map([...rows.map((c) => [c.slug, c.id!] as const), ...existing.map((c) => [c.slug, c.id] as const)]);
-  const fresh = rows.filter((c) => !existing.some((e) => e.slug === c.slug));
-  // Parents come before their children in the list, as the foreign key needs.
-  await tx.category.createMany({ data: fresh.map(({ parentSlug, ...c }) => ({ ...c, parentId: parentSlug ? idOf.get(parentSlug)! : null })) });
-  return { count: fresh.length, idOf: new Map(rows.map((c) => [c.id!, idOf.get(c.slug)!])) };
 }
 
 async function seedPeople(tx: Tx, demo: Demo) {

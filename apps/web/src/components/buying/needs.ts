@@ -6,11 +6,11 @@ export type Need =
   | { kind: 'PAY' | 'ADDRESS' | 'DESIGN_APPROVED' | 'SAMPLE_APPROVED' | 'DELIVERED'; id: string; href: string; order: OrderRow; money: Money };
 
 /** What only this buyer can move forward: offers that run out first, then money, then approvals and deliveries. */
-export function needsOf(overview: Pick<BuyerOverview, 'openQuotes' | 'activeOrders'>): Need[] {
+export function needsOf(overview: Pick<BuyerOverview, 'openQuotes' | 'waitingOrders'>): Need[] {
   const quotes = overview.openQuotes.filter((q) => q.waitingFor === 'BUYER').sort((a, b) => a.validUntil.localeCompare(b.validUntil))
     .map((q): Need => ({ kind: 'QUOTE', id: q.quoteId, conversationId: q.conversationId, href: `/messages/${q.conversationId}`, name: { plain: q.supplierName }, number: q.number, money: { amount: q.total, currency: q.currency }, until: q.validUntil }));
   const RANK = ['PAY', 'ADDRESS', 'DESIGN_APPROVED', 'SAMPLE_APPROVED', 'DELIVERED'];
-  const steps = overview.activeOrders.flatMap((o): Need[] => {
+  const steps = overview.waitingOrders.flatMap((o): Need[] => {
     const move = o.next;
     if (!move || move.kind === 'UNKNOWN' || move.side !== 'BUYER') return [];
     const base = { id: o.id, href: `/orders/${o.id}`, order: o, money: { amount: o.total, currency: o.currency } };

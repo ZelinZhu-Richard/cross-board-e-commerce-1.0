@@ -46,7 +46,7 @@ export type ThreadEntry =
 
 export interface QuoteSeed {
   currency: 'USD' | 'CNY'; items: QuoteBody['items']; fees?: { kind: (typeof FEE_KINDS)[number]; label: string; amount: number }[]; shippingCost?: number;
-  incoterm: (typeof INCOTERMS)[number]; place: string; leadTimeDays: number; validDays: number; milestones: QuoteBody['milestones']; note?: string; noteTr?: string;
+  incoterm: (typeof INCOTERMS)[number]; place: string; /** The place for a reader of the other language. */ placeTr: string; leadTimeDays: number; leadTimeFrom?: QuoteBody['leadTimeFrom']; validDays: number; milestones: QuoteBody['milestones']; note?: string; noteTr?: string;
 }
 export interface ConversationSeed {
   key: string; buyer: string; supplier: string; subject: string; product?: string; rfq?: string;

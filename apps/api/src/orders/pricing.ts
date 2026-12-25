@@ -11,7 +11,7 @@ export const cartInclude = {
   variant: true,
   product: {
     include: {
-      translations: { select: { locale: true, title: true } }, images: { orderBy: { sortOrder: 'asc' }, take: 1 }, priceTiers: { orderBy: { minQty: 'asc' } }, org: { select: supplierRefSelect },
+      translations: { select: { locale: true, title: true } }, images: { orderBy: { sortOrder: 'asc' }, take: 1 }, priceTiers: { orderBy: { minQty: 'asc' } }, org: { select: { ...supplierRefSelect, suspendedAt: true } },
     },
   },
 } as const satisfies Prisma.CartItemInclude;
@@ -43,7 +43,7 @@ function priceLine(row: CartRow, productQty: number, variantQty: number): Priced
   const price = base === null ? 0 : Math.max(0, base + variant.priceDelta);
   // Only a sample may be free. Any other price of zero is a mistake in the listing.
   const issue: PricedLine['issue'] =
-    product.status !== 'PUBLISHED' || base === null || (price === 0 && !row.isSample) ? 'UNAVAILABLE' : belowMoq ? 'BELOW_MOQ' : usesStock(row) && variant.stock < variantQty ? 'OUT_OF_STOCK' : null;
+    product.status !== 'PUBLISHED' || product.org.suspendedAt || base === null || (price === 0 && !row.isSample) ? 'UNAVAILABLE' : belowMoq ? 'BELOW_MOQ' : usesStock(row) && variant.stock < variantQty ? 'OUT_OF_STOCK' : null;
   return { row, unitPrice: price, lineTotal: price * row.quantity, priceKind: row.isSample ? 'SAMPLE' : tier !== null || belowMoq ? 'WHOLESALE' : 'RETAIL', issue };
 }
 
@@ -67,17 +67,20 @@ export function priceCart(rows: CartRow[]): PricedGroup[] {
 }
 export const groupKey = (supplierOrgId: string, currency: string) => `${supplierOrgId}|${currency}`;
 
+/** Wholesale starts at the minimum order, or later when the first wholesale price does. */
+const wholesaleFrom = (p: CartRow['product']) => Math.max(p.moq, p.priceTiers[0]?.minQty ?? 0);
+
 const lineView = (l: PricedLine): CartLine => {
   const { product: p, variant: v } = l.row;
   return {
-    id: l.row.id, product: { id: p.id, slug: p.slug, title: titleOf(p.translations), image: imageView(p.images[0]), moq: p.moq },
+    id: l.row.id, product: { id: p.id, slug: p.slug, title: titleOf(p.translations), image: imageView(p.images[0]), moq: wholesaleFrom(p) },
     variant: { id: v.id, sku: v.sku, options: v.options as VariantView['options'], priceDelta: v.priceDelta, stock: v.stock },
     quantity: l.row.quantity, isSample: l.row.isSample, unitPrice: l.unitPrice, lineTotal: l.lineTotal, priceKind: l.priceKind, issue: l.issue,
   };
 };
 export function cartView(rows: CartRow[]): CartView {
   const groups = priceCart(rows).map((g): CartGroup => ({
-    supplier: supplierRef(g.lines[0]!.row.product.org), currency: asCurrency(g.currency), lines: g.lines.map(lineView), subtotal: g.subtotal, shipping: g.shipping, total: g.total,
+    supplier: supplierRef(g.lines[0]!.row.product.org), supplierOpen: !g.lines[0]!.row.product.org.suspendedAt, currency: asCurrency(g.currency), lines: g.lines.map(lineView), subtotal: g.subtotal, shipping: g.shipping, total: g.total,
   }));
   return { groups, count: rows.length };
 }

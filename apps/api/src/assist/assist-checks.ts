@@ -1,7 +1,11 @@
-import { quoteBodySchema, SPEC_FIELDS, specFieldsSchema, type AssistResult, type Locale, type QuoteDraft, type SpecFields } from '@zelo/shared';
+import { ASSIST_QUOTE_FIELDS, quoteBodySchema, SPEC_FIELDS, specFieldsSchema, type AssistQuote, type AssistResult, type Locale, type SpecFields } from '@zelo/shared';
+import { z } from 'zod';
 import type { AssistContext } from './assist-context.js';
 import type { QuoteAnswer, SpecAnswer } from './assist-schemas.js';
 import type { Said } from './figure-book.js';
+
+/** Fields that are lists: one invented colour among three real ones is left out, not all four. */
+const LISTS = new Set<keyof SpecFields>(['materials', 'colors', 'sizes', 'certifications', 'packaging']);
 
 type SpecResult = Extract<AssistResult, { task: 'EXTRACT_SPEC' }>;
 type QuoteResult = Extract<AssistResult, { task: 'DRAFT_QUOTE' }>;
@@ -38,6 +42,13 @@ export function checkSpec(answer: SpecAnswer, ctx: AssistContext, locale: Locale
     else if (field === 'deliverBy') where = ctx.said.date(answer.deliverBy!);
     else if (field === 'targetPrice') { where = ctx.said.money(answer.targetPrice!.amount, answer.targetPrice!.currency); value = { amount: toMinor(answer.targetPrice!.amount), currency: answer.targetPrice!.currency }; }
     else if (ctx.said.hasUnknown(String(raw), locale)) where = [];
+    else {
+      const backed = backing(String(raw), LISTS.has(field), answer.evidence.filter((e) => e.field === field).map((e) => e.seq), ctx);
+      where = [];
+      if (backed) ({ value, where } = backed);
+      if (backed?.left.length) unclear.push(`${withDetail(FIELD[field], backed.left.join(', '), locale)}${locale === 'zh' ? '（对话中没有提到）' : ' (not mentioned in the conversation)'}`);
+      else if (backed?.unread) unclear.push(`${say(FIELD[field], locale)}${locale === 'zh' ? '：请对照原消息核对' : ': please check against the original message'}`);
+    }
 
     const parsed = specFieldsSchema.shape[field].safeParse(value);
     const cited = [...new Set(answer.evidence.filter((e) => e.field === field && ctx.seqs.has(e.seq)).map((e) => e.seq))];
@@ -52,13 +63,42 @@ export function checkSpec(answer: SpecAnswer, ctx: AssistContext, locale: Locale
 }
 
 /**
+ * The part of a value that people really wrote, and where. A cited message needs one of its words;
+ * a message the model did not name needs half of them. Null when there is nothing left.
+ */
+function backing(value: string, isList: boolean, cited: number[], ctx: AssistContext): { value: string; where: Said[]; left: string[]; unread: boolean } | null {
+  const at = new Date();
+  const find = (part: string): { seqs: number[]; unread: boolean } | null => {
+    const named = [...new Set(cited)].flatMap((seq) => { const w = ctx.words.get(seq); return w ? [{ seq, share: w.backs(part) }] : []; });
+    const good = named.filter((x) => x.share).map((x) => x.seq);
+    if (good.length) return { seqs: good, unread: false };
+    if (!named.length) return null;
+    const other = [...ctx.words].find(([, w]) => (w.backs(part) ?? 0) >= 0.5);
+    if (other) return { seqs: [other[0]], unread: false };
+    // Written in a language we have no text in: nothing to compare, so the person has to look.
+    const unread = named.filter((x) => x.share === null).map((x) => x.seq);
+    return unread.length === named.length ? { seqs: unread, unread: true } : null;
+  };
+  const parts = isList ? value.split(/\s*[,，、;；]\s*/).filter(Boolean) : [value];
+  const found = parts.map((part) => ({ part, hit: find(part) }));
+  const kept = found.flatMap(({ part, hit }) => (hit ? [{ part, ...hit }] : []));
+  if (!kept.length) return null;
+  return {
+    value: kept.length === parts.length ? value : kept.map((k) => k.part).join(/[，、；]/.test(value) ? '、' : ', '),
+    where: [...new Set(kept.flatMap((k) => k.seqs))].sort((a, b) => a - b).map((seq) => ({ seq, at })),
+    left: found.filter((f) => !f.hit).map((f) => f.part),
+    unread: kept.some((k) => k.unread),
+  };
+}
+
+/**
  * Keep only figures that were said or offered. In an item that is otherwise known, a missing quantity
  * or price is 0: the quotation form refuses to send 0, so the supplier has to type the real one.
  */
 export function checkQuote(answer: QuoteAnswer, ctx: AssistContext, locale: Locale, now = new Date()): QuoteResult {
   const book = ctx.agreed;
   const shape = quoteBodySchema.shape;
-  const quote: QuoteDraft = {};
+  const quote: AssistQuote = {};
   const missing: string[] = [];
   const need = (label: keyof typeof QUOTE, detail = '') => missing.push(withDetail(QUOTE[label], detail, locale));
 
@@ -96,13 +136,15 @@ export function checkQuote(answer: QuoteAnswer, ctx: AssistContext, locale: Loca
   if (answer.leadTimeDays !== null && book.days(answer.leadTimeDays).length && shape.leadTimeDays.safeParse(answer.leadTimeDays).success) quote.leadTimeDays = answer.leadTimeDays;
   else need('leadTimeDays');
 
-  const until = `${answer.validUntil}T23:59:59.000Z`;
-  if (answer.validUntil && book.date(answer.validUntil).length && shape.validUntil.safeParse(until).success && new Date(until) > now) quote.validUntil = until;
+  // A day stays a day: turned into a moment here, it would be the next day in China. It has passed once it is over everywhere.
+  const day = z.iso.date().safeParse(answer.validUntil).data;
+  if (day && book.date(day).length && new Date(`${day}T23:59:59-12:00`) > now) quote.validUntil = day;
   else need('validUntil');
 
   // "30% deposit, balance before shipment" states one percentage; the last one is what is left of 100.
   const unsaid = answer.milestones.filter((m) => !book.payment(m.percent).length).length;
   const steps = shape.milestones.safeParse(answer.milestones);
   if (steps.success && unsaid <= 1 && unsaid < answer.milestones.length) quote.milestones = steps.data; else need('milestones');
-  return { task: 'DRAFT_QUOTE', quote, missing: [...new Set(missing)] };
+  const feesShort = answer.fees.length > (quote.fees?.length ?? 0);
+  return { task: 'DRAFT_QUOTE', quote, missing: [...new Set(missing)], notInChat: ASSIST_QUOTE_FIELDS.filter((f) => quote[f] === undefined || (f === 'fees' && feesShort)) };
 }

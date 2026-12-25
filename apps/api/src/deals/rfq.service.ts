@@ -7,6 +7,7 @@ import { ChatService } from '../chat/chat.service.js';
 import { MessageViews } from '../chat/message-views.js';
 import { AppError, notFound } from '../core/errors.js';
 import { reference } from '../core/ids.js';
+import { onSale, openSupplier } from '../core/on-sale.js';
 import { PrismaService } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
 import { asCurrency, supplierRef, supplierRefSelect } from '../core/views.js';
@@ -59,8 +60,8 @@ export class RfqService {
     const supplierIds = [...new Set(input.supplierOrgIds)].sort();
     const closesAt = input.closesAt ? new Date(input.closesAt) : null;
     if (closesAt && closesAt <= new Date()) throw new AppError('VALIDATION', 'The closing time must be in the future', { closesAt: 'Choose a later time' });
-    if ((await this.prisma.organization.count({ where: { id: { in: supplierIds }, type: 'SUPPLIER' } })) !== supplierIds.length) throw new AppError('VALIDATION', 'A company on the list is not a supplier', { supplierOrgIds: 'Choose suppliers only' });
-    const product = input.productId ? await this.prisma.product.findFirst({ where: { id: input.productId, status: 'PUBLISHED' }, select: { id: true, orgId: true } }) : null;
+    if ((await this.prisma.organization.count({ where: { id: { in: supplierIds }, ...openSupplier } })) !== supplierIds.length) throw new AppError('VALIDATION', 'A company on the list is not a supplier', { supplierOrgIds: 'Choose suppliers only' });
+    const product = input.productId ? await this.prisma.product.findFirst({ where: { id: input.productId, ...onSale }, select: { id: true, orgId: true } }) : null;
     if (input.productId && !product) throw new AppError('VALIDATION', 'This product is not available', { productId: 'Not available' });
 
     // Per supplier: a translation nobody in the thread reads would hint that someone else was asked too.

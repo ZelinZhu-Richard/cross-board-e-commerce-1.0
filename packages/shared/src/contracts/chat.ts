@@ -10,12 +10,13 @@ import type { DesignVersionView, DesignView, QuoteView, RfqCardView, SpecFields,
  * POST /conversations                   StartConversationInput -> ConversationDetail   (buyer; reuses an open one for the same product)
  *                                       With orderId either company of that order may call it, and always gets the order's one conversation.
  * GET  /conversations/:id               -> ConversationDetail
- * PATCH /conversations/:id              { archived?: boolean, subject?: string } -> ConversationDetail
+ * PATCH /conversations/:id              { archived?: boolean, subject?: string } -> ConversationDetail   archiving is for the caller's company only; a new message brings the chat back
  * GET  /conversations/:id/messages?before=seq&after=seq&limit=50 -> MessagePage   ascending seq
- * POST /conversations/:id/messages      SendMessageInput -> MessageView    idempotent on clientId
+ * GET  /conversations/:id/messages?ids=a,b,c -> MessagePage               those messages, up to 100, ascending seq. Ids from elsewhere are left out. hasMoreBefore is always false. Not with before or after.
+ * POST /conversations/:id/messages      SendMessageInput -> MessageView    idempotent on clientId. seenSeq moves the read mark; see SendMessageInput
  * POST /conversations/:id/read          { seq } -> {ok}                    never moves backwards
  * POST /conversations/:id/files         multipart "file" -> UploadedFile   then send with fileIds
- * POST /messages/:id/translate          { locale } -> TranslationView      retry or request one more language
+ * POST /messages/:id/translate          { locale } -> TranslationView      retry or request one more language, also when the message's own language is unknown
  * PUT  /messages/:id/translation        CorrectTranslationInput -> TranslationView
  * GET  /messages/search?q&conversationId -> MessageHit[]                   searches originals and translations
  * POST /conversations/:id/assist        AssistInput -> AssistResult        only the asker sees it
@@ -80,7 +81,7 @@ export interface MessageView {
   files: FileView[];
   card: MessageCard | null;
   system: SystemNote | null;
-  replyTo: { id: string; seq: number; senderName: string | null; excerpt: string } | null;
+  replyTo: { id: string; seq: number; senderName: string | null; /** The words as typed. */ excerpt: string; /** The same excerpt in the languages it has been translated into. */ translations: LocalizedText } | null;
   createdAt: string;
 }
 
@@ -89,7 +90,7 @@ export interface MessagePage { items: MessageView[]; hasMoreBefore: boolean; las
 export interface ConversationRow {
   id: string;
   subject: string;
-  other: { orgId: string; name: string; names: LocalizedText; slug: string | null; country: string; verified: boolean; online: boolean };
+  other: { orgId: string; name: string; names: LocalizedText; slug: string | null; country: string; verified: boolean; online: boolean; isDemo: boolean };
   productImage: Picture | null;
   lastMessage: { seq: number; kind: MessageKind; text: string | null; translations: LocalizedText; system: SystemNote | null; senderOrgId: string | null; at: string } | null;
   unread: number;
@@ -141,6 +142,8 @@ export const sendMessageSchema = z
     text: z.string().trim().max(MAX_MESSAGE_LENGTH).optional(),
     fileIds: z.array(idSchema).max(MAX_FILES_PER_MESSAGE).optional(),
     replyToId: idSchema.optional(),
+    /** The last seq this person had on screen when they sent it. Everything up to it counts as read. Without it, the read mark only moves when nothing from the other company is unread. */
+    seenSeq: z.int().min(0).optional(),
     productId: idSchema.optional(),
     sampleRequest: z.object({ productId: idSchema, quantity: z.int().min(1).max(100), note: z.string().trim().max(1000).optional() }).optional(),
   })
@@ -166,6 +169,15 @@ export const assistSchema = z.object({
 });
 export type AssistInput = z.input<typeof assistSchema>;
 
+/** Terms of a quotation that the assistant looks for in the chat. */
+export const ASSIST_QUOTE_FIELDS = ['currency', 'items', 'fees', 'shippingCost', 'incoterm', 'incotermPlace', 'leadTimeDays', 'validUntil', 'milestones'] as const;
+export type AssistQuoteField = (typeof ASSIST_QUOTE_FIELDS)[number];
+/** An item's quantity or unitPrice of 0 was not in the chat either. */
+export type AssistQuote = Omit<import('./deals.js').QuoteDraft, 'validUntil'> & {
+  /** A calendar day, yyyy-mm-dd, as it was said. Put it straight into the date field; it becomes a moment only when the offer is sent. */
+  validUntil?: string;
+};
+
 /** Every variant is a suggestion. Nothing here changes a deal until a person sends or saves it. */
 export type AssistResult =
   | { task: 'SUMMARIZE'; summary: string; agreed: string[]; open: string[]; mismatches: { about: string; buyer: string; supplier: string }[] }
@@ -173,12 +185,16 @@ export type AssistResult =
   | { task: 'QUESTIONS'; questions: string[] }
   | { task: 'DRAFT_REPLY'; text: string }
   | { task: 'EXPLAIN'; term: string; explanation: string; example: string | null }
-  | { task: 'DRAFT_QUOTE'; quote: import('./deals.js').QuoteDraft; missing: string[] };
+  /**
+   * `notInChat` names every term the draft does not carry, plus `fees` when one was mentioned without an amount.
+   * Whatever a form puts there is its own default and must not look agreed. `missing` says the same in the asker's language, for reading.
+   */
+  | { task: 'DRAFT_QUOTE'; quote: AssistQuote; missing: string[]; notInChat: AssistQuoteField[] };
 
 export interface NotificationView { id: string; type: NotificationType; params: Record<string, string | number>; href: string | null; read: boolean; createdAt: string }
 export const NOTIFICATION_TYPES = [
   'NEW_MESSAGE', 'NEW_CONVERSATION', 'RFQ_RECEIVED', 'QUOTE_RECEIVED', 'QUOTE_ACCEPTED', 'QUOTE_DECLINED',
-  'DESIGN_READY', 'DESIGN_APPROVED', 'ORDER_PLACED', 'ORDER_UPDATED', 'PAYMENT_MADE', 'VERIFICATION_RESULT', 'PRODUCT_BLOCKED',
+  'DESIGN_READY', 'DESIGN_APPROVED', 'ORDER_PLACED', 'ORDER_UPDATED', 'PAYMENT_MADE', 'VERIFICATION_RESULT', 'PRODUCT_BLOCKED', 'COMPANY_SUSPENDED', 'COMPANY_REOPENED',
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 

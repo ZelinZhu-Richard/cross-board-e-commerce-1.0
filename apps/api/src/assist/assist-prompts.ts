@@ -35,6 +35,7 @@ const TASKS: Record<AssistTask, string[]> = {
     'Explain the term or sentence in <request> to someone who does not work in this trade.',
     '- term: the term itself. explanation: two to four plain sentences, including what it means for them in this deal if the conversation shows that.',
     '- example: one short example sentence, or null if it would not help.',
+    '- Use no figure that is not in <request>, the reference terms, the conversation or <deal_facts>. Never say that something was agreed unless the conversation shows it.',
     '- If the reference terms cover it, follow them. If you do not know, say so.',
   ],
   DRAFT_QUOTE: [

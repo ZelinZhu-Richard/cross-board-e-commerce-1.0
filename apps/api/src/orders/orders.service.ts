@@ -1,17 +1,19 @@
 import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
-import { STAGE_ACTOR, UNPAID_HOURS, type addressSchema, type advanceStageSchema, type CartView, type NotificationType, type OrderDetail, type OrderRow, type OrderStage, type OrderStatus, type Page, type SystemEvent } from '@zelo/shared';
+import { STAGE_ACTOR, type addressSchema, type advanceStageSchema, type CartView, type NotificationType, type OrderDesign, type OrderDetail, type OrderRow, type OrderStage, type OrderStatus, type Page, type SystemEvent } from '@zelo/shared';
 import type { z } from 'zod';
 import type { Actor, OrgActor } from '../auth/session.js';
 import { ChatService } from '../chat/chat.service.js';
 import { AppError, notFound } from '../core/errors.js';
+import { requireOpenSupplier } from '../core/on-sale.js';
 import { PrismaService, type Tx } from '../core/prisma.js';
+import { agreedVersions, requireAgreed } from '../designs/agreed-version.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { NotificationService } from '../notifications/notifications.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import { CartService, holdProducts, TX_OPTIONS } from './cart.service.js';
 import { OrderTranslator, written } from './order-translator.js';
-import { detailInclude, orderDetail, orderRow, rowInclude, tookStock, type OrderDetailData } from './order-views.js';
-import { canCancel, holdsShipment, reachableStages, type Side } from './stages.js';
+import { designSelect, detailInclude, orderDesign, orderDetail, orderRow, rowInclude, tookStock, type OrderDetailData } from './order-views.js';
+import { canAddDesign, canCancel, holdsShipment, reachableStages, type Side } from './stages.js';
 
 const PAGE_SIZE = 20;
 type Params = Record<string, string | number>;
@@ -49,7 +51,14 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
     const o = await this.prisma.order.findUnique({ where: { id }, include: detailInclude });
     const side = this.sideOf(actor, o);
     const users = await this.prisma.user.findMany({ where: { id: { in: o!.events.flatMap((e) => e.actorId ?? []) } }, select: { id: true, name: true } });
-    return orderDetail(o!, side, new Map(users.map((u) => [u.id, u.name])));
+    return orderDetail(o!, side, new Map(users.map((u) => [u.id, u.name])), side === 'ADMIN' ? [] : await this.designsToAdd(o!));
+  }
+  /** Designs both companies approved in the conversation that the order does not have, while it can still take them. */
+  private async designsToAdd(o: OrderDetailData): Promise<OrderDesign[]> {
+    if (!o.conversationId || !canAddDesign(o)) return [];
+    const ids = (await agreedVersions(this.prisma, o.conversationId)).map((v) => v.id).filter((id) => !o.designs.some((d) => d.versionId === id));
+    const rows = await this.prisma.designVersion.findMany({ where: { id: { in: ids } }, select: designSelect });
+    return ids.flatMap((id) => rows.filter((v) => v.id === id).map((v) => orderDesign(v, null)));
   }
 
   /** Outsiders get "not found", so order numbers cannot be probed. */
@@ -100,6 +109,7 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
       if (!payment) throw notFound();
       if (payment.status === 'PAID') return null;
       if (payment.status !== 'DUE') throw states('This payment is closed');
+      await requireOpenSupplier(tx, o.supplierOrgId);
       if (o.payments.some((p) => p.status === 'DUE' && p.sequence < payment.sequence)) throw states('An earlier payment is still due');
       // Kept per order: the column is unique across the platform, and one company's key must not block another's.
       const idempotencyKey = `${o.id}:${input.idempotencyKey}`;
@@ -170,9 +180,9 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
   }
   onApplicationShutdown() { clearInterval(this.timer); }
 
-  /** An order from the cart takes its goods off sale at once. When nobody pays, they go back after UNPAID_HOURS. Safe to run twice at a time. */
+  /** An order from the cart takes its goods off sale at once. When nobody pays, they go back at the order's `payBy`. Safe to run twice at a time. */
   async releaseUnpaid(now = new Date()): Promise<number> {
-    const overdue = { status: 'AWAITING_PAYMENT', quoteId: null, isDemo: false, createdAt: { lt: new Date(now.getTime() - UNPAID_HOURS * 3_600_000) } } as const;
+    const overdue = { status: 'AWAITING_PAYMENT', payBy: { lt: now } } as const;
     const rows = await this.prisma.order.findMany({ where: overdue, select: { id: true }, orderBy: { createdAt: 'asc' }, take: 200 });
     let released = 0;
     for (const { id } of rows) {
@@ -189,6 +199,20 @@ export class OrdersService implements OnApplicationBootstrap, OnApplicationShutd
       for (const r of await Promise.allSettled([o.buyerOrgId, o.supplierOrgId].map((org) => this.notifications.toOrg(org, 'ORDER_UPDATED', params, `/orders/${o.id}`)))) if (r.status === 'rejected') this.log.warn(String(r.reason));
     }
     return released;
+  }
+
+  /** Both companies already approved the design, so either may put it on the order. A newer version takes the place of an older one. */
+  addDesign(actor: OrgActor, id: string, versionId: string) {
+    return this.change(actor, id, null, async (tx, o) => {
+      if (!canAddDesign(o)) throw states('The order no longer takes a design');
+      if (o.designs.some((d) => d.versionId === versionId)) return null;
+      const version = await tx.designVersion.findFirst({ where: { id: versionId, design: { conversationId: o.conversationId ?? '' } }, include: { design: { select: { title: true } } } });
+      if (!version) throw notFound();
+      await requireAgreed(tx, o.conversationId!, [versionId]);
+      await tx.orderDesign.deleteMany({ where: { orderId: id, version: { designId: version.designId } } });
+      await tx.orderDesign.create({ data: { orderId: id, versionId, addedById: actor.userId } });
+      return { notice: { type: 'ORDER_UPDATED', params: { change: 'DESIGN', title: version.design.title, version: version.version } } };
+    });
   }
 
   setAddress(actor: OrgActor, id: string, address: z.output<typeof addressSchema>) {

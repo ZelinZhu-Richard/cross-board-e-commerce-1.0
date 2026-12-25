@@ -135,7 +135,19 @@
     "note": "备注",
     "reason": "原因",
     "noteHint": "供应商会看到您填写的原文，系统不会翻译。",
-    "reasonMissing": "请写明问题所在，方便供应商改正。"
+    "reasonMissing": "请写明问题所在，方便供应商改正。",
+    "suspended": "已暂停",
+    "suspendedNote": "已于 <when></when> 暂停营业，原因：",
+    "suspend": "暂停公司营业",
+    "suspendNamed": "暂停营业：{name}",
+    "suspendTitle": "确认暂停 {name} 营业？",
+    "suspendBody": "店铺和全部商品会立即从网站上消失，买家无法下单、询价或发起新会话。已有的订单和会话双方仍可查看和处理，但买家不能再付款。该公司会看到您填写的原因。",
+    "suspendDone": "{name} 已暂停营业",
+    "reopen": "恢复营业",
+    "reopenNamed": "恢复营业：{name}",
+    "reopenTitle": "确认恢复 {name} 营业？",
+    "reopenBody": "店铺和已上架的商品会立即恢复展示，买家可以下单。系统会通知该公司。",
+    "reopened": "{name} 已恢复营业"
   },
   "products": {
     "title": "商品",
@@ -197,7 +209,7 @@
     "disable": "停用",
     "disableNamed": "停用 {name}，{email}",
     "disableTitle": "确认停用 {name} 的账户？",
-    "disableBody": "该用户会立即在所有设备上退出，且无法再次登录。同公司其他成员不受影响，公司的商品和订单照常保留。系统不会通知本人。",
+    "disableBody": "该用户会立即在所有设备上退出，且无法再次登录。同公司其他成员不受影响，公司的商品和订单照常保留。如需让公司停止销售，请在“供应商”页面暂停其营业。系统不会通知本人。",
     "disabled": "{name} 的账户已停用",
     "enable": "恢复",
     "enableNamed": "恢复 {name}，{email}",
@@ -286,7 +298,9 @@
       "team_role": "变更同事角色",
       "team_remove": "移除同事",
       "report_resolve": "处理举报",
-      "translation_correct": "修正译文"
+      "translation_correct": "修正译文",
+      "supplier_suspend": "暂停公司营业",
+      "supplier_reopen": "恢复公司营业"
     }
   }
 }

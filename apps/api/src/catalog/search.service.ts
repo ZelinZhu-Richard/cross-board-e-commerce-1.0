@@ -69,7 +69,7 @@ export class SearchService {
     const phrase = cleanQuery(q.q ?? '');
     const { terms, audience } = parseSearch(phrase);
     const where = [
-      Prisma.sql`p.status = 'PUBLISHED'`,
+      Prisma.sql`p.status = 'PUBLISHED' AND o."suspendedAt" IS NULL`,
       ...(q.mode === 'retail' ? [Prisma.sql`p."retailPrice" IS NOT NULL`] : []),
       ...(q.mode === 'wholesale' ? [Prisma.sql`EXISTS (SELECT 1 FROM "PriceTier" t WHERE t."productId" = p.id)`] : []),
       ...(q.mode === 'custom' ? [Prisma.sql`p.customizable`] : []),

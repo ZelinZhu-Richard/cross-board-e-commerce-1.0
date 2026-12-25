@@ -135,7 +135,19 @@
     "note": "Note",
     "reason": "Reason",
     "noteHint": "The supplier reads this exactly as you write it. It is not translated.",
-    "reasonMissing": "Write what was wrong, so the supplier can fix it."
+    "reasonMissing": "Write what was wrong, so the supplier can fix it.",
+    "suspended": "Suspended",
+    "suspendedNote": "Suspended on <when></when>. Reason:",
+    "suspend": "Suspend company",
+    "suspendNamed": "Suspend {name}",
+    "suspendTitle": "Suspend {name}?",
+    "suspendBody": "The storefront and every product disappear from the site at once, and nobody can order, request a quote or start a chat. Orders and conversations that exist stay open to both sides, but buyers can make no more payments on them. The company reads your reason.",
+    "suspendDone": "{name} is suspended",
+    "reopen": "Lift suspension",
+    "reopenNamed": "Lift the suspension of {name}",
+    "reopenTitle": "Lift the suspension of {name}?",
+    "reopenBody": "The storefront and its published products are visible again at once, and buyers can order. The company is told.",
+    "reopened": "{name} can sell again"
   },
   "products": {
     "title": "Products",
@@ -197,7 +209,7 @@
     "disable": "Disable",
     "disableNamed": "Disable {name}, {email}",
     "disableTitle": "Disable {name}?",
-    "disableBody": "They are signed out everywhere at once and cannot sign in again. Colleagues at the same company keep their access, and the company's products and orders stay up. They get no message about it.",
+    "disableBody": "They are signed out everywhere at once and cannot sign in again. Colleagues at the same company keep their access, and the company's products and orders stay up. To stop a company from selling, suspend it on the Suppliers page. They get no message about it.",
     "disabled": "{name} is disabled",
     "enable": "Enable",
     "enableNamed": "Enable {name}, {email}",
@@ -286,7 +298,9 @@
       "team_role": "Changed a colleague's role",
       "team_remove": "Removed a colleague",
       "report_resolve": "Resolved a report",
-      "translation_correct": "Corrected a translation"
+      "translation_correct": "Corrected a translation",
+      "supplier_suspend": "Suspended a company",
+      "supplier_reopen": "Lifted a suspension"
     }
   }
 }

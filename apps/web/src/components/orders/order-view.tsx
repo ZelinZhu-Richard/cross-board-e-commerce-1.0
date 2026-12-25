@@ -9,15 +9,17 @@ import { api, ApiFailure } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
 import { ErrorState, Skeleton, useToast } from '@/components/ui/feedback';
-import { Badge, T } from '@/components/ui/misc';
+import { Badge, DemoBadge, T } from '@/components/ui/misc';
 import { Money } from '@/components/ui/money';
 import { Time } from '@/components/ui/time';
 import { StartChat } from '@/components/chat/start-chat';
+import { Place, Words } from '@/components/deals/offer-words';
 import { SpecRows } from '@/components/deals/spec-rows';
 import { AddressText } from '../buying/address-form';
-import { DemoBadge, SupplierName } from '../buying/company';
+import { SupplierName } from '../buying/company';
 import { VariantText } from '../buying/options';
 import { Thumb } from '../selling/thumb';
+import { DesignPicture } from './design-picture';
 import { NextMove } from './next-move';
 import { AddressDialog, CancelDialog, ReviewDialog } from './order-dialogs';
 import { firstDue } from './order-flow';
@@ -27,6 +29,7 @@ import { useReturnFocus } from './use-return-focus';
 import { OrderStatusBadge } from './status';
 import { Timeline } from './timeline';
 import { useOrder } from './use-order';
+import { useOrderAction } from './use-order-action';
 
 /** What the order itself does not say, read from its conversation. */
 export interface OrderExtras { specTranslations: Partial<Record<string, string>> }
@@ -43,7 +46,8 @@ function Items({ order: o, onReview }: { order: OrderDetail; onReview: (item: Or
   // One review per product, however many colors and sizes of it were bought.
   const lastOf = new Map(o.items.map((i) => [i.productId, i.id]));
   const reviewed = new Set(o.items.filter((i) => i.reviewed).map((i) => i.productId));
-  const row = (label: string, value: ReactNode, key?: string) => <div key={key ?? label} className="flex justify-between gap-4"><dt className="text-steel">{label}</dt><dd className="data text-right">{value}</dd></div>;
+  const words = (text: string) => <Words text={text} translations={o.terms?.translations ?? {}} />;
+  const row = (label: ReactNode, value: ReactNode, key?: string) => <div key={key} className="flex justify-between gap-4"><dt className="min-w-0 text-steel wrap-anywhere">{label}</dt><dd className="data text-right">{value}</dd></div>;
   return (
     <>
       <table className="w-full text-sm wrap-normal">
@@ -55,7 +59,9 @@ function Items({ order: o, onReview }: { order: OrderDetail; onReview: (item: Or
                 <div className="flex gap-4">
                   <Thumb image={i.image} px={300} className="size-16 rounded-md" />
                   <div className="min-w-0">
-                    <p className="font-medium wrap-anywhere">{i.productSlug ? <Link href={`/product/${i.productSlug}`} className="-my-2.5 inline-block py-2.5 underline-offset-4 hover:underline"><T text={i.title} /></Link> : <T text={i.title} />}</p>
+                    <div className="font-medium wrap-anywhere">{i.productSlug ? <Link href={`/product/${i.productSlug}`} className="-my-2.5 inline-block py-2.5 underline-offset-4 hover:underline"><T text={i.title} /></Link> : i.description && !i.productId ? words(i.description) : <T text={i.title} />}</div>
+                    {/* The product name says which goods these are. What was agreed about them stands below it. */}
+                    {i.productId && i.description && !Object.values(i.title).includes(i.description) && <div className="mt-0.5 wrap-anywhere">{words(i.description)}</div>}
                     <p className="mt-0.5 text-steel"><VariantText options={i.options} /></p>
                     <p className="data mt-0.5 text-steel md:hidden">{format.number(i.quantity)} × <Money amount={i.unitPrice} currency={o.currency} /></p>
                     {o.mySide === 'BUYER' && o.status === 'DELIVERED' && i.productId && lastOf.get(i.productId) === i.id && (reviewed.has(i.productId) ? <Badge tone="ok" className="mt-2">{r('done')}</Badge> : <Button size="sm" variant="secondary" className="mt-2 h-10" onClick={() => onReview(i)}>{r('write')}</Button>)}
@@ -71,10 +77,39 @@ function Items({ order: o, onReview }: { order: OrderDetail; onReview: (item: Or
       </table>
       <dl className="mt-4 ml-auto flex max-w-sm flex-col gap-1.5 text-sm">
         {row(t('goods'), <Money amount={o.subtotal} currency={o.currency} />)}
-        {o.fees.map((f, n) => row(f.label || (t.has(`feeKinds.${f.kind}`) ? t(`feeKinds.${f.kind}`) : f.kind), <Money amount={f.amount} currency={o.currency} />, `fee-${n}`))}
+        {o.fees.map((f, n) => row(<>{f.kind === 'CUSTOM' && f.label ? null : t.has(`feeKinds.${f.kind}`) ? t(`feeKinds.${f.kind}`) : f.kind}{f.label && <div className="text-ink">{words(f.label)}</div>}</>, <Money amount={f.amount} currency={o.currency} />, `fee-${n}`))}
         {row(t('shipping'), o.shippingCost ? <Money amount={o.shippingCost} currency={o.currency} /> : o.quoteNumber ? t('notIncluded') : o.kind === 'WHOLESALE' ? k('shippingAgreed') : k('shippingFree'))}
         <div className="mt-1 flex items-baseline justify-between gap-4 border-t pt-3"><dt className="font-semibold">{t('total')}</dt><dd><Money amount={o.total} currency={o.currency} className="text-xl font-semibold" /></dd></div>
       </dl>
+    </>
+  );
+}
+
+/** The rest of the accepted offer: who delivers where, and what else was written on it. */
+function Terms({ terms, incoterms }: { terms: NonNullable<OrderDetail['terms']>; incoterms: boolean }) {
+  const t = useTranslations('buying.order');
+  const q = useTranslations('deals.quote');
+  return (
+    <div className="flex flex-col gap-3 text-sm">
+      <dl><dt className="text-steel">{q('incoterm')}</dt><dd className="mt-0.5 font-medium wrap-anywhere">{incoterms ? q(`incoterms.${terms.incoterm as 'FOB'}`) : terms.incoterm}{terms.place && <div><Place text={terms.place} translations={terms.translations} /></div>}</dd></dl>
+      {terms.note && <div className="rounded-md bg-mist px-3 py-2.5 wrap-anywhere"><p className="mb-1 text-xs text-steel">{t('offerNote')}</p><div><Words text={terms.note} translations={terms.translations} /></div></div>}
+    </div>
+  );
+}
+
+function Designs({ order: o }: { order: OrderDetail }) {
+  const t = useTranslations('buying.order');
+  const c = useTranslations('common');
+  const { busy, run } = useOrderAction(o.id);
+  return (
+    <>
+      {o.designs.length > 0 && <ul className="grid grid-cols-2 gap-6 sm:grid-cols-3">{o.designs.map((d) => <li key={d.versionId}><DesignPicture design={d} /><p className="text-xs text-steel">{t('design')}{d.addedAt && <span className="block">{t('designAdded')} <Time value={d.addedAt} format="full" /></span>}</p>{d.image?.isAi && <p className="text-xs text-steel">{c('aiImageHint')}</p>}</li>)}</ul>}
+      {o.designsToAdd.length > 0 && (
+        <section aria-labelledby="designs-to-add" className={cn('rounded-md bg-mist px-4 py-4', o.designs.length > 0 && 'mt-6')}>
+          <h3 id="designs-to-add" className="text-base">{t('designsToAdd')}</h3><p className="mt-1 max-w-prose text-sm text-steel">{t('designsToAddBody')}</p>
+          <ul className="mt-4 grid grid-cols-2 gap-6 sm:grid-cols-3">{o.designsToAdd.map((d) => <li key={d.versionId}><DesignPicture design={d} /><Button size="sm" variant="secondary" className="mt-2 h-10" busy={busy} aria-label={t('addDesignNamed', { title: d.title, version: d.version })} onClick={() => void run('designs', { versionId: d.versionId }, t('designDone'))}>{t('addDesign')}</Button></li>)}</ul>
+        </section>
+      )}
     </>
   );
 }
@@ -102,7 +137,6 @@ export function OrderScreen({ id, extras }: { id: string; extras: OrderExtras })
   const t = useTranslations('buying.order');
   const kinds = useTranslations('buying.kinds');
   const pay = useTranslations('buying.payments');
-  const c = useTranslations('common');
   const query = useOrder(id);
   const client = useQueryClient();
   const router = useRouter();
@@ -140,7 +174,7 @@ export function OrderScreen({ id, extras }: { id: string; extras: OrderExtras })
           <Thumb image={o.image} px={300} className="size-20 rounded-md md:row-span-2 md:size-28" />
           <h1 className="text-xl md:self-end md:text-2xl"><T text={o.title} /></h1>
           <div className="col-span-2 min-w-0 md:col-span-1 md:col-start-2 md:self-start">
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><OrderStatusBadge status={o.status} /><span className="data font-medium">{t('number', { number: o.number })}</span><span>{kinds(o.kind)}</span><span className="text-steel">{t('placedOn')} <Time value={o.createdAt} /></span>{o.quoteNumber && <span className="data text-steel">{t('fromQuote', { number: o.quoteNumber })}</span>}</p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><OrderStatusBadge status={o.status} /><span className="data font-medium">{t('number', { number: o.number })}</span><span>{kinds(o.kind)}</span><span className="text-steel">{t('placedOn')} <Time value={o.createdAt} /></span>{o.quoteNumber && <span className="data text-steel">{o.conversationId && o.mySide !== 'ADMIN' ? <Link href={`/messages/${o.conversationId}?tab=quotes`} className="-my-2.5 inline-block py-2.5 underline underline-offset-4">{t('fromQuote', { number: o.quoteNumber })}</Link> : t('fromQuote', { number: o.quoteNumber })}</span>}</p>
             <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
               {o.mySide !== 'SUPPLIER' && party(t('supplier'), <SupplierName supplier={o.supplier} />)}
               {!buyer && party(t('buyer'), buyerName)}
@@ -159,18 +193,17 @@ export function OrderScreen({ id, extras }: { id: string; extras: OrderExtras })
         <div className="flex min-w-0 flex-col gap-14">
           <Block id="progress" title={t('progress')}><Timeline order={o} /></Block>
           <Block id="items" title={t('items')}><Items order={o} onReview={setReview} /></Block>
-          {(o.spec && Object.keys(o.spec).length > 0 || o.designImage) && (
+          {(o.designs.length > 0 || o.designsToAdd.length > 0) && <Block id="designs" title={t('designs')}><Designs order={o} /></Block>}
+          {o.spec && Object.keys(o.spec).length > 0 && (
             <Block id="agreed" title={t('agreed')}>
               <p className="-mt-1 mb-5 text-sm text-steel">{t('agreedBody')}</p>
-              <div className="flex flex-col gap-8 md:flex-row">
-                {o.designImage && <figure className="shrink-0 md:w-72"><a href={o.designImage.url} target="_blank" rel="noreferrer" className="relative block"><img src={o.designImage.url} alt={t('design')} className="w-full rounded-md border bg-mist" />{o.designImage.isAi && <Badge className="absolute bottom-2 left-2 bg-white">{c('aiImage')}</Badge>}</a><figcaption className="mt-2 text-xs text-steel">{t('design')}{o.designImage.isAi && <span className="block">{c('aiImageHint')}</span>}</figcaption></figure>}
-                {o.spec && <SpecRows fields={o.spec} translations={extras.specTranslations} className="min-w-0 flex-1 content-start" />}
-              </div>
+              <SpecRows fields={o.spec} translations={extras.specTranslations} />
             </Block>
           )}
         </div>
         <div className="flex min-w-0 flex-col gap-12">
           <Block id="payments" title={pay('title')}><Payments order={o} onPay={setPaying} /></Block>
+          {o.terms && <Block id="terms" title={t('terms')}><Terms terms={o.terms} incoterms={['EXW', 'FOB', 'CIF', 'DAP', 'DDP'].includes(o.terms.incoterm)} /></Block>}
           <Block id="deliver-to" title={t('deliverTo')} aside={buyer && addressOpen && o.shippingAddress && <Button size="sm" variant="quiet" className="-mr-3 h-10" onClick={() => setOpen('address')}>{t('changeAddress')}</Button>}>
             {o.shippingAddress ? <AddressText address={o.shippingAddress} /> : <div className="flex flex-col items-start gap-3 text-sm"><p>{buyer ? t('noAddressBuyer') : o.mySide === 'SUPPLIER' ? t('noAddressSupplier') : t('noAddressAdmin')}</p>{buyer && addressOpen && <Button size="sm" variant="secondary" className="h-10" onClick={() => setOpen('address')}>{t('addAddress')}</Button>}</div>}
           </Block>

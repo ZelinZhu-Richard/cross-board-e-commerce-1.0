@@ -20,7 +20,7 @@ export function SupplierCard({ supplier: s, className }: { supplier: Supplier; c
   return (
     <article className={cn('relative flex flex-col gap-4 rounded-lg border bg-white p-5 transition-colors hover:border-navy', className)}>
       <div className="flex items-start gap-3">
-        <OrgMark name={pickText(s.names, locale) || s.name} logoUrl={s.logoUrl} />
+        <OrgMark name={pickText(s.names, locale) || s.name} logoUrl={s.logoUrl} logoIsAi={!!s.logoUrl && s.aiImageUrls.includes(s.logoUrl)} />
         <div className="min-w-0 flex-1">
           <h3 className="text-base leading-snug"><Link href={`/suppliers/${s.slug}`} className="after:absolute after:inset-0"><T text={s.names} fallback={s.name} /></Link></h3>
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-steel"><span>{placeText(s.city, t.has(`countries.${s.country}`) ? t(`countries.${s.country}`) : s.country, locale)}</span>{s.verified && <Verified />}{s.isDemo && <Badge>{t('demo')}</Badge>}</p>

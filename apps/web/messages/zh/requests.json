@@ -140,7 +140,12 @@
     "noneBody": "减少筛选条件，可看到更多供应商。",
     "clear": "清除条件"
   },
-  "states": { "OPEN": "询价中", "ORDERED": "已下单", "DELIVERED": "已签收", "CLOSED": "已关闭" },
+  "states": {
+    "OPEN": "询价中",
+    "ORDERED": "已下单",
+    "DELIVERED": "已签收",
+    "CLOSED": "已关闭"
+  },
   "list": {
     "title": "询价单",
     "new": "发布询价",
@@ -187,7 +192,6 @@
     "lowest": "总价最低",
     "yourCounter": "您的还价",
     "forPieces": "{count, number} 件",
-    "days": "{count} 天",
     "shippingIncluded": "含运费",
     "shippingNot": "不含运费",
     "noOffer": "尚未报价",
@@ -213,8 +217,8 @@
   },
   "designs": {
     "title": "设计稿",
-    "bodyBuyer": "您与各供应商会话中的全部设计稿。点开即可沟通、提出修改或确认。",
-    "bodySupplier": "您与各买家会话中的全部设计稿。点开即可沟通、提出修改或确认。",
+    "bodyBuyer": "您与供应商往来的全部设计稿。打开后可以提出修改意见或确认定稿，需要讨论时请在会话中沟通。",
+    "bodySupplier": "您与买家往来的全部设计稿。打开后可以查看各个版本和买家的意见，需要讨论时请在会话中沟通。",
     "openMessages": "查看消息",
     "emptyTitle": "还没有设计稿",
     "emptyBuyer": "设计稿在会话中创建。打开与供应商的会话，选择“设计”，即可描述想法或上传自己的图稿。",

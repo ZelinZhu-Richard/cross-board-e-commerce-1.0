@@ -18,9 +18,10 @@ const body = (over: Partial<QuoteInput> = {}): QuoteInput => ({
 const TOTAL = 1500 * 450 + 12_001 + 30_000;
 
 async function talk(b = buyer, s = supplier, extra: object = {}): Promise<string> {
-  // A fresh thread each time: archive the open one, which would otherwise be reused.
-  for (const c of (await b.get('/conversations')).body as { id: string }[]) await b.patch(`/conversations/${c.id}`, { archived: true });
-  const res = await b.post('/conversations', { supplierOrgId: s.me.org!.id, clientId: cid(), ...extra });
+  // A fresh thread each time, through a product nobody has asked about yet. An open one about the same thing would be reused.
+  const category = await t.prisma.category.upsert({ where: { slug: 'things' }, create: { slug: 'things', names: { en: 'Things' } }, update: {} });
+  const about = await t.prisma.product.create({ data: { slug: `thing-${++n}`, sku: `X${n}`, orgId: s.me.org!.id, categoryId: category.id, status: 'PUBLISHED', translations: { create: [{ locale: 'en', title: `Thing ${n}`, description: '' }] } } });
+  const res = await b.post('/conversations', { productId: about.id, clientId: cid(), ...extra });
   expect(res.status, JSON.stringify(res.body)).toBe(201);
   return (res.body as ConversationDetail).id;
 }
@@ -98,7 +99,7 @@ describe('spec', () => {
     expectCode(await save(buyer, id, 0, {}), 400, 'VALIDATION');
     expectCode(await save(buyer, id, 0, { quantity: 1.5 }), 400, 'VALIDATION');
     expectCode(await save(buyer, id, -1, { product: 'x' }), 400, 'VALIDATION');
-    expect((await save(buyer, id, 0, { product: 'nul\u0000 and half \ud83d' })).body.fields.product).toBe('nul and half ');
+    expectCode(await save(buyer, id, 0, { product: 'nul\u0000 and half \ud83d' }), 400, 'VALIDATION');
     expectCode(await save(stranger, id, 1, { product: 'x' }), 404, 'NOT_FOUND');
     expectCode(await stranger.get(`/conversations/${id}/spec/history`), 404, 'NOT_FOUND');
     expectCode(await t.guest.put(`/conversations/${id}/spec`, { baseVersion: 0, fields: {}, locale: 'en' }), 401, 'UNAUTHENTICATED');
@@ -112,7 +113,7 @@ describe('quotes', () => {
     const q = await quoted(id, { note: '价格含税，起订量 1500 件', specVersion: 1 });
     expect(q).toMatchObject({ status: 'OPEN', waitingFor: 'BUYER', conversationId: id, orderId: null, revisions: [{ version: 1, proposedBy: 'SUPPLIER', subtotal: 675_000, total: TOTAL, noteLocale: 'zh' }] });
     expect(q.number).toMatch(/^Q-[2-9A-Z]{8}$/);
-    await until(async () => ((await buyer.get(`/conversations/${id}`)).body as ConversationDetail).quotes[0]!.revisions[0]!.noteTranslations.en?.startsWith('[translated]'));
+    await until(async () => ((await buyer.get(`/conversations/${id}`)).body as ConversationDetail).quotes[0]!.revisions[0]!.translations.en?.['价格含税，起订量 1500 件']?.text.startsWith('[translated]'));
     expect(await notified(buyer, 'QUOTE_RECEIVED', `/messages/${id}`)).toBe(1);
 
     const counter = await buyer.post(`/quotes/${q.id}/revisions`, {
@@ -128,13 +129,13 @@ describe('quotes', () => {
     const order = await t.prisma.order.findUniqueOrThrow({ where: { id: accepted.body.orderId }, include: { items: true, events: true, payments: { orderBy: { sequence: 'asc' } } } });
     expect(order).toMatchObject({
       kind: 'WHOLESALE', status: 'AWAITING_PAYMENT', buyerOrgId: buyer.me.org!.id, supplierOrgId: supplier.me.org!.id, placedById: buyer.me.id, conversationId: id, quoteId: q.id, currency: 'USD',
-      subtotal: 802_000, shippingCost: 25_000, total: 827_000, leadTimeDays: 25, fees: [], specSnapshot: { product: 'Tote', quantity: 1500 }, designVersionId: null,
+      subtotal: 802_000, shippingCost: 25_000, total: 827_000, leadTimeDays: 25, fees: [], specSnapshot: { product: 'Tote', quantity: 1500 },
       items: [{ title: { en: 'Canvas tote' }, quantity: 2000, unitPrice: 401, lineTotal: 802_000, productId: null }], events: [{ stage: 'PLACED', actorId: supplier.me.id }],
     });
     expect(order.payments.map((p) => [p.sequence, p.label, p.amount, p.currency, p.status, p.provider])).toEqual([
       [1, 'DEPOSIT', 272_910, 'USD', 'DUE', 'SIMULATED'], [2, 'BEFORE_SHIPMENT', 272_910, 'USD', 'DUE', 'SIMULATED'], [3, 'BALANCE', 281_180, 'USD', 'DUE', 'SIMULATED'],
     ]);
-    const thread = await messages(buyer, id);
+    const thread = (await messages(buyer, id)).filter((m) => m.kind !== 'PRODUCT');
     expect(thread.map((m) => m.kind)).toEqual(['SPEC', 'QUOTE', 'QUOTE', 'SYSTEM', 'ORDER']);
     expect(thread[3]!.system).toEqual({ event: 'QUOTE_ACCEPTED', params: { number: q.number, version: 2 } });
     expect(thread[4]!.card).toMatchObject({ type: 'ORDER', order: { id: order.id, total: 827_000, title: { en: expect.any(String) }, itemCount: 1 } });
@@ -240,7 +241,7 @@ describe('quotes', () => {
     expect((await messages(buyer, id)).filter((m) => m.kind === 'QUOTE')).toHaveLength(1);
   });
 
-  it('snapshots the product and the design both sides approved', async () => {
+  it('snapshots the listed product a line names, and the design the offer names', async () => {
     const category = await t.prisma.category.create({ data: { slug: `bags-${++n}`, names: { en: 'Bags' } } });
     const product = await t.prisma.product.create({
       data: {
@@ -253,12 +254,17 @@ describe('quotes', () => {
     const version = (v: number, approvals: typeof both) => ({ version: v, instructions: 'x', locale: 'en', status: 'READY' as const, createdById: buyer.me.id, approvals: { create: approvals } });
     const design = await t.prisma.design.create({ data: { conversationId: id, title: 'Logo', createdById: buyer.me.id, versions: { create: [version(1, both), version(2, both.slice(0, 1))] } }, include: { versions: { orderBy: { version: 'asc' } } } });
     const accept = async (q: QuoteView) => t.prisma.order.findUniqueOrThrow({ where: { id: (await buyer.post(`/quotes/${q.id}/accept`, { version: 1 }).expect(201)).body.orderId }, include: { items: { orderBy: { unitPrice: 'asc' } } } });
-    const one = await accept(await quoted(id));
-    expect(one.designVersionId).toBe(design.versions[0]!.id);
+    const approved = design.versions[0]!.id;
+    const one = await accept(await quoted(id, { items: [{ description: 'Tote', quantity: 10, unitPrice: 5, productId: product.id }], designVersionIds: [approved] }));
+    expect((await t.prisma.orderDesign.findMany({ where: { orderId: one.id } })).map((d) => d.versionId)).toEqual([approved]);
+    // The other version has one approval only.
+    expectCode(await supplier.post(`/conversations/${id}/quotes`, body({ designVersionIds: [design.versions[1]!.id] })), 409, 'CONFLICT');
+    expectCode(await supplier.post(`/conversations/${id}/quotes`, body({ items: [{ description: 'x', quantity: 1, unitPrice: 5, productId: 'another' }] })), 400, 'VALIDATION');
     expect(one.placedById).toBe(buyer.me.id);
     expect(one.items).toMatchObject([{ productId: product.id, imageUrl: '/p/1.webp', title: { en: 'Harbor tote', zh: '港湾托特包' } }]);
-    const two = await accept(await quoted(id, { items: [{ description: 'Navy', quantity: 10, unitPrice: 5 }, { description: 'Black', quantity: 10, unitPrice: 6 }] }));
-    expect(two.items.map((i) => i.title)).toEqual([{ en: 'Harbor tote (Navy)', zh: '港湾托特包 (Navy)' }, { en: 'Harbor tote (Black)', zh: '港湾托特包 (Black)' }]);
+    const two = await accept(await quoted(id, { items: [{ description: 'Navy', quantity: 10, unitPrice: 5, productId: product.id }, { description: 'Wool scarf', quantity: 10, unitPrice: 6 }] }));
+    // A line about something else keeps its own words, and never borrows the product's name or picture.
+    expect(two.items.map((i) => [i.title, i.productId, i.imageUrl])).toEqual([[{ en: 'Harbor tote', zh: '港湾托特包' }, product.id, '/p/1.webp'], [expect.objectContaining({ en: 'Wool scarf' }), null, null]]);
   });
 
   it('rejects bad offers', async () => {

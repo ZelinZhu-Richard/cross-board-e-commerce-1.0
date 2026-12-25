@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { extractFigures, type Figure, type Locale, type MessageCard, type MessageKind, type MessageView, type SpecFields, type SpecView, type SystemEvent, type SystemNote, type TranslationView } from '@zelo/shared';
+import { extractFigures, type Figure, type Locale, type LocalizedText, type MessageCard, type MessageKind, type MessageView, type SpecFields, type SpecView, type SystemEvent, type SystemNote, type TranslationView } from '@zelo/shared';
 import { PrismaService } from '../core/prisma.js';
 import { asLocale, imageView, text, titleOf } from '../core/views.js';
 import { designInclude, designView, quoteInclude, quoteView, rfqCardView, specView, type People } from '../deals/deal-views.js';
@@ -11,7 +11,7 @@ export const messageInclude = {
   conversation: { select: { buyerOrgId: true, supplierOrgId: true } },
   translations: true,
   files: { orderBy: { createdAt: 'asc' } },
-  replyTo: { select: { id: true, seq: true, text: true, sender: { select: { name: true } } } },
+  replyTo: { select: { id: true, seq: true, text: true, sender: { select: { name: true } }, translations: { select: { locale: true, text: true, correctedText: true } } } },
 } as const satisfies Prisma.MessageInclude;
 export type MessageRow = Prisma.MessageGetPayload<{ include: typeof messageInclude }>;
 
@@ -23,6 +23,12 @@ export function translationView(t: Prisma.MessageTranslationGetPayload<object>, 
     figures: shown ? extractFigures(shown, locale) : [], // Kept for corrections too: a person can also type a wrong number.
     issues: (t.figureIssues as TranslationView['issues']) ?? null,
   };
+}
+
+const excerpt = (words: string | null) => (words ?? '').slice(0, 140);
+/** What readers of each language see: the correction where a person made one. */
+export function wordsByLocale(translations: { locale: string; text: string | null; correctedText: string | null }[], cut = (words: string) => words): LocalizedText {
+  return Object.fromEntries(translations.flatMap((t) => { const s = t.correctedText ?? t.text; return s ? [[t.locale, cut(s)]] : []; }));
 }
 
 /** What a system line is about. Lists need it too, so that they can say what happened and not just that something did. */
@@ -92,7 +98,7 @@ export class MessageViews {
       translations: Object.fromEntries(r.translations.map((t) => [t.locale, translationView(t, t.correctedBy ? names.get(t.correctedBy) : null)])) as Partial<Record<Locale, TranslationView>>,
       files: r.files.map(fileView), card: card(r),
       system: systemNote(r),
-      replyTo: r.replyTo ? { id: r.replyTo.id, seq: r.replyTo.seq, senderName: r.replyTo.sender?.name ?? null, excerpt: (r.replyTo.text ?? '').slice(0, 140) } : null,
+      replyTo: r.replyTo ? { id: r.replyTo.id, seq: r.replyTo.seq, senderName: r.replyTo.sender?.name ?? null, excerpt: excerpt(r.replyTo.text), translations: wordsByLocale(r.replyTo.translations, excerpt) } : null,
       createdAt: r.createdAt.toISOString(),
     }));
   }

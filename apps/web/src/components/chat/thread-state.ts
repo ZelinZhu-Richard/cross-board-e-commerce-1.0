@@ -1,9 +1,8 @@
-import type { FileView, MessagePage, MessageView, SendMessageInput, TranslationView } from '@zelo/shared';
+import type { MessagePage, MessageView, TranslationView } from '@zelo/shared';
 
-/** Something typed here that the server has not confirmed yet. Waiting: no connection, sent by itself later. Failed: refused, a person decides. */
-export interface Pending { clientId: string; input: SendMessageInput; files: FileView[]; createdAt: string; state: 'sending' | 'waiting' | 'failed' }
-export interface ThreadState { messages: MessageView[]; pending: Pending[]; hasMoreBefore: boolean }
-export const EMPTY: ThreadState = { messages: [], pending: [], hasMoreBefore: false };
+/** What the server has saved. `loaded` turns true with the first page; live messages may be here before that. */
+export interface ThreadState { messages: MessageView[]; hasMoreBefore: boolean; loaded: boolean }
+export const EMPTY: ThreadState = { messages: [], hasMoreBefore: false, loaded: false };
 
 function mergeOne(old: MessageView | undefined, next: MessageView): MessageView {
   if (!old) return next;
@@ -21,21 +20,23 @@ export function upsert(state: ThreadState, incoming: MessageView[]): ThreadState
   if (!incoming.length) return state;
   const byId = new Map(state.messages.map((m) => [m.id, m]));
   for (const m of incoming) byId.set(m.id, mergeOne(byId.get(m.id), m));
-  const confirmed = new Set(incoming.map((m) => m.clientId));
-  return { ...state, messages: [...byId.values()].sort((a, b) => a.seq - b.seq), pending: state.pending.filter((p) => !confirmed.has(p.clientId)) };
+  return { ...state, messages: [...byId.values()].sort((a, b) => a.seq - b.seq) };
+}
+/** A live message. One older than everything loaded is left out: it is fetched fresh when the reader scrolls to it. */
+export const receive = (state: ThreadState, m: MessageView): ThreadState => (state.loaded && m.seq < (state.messages[0]?.seq ?? 0) ? state : upsert(state, [m]));
+/** Only messages already here, so that a late answer cannot tear a hole in the thread. */
+export function refresh(state: ThreadState, incoming: MessageView[]): ThreadState {
+  const held = new Set(state.messages.map((m) => m.id));
+  return upsert(state, incoming.filter((m) => held.has(m.id)));
 }
 export function addPage(state: ThreadState, page: MessagePage, direction: 'latest' | 'before' | 'after'): ThreadState {
   const next = upsert(state, page.items);
   const oldest = next.messages[0]?.seq ?? 1;
-  return { ...next, hasMoreBefore: direction === 'after' ? next.hasMoreBefore : oldest > 1 };
+  return { ...next, loaded: next.loaded || direction === 'latest', hasMoreBefore: direction === 'after' ? next.hasMoreBefore : oldest > 1 };
 }
 export function translate(state: ThreadState, messageId: string, t: TranslationView): ThreadState {
   return { ...state, messages: state.messages.map((m) => (m.id === messageId ? { ...m, translations: { ...m.translations, [t.locale]: t } } : m)) };
 }
-export const queue = (state: ThreadState, p: Pending): ThreadState => ({ ...state, pending: [...state.pending, p] });
-/** Changes the state in place, so what was typed first also goes first. */
-export const setPending = (state: ThreadState, clientId: string, to: Pending['state']): ThreadState => ({ ...state, pending: state.pending.map((p) => (p.clientId === clientId ? { ...p, state: to } : p)) });
-export const drop = (state: ThreadState, clientId: string): ThreadState => ({ ...state, pending: state.pending.filter((p) => p.clientId !== clientId) });
 
 /** Highest number up to which nothing is missing, counting from the oldest message we hold. */
 export function solidUntil(messages: MessageView[]): number {
@@ -44,3 +45,8 @@ export function solidUntil(messages: MessageView[]): number {
   return last;
 }
 export const hasGap = (messages: MessageView[]) => messages.length > 0 && solidUntil(messages) < messages.at(-1)!.seq;
+
+const NEWEST = 50;
+/** What may have changed while nobody told us: everything recent, every card, and every translation that was not finished. */
+export const mayHaveChanged = (messages: MessageView[]): string[] =>
+  messages.filter((m, i) => i >= messages.length - NEWEST || m.card !== null || Object.values(m.translations).some((t) => t.status === 'PENDING' || t.status === 'UNAVAILABLE' || t.status === 'FAILED')).map((m) => m.id);

@@ -101,7 +101,7 @@ export function ProductEditor({ initial, categories }: { initial: ManagedProduct
     return { form: settleStock(f, moves, keep), moved: quiet.length ? conflict('moved', { list: quiet.map((m) => conflict('movedItem', { name: nameOf(m, f), was: m.was, now: m.now })).join(locale === 'zh' ? '；' : '; ') }) : null };
   };
 
-  const save = async (publish: boolean) => {
+  const save = async (publish: boolean, again = false): Promise<void> => {
     const ready = prune(form);
     setForm(ready);
     const found = findProblems(ready, publish || status === 'PUBLISHED');
@@ -124,7 +124,10 @@ export function ProductEditor({ initial, categories }: { initial: ManagedProduct
         if (e instanceof ApiFailure && e.fields) { complain(fromServer(e.fields)); setSaid({ tone: 'alert', text: t('savedNotPublished') }); } else toast.fail(e);
       }
     } catch (e) {
-      if (e instanceof ApiFailure && e.code === 'VALIDATION' && e.fields) { complain(fromServer(e.fields)); setSaid({ tone: 'alert', text: t('fix') }); } else toast.fail(e);
+      if (e instanceof ApiFailure && e.code === 'VALIDATION' && e.fields) { complain(fromServer(e.fields)); setSaid({ tone: 'alert', text: t('fix') }); }
+      // Something sold in the moment between reading the stock and saving. Reading it again asks about it.
+      else if (e instanceof ApiFailure && e.code === 'CONFLICT' && saved && !again) { await save(publish, true); return; }
+      else toast.fail(e);
     } finally { setBusy(null); }
   };
   const move = async (to: 'DRAFT' | 'ARCHIVED') => {

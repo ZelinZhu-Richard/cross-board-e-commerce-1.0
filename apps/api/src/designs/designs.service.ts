@@ -13,7 +13,6 @@ import { designInclude, designView } from '../deals/deal-views.js';
 import { storableInput } from '../deals/storable.js';
 import type { FileAsset, Prisma } from '../generated/prisma/client.js';
 import { NotificationService } from '../notifications/notifications.js';
-import { agreedVersionId } from './agreed-version.js';
 import { DesignGenerator } from './design-generator.js';
 
 /** What a new version is made from, for a new design and for a revision alike. */
@@ -50,8 +49,6 @@ export class DesignsService {
     const { names, orgOf } = await this.views.people(row.versions.map((v) => v.createdById), [row.conversation.buyerOrgId, row.conversation.supplierOrgId]);
     return designView(row, names, orgOf);
   }
-
-  agreedVersionId(conversationId: string, tx: Tx = this.prisma) { return agreedVersionId(tx, conversationId); }
 
   // ---------------------------------------------------------------- new pictures
 
@@ -191,7 +188,7 @@ export class DesignsService {
       await this.lockDesign(tx, version.designId);
       // Saving an order that points at this version needs a share lock on it, so this waits for one in progress.
       await tx.$queryRaw`SELECT id FROM "DesignVersion" WHERE id = ${versionId} FOR UPDATE`;
-      if (await tx.order.count({ where: { designVersionId: versionId, status: { not: 'CANCELLED' } } })) throw new AppError('CONFLICT', 'An order already uses this version');
+      if (await tx.orderDesign.count({ where: { versionId, order: { status: { not: 'CANCELLED' } } } })) throw new AppError('CONFLICT', 'An order already uses this version');
       return (await tx.designApproval.deleteMany({ where: { versionId, orgId: actor.org.id } })).count;
     });
     if (removed) await this.refresh(conversationId, version.designId);

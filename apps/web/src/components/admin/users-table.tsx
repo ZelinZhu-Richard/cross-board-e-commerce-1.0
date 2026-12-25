@@ -5,7 +5,7 @@ import { api } from '@/lib/api';
 import { Badge } from '@/components/ui/misc';
 import { Time } from '@/components/ui/time';
 import { ConfirmButton } from './confirm-button';
-import { DemoBadge } from './status';
+import { DemoBadge } from '@/components/ui/misc';
 import { Cell, Row, Table } from './table';
 
 export function UsersTable({ rows, myId }: { rows: AdminUserRow[]; myId: string }) {

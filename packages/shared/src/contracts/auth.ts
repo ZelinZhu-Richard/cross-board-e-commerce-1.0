@@ -74,7 +74,8 @@ export interface Me {
   currency: Currency;
   isAdmin: boolean;
   isDemo: boolean;
-  org: { id: string; type: OrgType; slug: string; name: string; names: LocalizedText; role: MemberRole } | null;
+  /** `suspended` is set while an administrator has closed the company for new business. */
+  org: { id: string; type: OrgType; slug: string; name: string; names: LocalizedText; role: MemberRole; suspended?: { reason: string } } | null;
   unread: { messages: number; notifications: number };
   cartCount: number;
 }

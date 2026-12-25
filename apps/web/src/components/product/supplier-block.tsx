@@ -24,7 +24,7 @@ export function SupplierBlock({ product: p }: { product: ProductDetail }) {
     <section aria-labelledby="supplier-title">
       <h2 id="supplier-title" className="mb-4 text-xl">{t('supplier.title')}</h2>
       <div className="flex items-start gap-3">
-        <OrgMark name={pickText(s.names, locale) || s.name} logoUrl={s.logoUrl} />
+        <OrgMark name={pickText(s.names, locale) || s.name} logoUrl={s.logoUrl} logoIsAi={!!s.logoUrl && s.aiImageUrls.includes(s.logoUrl)} />
         <div className="min-w-0 flex-1">
           <p className="font-semibold"><Link href={`/suppliers/${s.slug}`} className="inline-flex min-h-10 items-center underline-offset-4 hover:underline"><T text={s.names} fallback={s.name} /></Link></p>
           <p className="flex flex-wrap items-center gap-x-3 text-sm text-steel"><span>{placeOf(s, common, locale)}</span>{s.verified && <Verified />}{s.ratingCount > 0 && <Rating value={s.ratingAvg} count={s.ratingCount} />}</p>

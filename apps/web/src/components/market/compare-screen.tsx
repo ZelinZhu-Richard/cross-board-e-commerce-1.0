@@ -9,7 +9,7 @@ import { MAX_COMPARE, useCompare } from '@/components/catalog/use-compare';
 import { StartChat } from '@/components/chat/start-chat';
 import { Button, IconButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/feedback';
-import { Badge, Rating, T, Verified } from '@/components/ui/misc';
+import { Badge, DemoBadge, Rating, T, Verified } from '@/components/ui/misc';
 import { Money } from '@/components/ui/money';
 import { compareRows, type CompareRow } from './compare-rows';
 import { useCountryName } from './use-country-name';
@@ -120,4 +120,3 @@ export function CompareScreen({ ids, products }: { ids: string[]; products: Prod
   );
 }
 function AiBadge() { const t = useTranslations('common'); return <Badge className="absolute bottom-2 left-2 bg-white">{t('aiImage')}</Badge>; }
-function DemoBadge() { const t = useTranslations('common'); return <Badge><span title={t('demoHint')}>{t('demo')}</span></Badge>; }

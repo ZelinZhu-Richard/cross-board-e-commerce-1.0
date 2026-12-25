@@ -42,9 +42,18 @@ export function AiMark({ className }: { className?: string }) {
   return <span title={t('aiImageHint')} className={cn('absolute bottom-0.5 left-0.5 rounded-sm bg-white px-1 text-xs leading-tight font-medium text-navy', className)}><span aria-hidden>{t('aiShort')}</span><span className="sr-only">{t('aiImage')}</span></span>;
 }
 
+/** For a company that is an example, wherever a buyer meets it. */
+export function DemoBadge({ className }: { className?: string }) {
+  const t = useTranslations('common');
+  return <span title={t('demoHint')} className={cn('inline-flex', className)}><Badge>{t('demo')}</Badge></span>;
+}
+
 /** Company initials on navy, used until a logo is uploaded. */
-export function OrgMark({ name, logoUrl, className }: { name: string; logoUrl?: string | null; className?: string }) {
-  if (logoUrl) return <img src={logoUrl} alt="" className={cn('size-11 rounded-md border object-cover', className)} />;
+export function OrgMark({ name, logoUrl, logoIsAi, className }: { name: string; logoUrl?: string | null; logoIsAi?: boolean; className?: string }) {
+  if (logoUrl) {
+    const logo = <img src={logoUrl} alt="" className={cn('size-11 rounded-md border object-cover', className)} />;
+    return logoIsAi ? <span className="relative inline-block shrink-0">{logo}<AiMark /></span> : logo;
+  }
   const initials = /\p{Script=Han}/u.test(name) ? name.slice(0, 1) : name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   return <span aria-hidden className={cn('inline-grid size-11 shrink-0 place-items-center rounded-md bg-navy text-sm font-semibold text-white', className)}>{initials}</span>;
 }
