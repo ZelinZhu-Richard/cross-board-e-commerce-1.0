@@ -10,6 +10,7 @@ export const keys = {
   thread: (id: string) => ['thread', id] as const,
   detail: (id: string) => ['conversation', id] as const,
   list: ['conversations'] as const,
+  search: ['message-search'] as const,
 };
 const PAGE = 50;
 /** The most the server gives at once. */

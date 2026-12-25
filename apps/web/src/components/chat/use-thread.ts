@@ -21,7 +21,7 @@ export function useChatSync() {
   const { socket } = useRealtime();
   useEffect(() => {
     if (!socket) return;
-    const onMessage = (m: MessageView) => { session.receive(m); void client.invalidateQueries({ queryKey: keys.list }); };
+    const onMessage = (m: MessageView) => { session.receive(m); void client.invalidateQueries({ queryKey: keys.list }); void client.invalidateQueries({ queryKey: keys.search }); };
     const onTranslation = (e: { conversationId: string; messageId: string; translation: TranslationView }) => {
       session.translated(e.conversationId, e.messageId, e.translation);
       void client.invalidateQueries({ queryKey: keys.list });

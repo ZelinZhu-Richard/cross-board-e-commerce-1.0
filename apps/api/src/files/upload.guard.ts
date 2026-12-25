@@ -1,7 +1,8 @@
-import { Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
+import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { MAX_FILE_BYTES } from '@zelo/shared';
 import type { Request, Response } from 'express';
 import { requireOrg, type Actor } from '../auth/session.js';
+import { ENV, type Env } from '../core/env.js';
 import { AppError } from '../core/errors.js';
 import { visitorAddress } from '../core/ids.js';
 import { RedisService } from '../core/redis.js';
@@ -23,11 +24,14 @@ export class UploadPlaces {
   private all = 0;
   /** How long an upload may take to get going, in ms. */
   patience = 30_000;
+  private readonly perAddress: number;
+  /** Without a named proxy every visitor seems to come from the web server, so an address says nothing about who it is. */
+  constructor(@Inject(ENV) env: Pick<Env, 'TRUST_PROXY'>) { this.perAddress = env.TRUST_PROXY ? PER_ADDRESS : IN_ALL; }
 
   take(userId: string, req: Request, res: Response) {
     const keys = [`user ${userId}`, `address ${visitorAddress(req.ip)}`] as const;
     const count = (key: string) => this.active.get(key) ?? 0;
-    if (count(keys[0]) >= PER_USER || count(keys[1]) >= PER_ADDRESS || this.all >= IN_ALL) throw new AppError('RATE_LIMITED', 'Too many uploads at once');
+    if (count(keys[0]) >= PER_USER || count(keys[1]) >= this.perAddress || this.all >= IN_ALL) throw new AppError('RATE_LIMITED', 'Too many uploads at once');
     for (const key of keys) this.active.set(key, count(key) + 1);
     this.all++;
     const [socket, began, before] = [req.socket, Date.now(), req.socket.bytesRead];

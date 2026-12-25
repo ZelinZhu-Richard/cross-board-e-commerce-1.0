@@ -94,10 +94,16 @@ test('two tabs stay the same, and an unfinished Chinese word is never sent', asy
     await expect(page.getByRole('log').getByText(/^P-\d$/)).toHaveText(['P-1', 'P-2', 'P-3', 'P-4', 'P-5']);
     await expect(page.getByRole('log').locator('.fig', { hasText: '700' })).toHaveCount(1);
   }
-  const { items } = await buyer.call<MessagePage>('get', `/conversations/${c.id}/messages?limit=50`);
+  const saved = async () => (await buyer.call<MessagePage>('get', `/conversations/${c.id}/messages?limit=50`)).items;
+  await expect.poll(async () => (await saved()).map((m) => m.text).filter((x) => x?.startsWith('P-'))).toEqual(['P-1', 'P-2', 'P-3', 'P-4', 'P-5']);
+  const items = await saved();
   expect(items.map((m) => m.seq)).toEqual(items.map((_, i) => i + 1));
   await buyer.page.getByRole('searchbox', { name: 'Search people and messages' }).or(buyer.page.getByPlaceholder('Search people and messages')).first().fill('P-4');
   await expect(buyer.page.getByText('In messages')).toBeVisible();
+  // What arrives while a search is open is found as well.
+  await expect(buyer.page.locator('a[href*="?at="]')).toHaveCount(1);
+  await buyer.call('post', `/conversations/${c.id}/messages`, { clientId: id(), text: 'P-4 again' });
+  await expect(buyer.page.locator('a[href*="?at="]')).toHaveCount(2);
 });
 
 /*

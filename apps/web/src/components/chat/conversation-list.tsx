@@ -13,6 +13,7 @@ import { Time } from '@/components/ui/time';
 import { Button } from '@/components/ui/button';
 import { useMe } from '@/components/shell/preferences';
 import { useRealtime } from '@/components/shell/realtime';
+import { keys } from './chat-session';
 import { useSystemText } from './system-text';
 
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
@@ -46,7 +47,7 @@ export function ConversationList({ activeId, className }: { activeId?: string; c
   const q = useDeferredValue(text.trim());
   const { status } = useRealtime();
   const rows = useQuery({ queryKey: ['conversations', { q, archived }], queryFn: ({ signal }) => api.get<ConversationRow[]>(`/conversations${toQuery({ q, archived: archived || undefined })}`, signal), placeholderData: keepPreviousData, refetchInterval: status === 'live' ? false : 15_000 });
-  const hits = useQuery({ queryKey: ['message-search', q], queryFn: ({ signal }) => api.get<MessageHit[]>(`/messages/search${toQuery({ q })}`, signal), enabled: q.length >= 2, placeholderData: keepPreviousData });
+  const hits = useQuery({ queryKey: [...keys.search, q], queryFn: ({ signal }) => api.get<MessageHit[]>(`/messages/search${toQuery({ q })}`, signal), enabled: q.length >= 2, placeholderData: keepPreviousData });
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
       <div className="flex flex-col gap-3 border-b px-4 py-3">

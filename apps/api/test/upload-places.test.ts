@@ -8,7 +8,7 @@ let server: Server;
 let places: UploadPlaces;
 let sockets: Socket[];
 beforeEach(async () => {
-  places = new UploadPlaces();
+  places = new UploadPlaces({ TRUST_PROXY: '10.0.0.1' });
   sockets = [];
   server = createServer((req, res) => {
     const [, user = '', ip] = req.url!.split('/');
@@ -56,4 +56,12 @@ it('lets no single person or address take every place', async () => {
   const other = upload('/cat/2.2.2.2', 100, 100);
   await vi.waitFor(() => expect([...refused, other].map((u) => u.answer.slice(9, 12))).toEqual(['429', '429', '200']));
   expect(one.every((u) => !u.closed && !u.answer)).toBe(true);
+});
+
+it('counts no addresses when all visitors seem to share one', async () => {
+  places = new UploadPlaces({ TRUST_PROXY: '' });
+  for (const u of ['ann', 'ann', 'ann', 'ben', 'ben', 'ben']) upload(`/${u}/127.0.0.1`);
+  await pause(50);
+  const next = upload('/cat/127.0.0.1', 100, 100);
+  await vi.waitFor(() => expect(next.answer).toContain('200 OK'));
 });
