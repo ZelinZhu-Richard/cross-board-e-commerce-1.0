@@ -171,5 +171,20 @@
     "FILE_TOO_LARGE": "This file is too large. The limit is 15 MB.",
     "FILE_TYPE": "This file type is not accepted.",
     "INTERNAL": "Something went wrong on our side. Try again."
+  },
+  "card": {
+    "save": "Save",
+    "unsave": "Remove from saved",
+    "bulkFrom": "In bulk from",
+    "moq": "Minimum order {count, number}",
+    "ready": "In stock, ships now",
+    "madeIn": "{count, plural, one {Made in # day} other {Made in # days}}",
+    "customDays": "{count, plural, one {Made to your design in # day} other {Made to your design in # days}}",
+    "notCustom": "Standard design only",
+    "minOrder": "Minimum order",
+    "production": "Production",
+    "answers": "Usually answers in",
+    "minutes": "{count, plural, one {# minute} other {# minutes}}",
+    "hours": "{count, plural, one {# hour} other {# hours}}"
   }
 }

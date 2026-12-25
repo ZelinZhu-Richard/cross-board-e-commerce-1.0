@@ -54,6 +54,8 @@ const flag = z.enum(['true', 'false']).transform((v) => v === 'true');
 export const productQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
   category: z.string().max(80).optional(),
+  /** Only this company's products, by storefront slug. */
+  supplier: z.string().max(120).optional(),
   /** retail: can be bought singly. wholesale: has price tiers. custom: can be made to order. */
   mode: z.enum(['retail', 'wholesale', 'custom']).optional(),
   /** Major units in `currency`, compared after conversion to each product's currency. */
@@ -237,6 +239,8 @@ export const productInputSchema = z
           }),
           priceDelta: z.int().min(-1_000_000).max(1_000_000),
           stock: z.int().min(0).max(10_000_000),
+          /** Stock when the form was opened, as GET returned it. Equal to `stock` means untouched, so sales made since are kept. */
+          stockBefore: z.int().min(0).optional(),
         }),
       )
       .min(1)

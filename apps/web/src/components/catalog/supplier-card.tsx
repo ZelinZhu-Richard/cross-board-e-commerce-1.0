@@ -1,0 +1,33 @@
+'use client';
+import { useFormatter, useTranslations } from 'next-intl';
+import type { SupplierCard as Supplier } from '@zelo/shared';
+import { Link } from '@/i18n/routing';
+import { cn } from '@/lib/cn';
+import { OrgMark, Rating, T, Verified } from '@/components/ui/misc';
+import { SaveButton } from './save-button';
+
+/** A maker at a glance: who, what they can do, and how fast they answer. */
+export function SupplierCard({ supplier: s, className }: { supplier: Supplier; className?: string }) {
+  const t = useTranslations('common');
+  const format = useFormatter();
+  const facts: [string, string][] = [];
+  if (s.minOrderQty) facts.push([t('card.minOrder'), format.number(s.minOrderQty)]);
+  if (s.leadTimeMinDays !== null && s.leadTimeMaxDays !== null) facts.push([t('card.production'), t('units.dayRange', { min: s.leadTimeMinDays, max: s.leadTimeMaxDays })]);
+  if (s.responseMinutes !== null) facts.push([t('card.answers'), s.responseMinutes < 60 ? t('card.minutes', { count: Math.max(1, Math.round(s.responseMinutes)) }) : t('card.hours', { count: Math.round(s.responseMinutes / 60) })]);
+  return (
+    <article className={cn('relative flex flex-col gap-4 rounded-lg border bg-white p-5 transition-colors hover:border-navy', className)}>
+      <div className="flex items-start gap-3">
+        <OrgMark name={s.name} logoUrl={s.logoUrl} />
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base leading-snug"><Link href={`/suppliers/${s.slug}`} className="after:absolute after:inset-0"><T text={s.names} fallback={s.name} /></Link></h3>
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-steel"><span>{[s.city, t.has(`countries.${s.country}`) ? t(`countries.${s.country}`) : s.country].filter(Boolean).join(', ')}</span>{s.verified && <Verified />}</p>
+        </div>
+        <SaveButton kind="suppliers" item={s} className="relative z-10 -mt-1.5 -mr-1.5" />
+      </div>
+      <p className="line-clamp-2 text-sm"><T text={s.tagline} /></p>
+      {s.previewImages.length > 0 && <div className="grid grid-cols-3 gap-1.5">{s.previewImages.slice(0, 3).map((u) => <img key={u} src={u.replace('w=1200&h=1200', 'w=300&h=300')} alt="" loading="lazy" className="aspect-square w-full rounded-sm object-cover" />)}</div>}
+      <dl className="mt-auto grid grid-cols-3 gap-3 border-t pt-3">{facts.map(([k, v]) => <div key={k}><dt className="text-xs text-steel">{k}</dt><dd className="data text-sm font-medium">{v}</dd></div>)}</dl>
+      {s.ratingCount > 0 && <Rating value={s.ratingAvg} count={s.ratingCount} />}
+    </article>
+  );
+}

@@ -171,5 +171,20 @@
     "FILE_TOO_LARGE": "文件过大，上限为 15 MB。",
     "FILE_TYPE": "不支持该文件类型。",
     "INTERNAL": "系统出现问题，请重试。"
+  },
+  "card": {
+    "save": "收藏",
+    "unsave": "取消收藏",
+    "bulkFrom": "批量低至",
+    "moq": "起订量 {count, number}",
+    "ready": "现货，可立即发货",
+    "madeIn": "{count} 天内完成生产",
+    "customDays": "支持定制，{count} 天内交货",
+    "notCustom": "不支持定制",
+    "minOrder": "起订量",
+    "production": "生产周期",
+    "answers": "平均回复时间",
+    "minutes": "{count} 分钟",
+    "hours": "{count} 小时"
   }
 }
