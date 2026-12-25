@@ -119,7 +119,7 @@ describe('translation safety', () => {
     t.ai.next('translation', { translation: 'Bulk production takes 28 days.' });
     const res = await say(supplier, '大货28天。');
     expect((await settled(res.body.id, 'en')).text).toBe('Bulk production takes 28 days.');
-    expect(t.ai.calls.slice(res0).at(-1)!.system).toContain('Left in Chinese: 28天');
+    expect(t.ai.calls.slice(res0).at(-1)!.user).toContain('Left in Chinese: 28天');
   });
 
   it('lets a person\'s correction win over a slow machine, and over the other side at the same moment', async () => {

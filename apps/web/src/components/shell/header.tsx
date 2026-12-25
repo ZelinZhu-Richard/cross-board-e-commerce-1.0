@@ -165,7 +165,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b bg-white">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-navy focus:px-4 focus:py-2 focus:text-white">{t('skip')}</a>
-      <div className="shell flex h-16 items-center gap-2 lg:gap-6">
+      <div className={cn('shell flex h-16 items-center gap-2 lg:gap-6', compact && 'max-w-none md:px-4')}>
         <IconButton label={t('menu')} className="-ml-2 lg:hidden" onClick={() => setMenu(true)}><Menu className="size-5.5" /></IconButton>
         <Link href="/" className="text-[1.625rem] leading-none font-bold tracking-tight text-navy [font-stretch:125%]">{BRAND}</Link>
         <SearchBox className="hidden max-w-2xl flex-1 lg:block" />

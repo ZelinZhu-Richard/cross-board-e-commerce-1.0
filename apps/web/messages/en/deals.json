@@ -64,7 +64,9 @@
       "logo": "One-color screen print, 20 cm wide, front",
       "packaging": "One per polybag, 50 per carton",
       "destination": "Los Angeles, United States"
-    }
+    },
+    "newerTitle": "{name} saved a newer version while you were editing. What changed:",
+    "catchUp": "Keep my edits and continue"
   },
   "quote": {
     "new": "Write a quote",
@@ -166,7 +168,8 @@
       "accept": "Accepted. The order is ready.",
       "decline": "Quote declined",
       "withdraw": "Offer withdrawn"
-    }
+    },
+    "outdated": "This offer is no longer the latest one. Close this window and read the new one first."
   },
   "design": {
     "new": "New design",
@@ -248,6 +251,7 @@
     "useReply": "Put in message box",
     "quoteReady": "A draft is ready. You set the final numbers.",
     "missing": "Not found in the chat",
-    "useQuote": "Open draft"
+    "useQuote": "Open draft",
+    "message": "message {n}"
   }
 }

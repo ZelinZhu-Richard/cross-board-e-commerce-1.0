@@ -29,7 +29,7 @@ function Result({ r, h }: { r: AssistResult; h: AssistHandlers }) {
       return (
         <div className="flex flex-col gap-4">
           <SpecRows fields={r.fields} />
-          {r.evidence.length > 0 && <div><p className="mb-1 font-semibold">{t('where')}</p><ul>{r.evidence.map((e) => <li key={`${e.field}${e.seq}`}><button className="min-h-8 text-left text-navy underline-offset-2 hover:underline" onClick={() => h.onJump(e.seq)}>{spec.has(e.field) ? spec(e.field) : e.field}</button></li>)}</ul></div>}
+          {r.evidence.length > 0 && <div><p className="mb-1 font-semibold">{t('where')}</p><ul>{[...new Set(r.evidence.map((e) => e.field))].map((f) => <li key={f} className="flex flex-wrap items-center gap-x-3"><span className="text-steel">{spec.has(f) ? spec(f) : f}</span>{[...new Set(r.evidence.filter((e) => e.field === f).map((e) => e.seq))].sort((a, b) => a - b).map((seq) => <button key={seq} className="min-h-8 text-navy underline-offset-2 hover:underline" onClick={() => h.onJump(seq)}>{t('message', { n: seq })}</button>)}</li>)}</ul></div>}
           <List title={t('unclear')} items={r.unclear} />
           <Button size="sm" className="self-start" disabled={!Object.keys(r.fields).length} onClick={() => h.onSpec(r.fields)}>{t('useSpec')}</Button>
         </div>

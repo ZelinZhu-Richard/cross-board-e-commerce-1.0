@@ -605,7 +605,7 @@ export function scan(text: string, locale: Locale): Scanned[] {
       if (num.style === 'arabic' && one && counted) tier = 'weak';
       if (num.bare && num.style !== 'arabic') {
         const next = s.charAt(num.end);
-        if (one) tier = counted && !num.article && !ONE_IDIOM.test(s.slice(start, start + 6)) ? 'weak' : 'hidden';
+        if (one) tier = counted && !num.article && !ONE_IDIOM.test(s.slice(start, start + 6)) && !/[上下前后这那每同另某任哪]/.test(s.charAt(start - 1)) ? 'weak' : 'hidden';
         else if (num.style === 'han' && !counted && isHan(next)) tier = 'hidden';
       } else if (num.style === 'han' && !counted && s.slice(start, num.end) === '十' && isHan(s.charAt(num.end))) tier = 'hidden';
       if (eq(value, HALF) && tier === 'strong') alts.push('percent:50');

@@ -784,3 +784,15 @@ describe('spans of time without a number', () => {
   });
   it('still catches a changed span', () => expect(checkFigures('一年需要15,000个', 'zh', '15,000 pieces over two years', 'en').ok).toBe(false));
 });
+
+it('does not mark the one in 上一家 or 下一步 as a quantity', () => {
+  expect(extractFigures('上一家供应商的包用了2周就坏了，下一步怎么办？', 'zh').map((f) => f.raw)).toEqual(['2周']);
+});
+
+it('does not call a refusal and an offer swapped', () => {
+  const zh = '2.80美元做不下来，12安的布料成本就占了一大半。如果吊牌由您那边提供，我们可以做到2.95美元，25天交货也能安排。';
+  const en = "We can't get down to $2.80. The 12 oz fabric alone is more than half of the cost. If you supply the hangtags yourselves, we can do $2.95, and we can arrange delivery in 25 days.";
+  expect(checkFigures(zh, 'zh', en, 'en')).toMatchObject({ ok: true });
+  expect(checkFigures(en, 'en', zh, 'zh')).toMatchObject({ ok: true });
+  expect(checkFigures('价格从2.95美元降到2.80美元', 'zh', 'The price went from $2.80 to $2.95', 'en').ok).toBe(false);
+});

@@ -92,7 +92,7 @@ const BREAK = /[,，、;。!?\n]|(?<!(?<![A-Za-z])[A-Za-z])\.(?=\s|$)|\s(?:and|w
 const STOP = /[;。!?\n.]/;
 
 const FROM_BEFORE = /(?:从|由|\bfrom\s(?:size\s)?|\bbetween\s(?:size\s)?)$/i;
-const TO_BEFORE = /(?:[降升涨减加改调延]?(?:到|至)|改成|改为|(?<!\bup\s)\bto\s(?:size\s)?)$/i;
+const TO_BEFORE = /(?:(?<![做达拿得收看])(?:到|至)|改成|改为|(?<!\bup\s)\bto\s(?:size\s)?)$/i;
 /** 满1000减100, "¥100 off orders over ¥1,000". */
 const SPEND_BEFORE = /(?:满|\b(?:spend|over|above))\s?$/i;
 const OFF_BEFORE = /(?:立?减|优惠|便宜)\s?$/;
@@ -233,7 +233,8 @@ function tagsOf(s: string, figures: Scanned[], tokenOf: Map<Scanned, string>): M
   }
   // These sit right beside their figure, so not having one says something too: "300, not 500".
   for (const group of ['said', 'end', 'deal', 'edge']) {
-    const kinds = new Set(figures.filter((f) => out.get(f)?.has(group)).map((f) => f.figure.kind));
+    // "We can do 2.95" and "get down to 2.80" are no range: a "to" needs its "from" before it says anything.
+    const kinds = new Set(figures.filter((f) => (group === 'end' ? out.get(f)?.get(group)?.has('from') : out.get(f)?.has(group))).map((f) => f.figure.kind));
     for (const f of figures) if (kinds.has(f.figure.kind) && !out.get(f)?.has(group)) tag(f, group, 'none');
   }
   return out;

@@ -59,18 +59,23 @@ function OneQuote({ quote: q, side, highlighted, onChanged }: { quote: QuoteView
   const t = useTranslations('deals.quote');
   const c = useTranslations('common');
   const toast = useToast();
-  const [ask, setAsk] = useState<'accept' | 'counter' | 'decline' | 'withdraw' | null>(null);
+  // The offer as it was when the dialog opened. A person only ever decides on what they are looking at.
+  const [asked, setAsked] = useState<{ what: 'accept' | 'counter' | 'decline' | 'withdraw'; offer: QuoteRevisionView } | null>(null);
+  const ask = asked?.what ?? null;
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState(false);
   const box = useRef<HTMLElement>(null);
   useEffect(() => { if (highlighted) box.current?.scrollIntoView({ block: 'start' }); }, [highlighted]);
   const latest = q.revisions[0]!;
+  const setAsk = (what: NonNullable<typeof asked>['what'] | null) => setAsked(what && { what, offer: latest });
+  const shown = asked?.offer ?? latest;
+  const outdated = shown.version !== latest.version || !(q.status === 'OPEN');
   const mine = latest.proposedBy === side;
   const open = q.status === 'OPEN';
   const decide = async (what: 'accept' | 'decline' | 'withdraw') => {
     setBusy(true);
     try {
-      await api.post(`/quotes/${q.id}/${what}`, { version: latest.version });
+      await api.post(`/quotes/${q.id}/${what}`, { version: shown.version });
       toast.ok(t(`done.${what}`));
       setAsk(null);
     } catch (e) {
@@ -93,10 +98,11 @@ function OneQuote({ quote: q, side, highlighted, onChanged }: { quote: QuoteView
       </div>
       {history && <ol className="mt-4 flex flex-col gap-6 border-t pt-4">{q.revisions.slice(1).map((r, n) => <li key={r.id}><p className="mb-2 text-xs text-steel">{t('offerBy', { n: r.version, name: r.createdBy.name })} <Time value={r.createdAt} format="full" /></p><OfferDetail r={r} before={q.revisions[n + 2]} /></li>)}</ol>}
 
-      <Dialog open={ask === 'accept'} onOpenChange={(o) => !o && setAsk(null)} title={t('acceptTitle')} description={side === 'BUYER' ? t('acceptBuyer') : t('acceptSupplier')} footer={<><Button variant="quiet" onClick={() => setAsk(null)}>{c('cancel')}</Button><Button busy={busy} onClick={() => void decide('accept')}>{t('acceptConfirm')} <Money amount={latest.total} currency={latest.currency} /></Button></>}><OfferDetail r={latest} /></Dialog>
-      <Dialog open={ask === 'decline' || ask === 'withdraw'} onOpenChange={(o) => !o && setAsk(null)} title={ask === 'withdraw' ? t('withdrawTitle') : t('declineTitle')} footer={<><Button variant="quiet" onClick={() => setAsk(null)}>{c('cancel')}</Button><Button variant="danger" busy={busy} onClick={() => void decide(ask === 'withdraw' ? 'withdraw' : 'decline')}>{ask === 'withdraw' ? t('withdraw') : t('decline')}</Button></>}><p>{ask === 'withdraw' ? t('withdrawBody') : t('declineBody')}</p></Dialog>
+      <Dialog open={ask === 'accept'} onOpenChange={(o) => !o && setAsk(null)} title={t('acceptTitle')} description={side === 'BUYER' ? t('acceptBuyer') : t('acceptSupplier')} footer={<><Button variant="quiet" onClick={() => setAsk(null)}>{c('cancel')}</Button><Button busy={busy} disabled={outdated} onClick={() => void decide('accept')}>{t('acceptConfirm')} <Money amount={shown.total} currency={shown.currency} /></Button></>}>{outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('outdated')}</p>}<OfferDetail r={shown} /></Dialog>
+      <Dialog open={ask === 'decline' || ask === 'withdraw'} onOpenChange={(o) => !o && setAsk(null)} title={ask === 'withdraw' ? t('withdrawTitle') : t('declineTitle')} footer={<><Button variant="quiet" onClick={() => setAsk(null)}>{c('cancel')}</Button><Button variant="danger" busy={busy} disabled={outdated} onClick={() => void decide(ask === 'withdraw' ? 'withdraw' : 'decline')}>{ask === 'withdraw' ? t('withdraw') : t('decline')}</Button></>}><p>{outdated ? t('outdated') : ask === 'withdraw' ? t('withdrawBody') : t('declineBody')}</p></Dialog>
       <Dialog open={ask === 'counter'} onOpenChange={(o) => !o && setAsk(null)} title={mine ? t('changeTitle') : t('counterTitle')} description={t('counterBody')} className="md:w-[min(94vw,44rem)]">
-        <QuoteForm start={latest} target={{ quoteId: q.id, baseVersion: latest.version }} onCancel={() => setAsk(null)} onStale={() => { setAsk(null); onChanged(); }} onDone={() => { setAsk(null); onChanged(); }} />
+        {outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('outdated')}</p>}
+        <QuoteForm start={shown} target={{ quoteId: q.id, baseVersion: shown.version }} onCancel={() => setAsk(null)} onStale={() => { setAsk(null); onChanged(); }} onDone={() => { setAsk(null); onChanged(); }} />
       </Dialog>
     </section>
   );

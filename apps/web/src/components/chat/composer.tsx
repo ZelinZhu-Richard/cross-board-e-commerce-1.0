@@ -28,7 +28,8 @@ export function Composer({ conversationId, replyTo, onCancelReply, insert, onSen
   useEffect(() => setText(store.get(conversationId)), [conversationId]);
   useEffect(() => { if (insert) { setText(insert.text); area.current?.focus(); } }, [insert]);
   useEffect(() => { if (replyTo) area.current?.focus(); }, [replyTo]);
-  useLayoutEffect(() => { const el = area.current; if (el) { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight, 200)}px`; } }, [text]);
+  // Grows with the text. Empty means one line, whatever the browser measured before the styles arrived.
+  useLayoutEffect(() => { const el = area.current; if (el) { el.style.height = ''; if (text) el.style.height = `${Math.min(el.scrollHeight, 200)}px`; } }, [text]);
 
   // Say "typing" at most every few seconds, and stop once it goes quiet.
   const typing = useRef({ sent: 0, stop: undefined as ReturnType<typeof setTimeout> | undefined });
@@ -80,7 +81,7 @@ export function Composer({ conversationId, replyTo, onCancelReply, insert, onSen
         <div className={`flex items-end gap-1 rounded-lg border p-1 focus-within:border-navy focus-within:outline-2 focus-within:outline-navy ${over ? 'border-navy bg-navy-tint' : 'border-line-strong'}`}>
           <IconButton label={t('attach')} onClick={() => picker.current?.click()}><Paperclip className="size-5" /></IconButton>
           <input ref={picker} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { void add(e.target.files); e.target.value = ''; }} />
-          <textarea ref={area} value={text} rows={1} aria-label={t('label')} placeholder={t('placeholder')} className="max-h-50 min-h-11 flex-1 resize-none bg-transparent px-1 py-2.5 outline-none placeholder:text-steel" onChange={(e) => { setText(e.target.value); store.set(conversationId, e.target.value); say(!!e.target.value.trim()); }} onBlur={() => say(false)} onKeyDown={onKey} onPaste={onPaste} />
+          <textarea ref={area} value={text} rows={1} aria-label={t('label')} placeholder={t('placeholder')} className="h-11 max-h-50 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 outline-none placeholder:text-steel" onChange={(e) => { setText(e.target.value); store.set(conversationId, e.target.value); say(!!e.target.value.trim()); }} onBlur={() => say(false)} onKeyDown={onKey} onPaste={onPaste} />
           <IconButton label={t('send')} disabled={!ready} className="bg-navy text-white hover:bg-navy-deep disabled:bg-navy-tint disabled:text-steel disabled:opacity-100" onClick={send}><SendHorizontal className="size-5" /></IconButton>
         </div>
         {text.length > MAX_MESSAGE_LENGTH - 500 && <p className={`data mt-1 text-xs ${text.length > MAX_MESSAGE_LENGTH ? 'text-alert' : 'text-steel'}`}>{t('length', { count: text.length, max: MAX_MESSAGE_LENGTH })}</p>}

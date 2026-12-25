@@ -1,5 +1,5 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { CURRENCIES, SPEC_FIELDS, type ConversationDetail, type Currency, type Locale, type SpecFields, type SpecView } from '@zelo/shared';
@@ -15,7 +15,27 @@ import { SpecRows } from './spec-rows';
 
 const LONG = new Set<string>(['materials', 'logo', 'packaging', 'notes']);
 
-export function SpecForm({ start, baseVersion, fromAi, conversationId, onDone, onStale }: { start: SpecFields; baseVersion: number; fromAi: boolean; conversationId: string; onDone: () => void; onStale: () => void }) {
+const shownValue = (f: keyof SpecFields, fields: SpecFields) => (f === 'targetPrice' ? fromMinor(fields.targetPrice?.amount) : String(fields[f] ?? ''));
+
+/**
+ * `current` is the newest saved version and may move while someone types. The form keeps the version it
+ * started from, so the server can tell, and shows what the other side changed before letting it be replaced.
+ */
+export function SpecForm({ draft, current, conversationId, onDone, onStale }: { draft: SpecFields | null; current: SpecView | null; conversationId: string; onDone: () => void; onStale: () => void }) {
+  const [base, setBase] = useState({ version: current?.version ?? 0, fields: current?.fields ?? {} });
+  const [start] = useState<SpecFields>({ ...base.fields, ...draft });
+  const [fromAi] = useState(!!draft);
+  const form = useRef<HTMLFormElement>(null);
+  const newer = current && current.version > base.version ? current : null;
+  const theirs = newer ? SPEC_FIELDS.filter((f) => JSON.stringify(newer.fields[f]) !== JSON.stringify(base.fields[f])) : [];
+  /** Take their change wherever this form still shows the old value; keep whatever was typed here. */
+  const catchUp = () => {
+    for (const f of theirs) {
+      const el = form.current?.elements.namedItem(f) as HTMLInputElement | HTMLTextAreaElement | null;
+      if (el && el.value.trim() === shownValue(f, base.fields)) el.value = shownValue(f, newer!.fields);
+    }
+    setBase({ version: newer!.version, fields: newer!.fields });
+  };
   const t = useTranslations('deals.spec');
   const c = useTranslations('common');
   const locale = useLocale() as Locale;
@@ -40,7 +60,7 @@ export function SpecForm({ start, baseVersion, fromAi, conversationId, onDone, o
     if (Object.keys(bad).length) return;
     setBusy(true);
     try {
-      await api.put<SpecView>(`/conversations/${conversationId}/spec`, { baseVersion, fields, locale, source: fromAi ? 'AI' : 'HUMAN' });
+      await api.put<SpecView>(`/conversations/${conversationId}/spec`, { baseVersion: base.version, fields, locale, source: fromAi ? 'AI' : 'HUMAN' });
       toast.ok(t('saved'));
       onDone();
     } catch (err) {
@@ -49,19 +69,20 @@ export function SpecForm({ start, baseVersion, fromAi, conversationId, onDone, o
     } finally { setBusy(false); }
   };
   return (
-    <form onSubmit={(e) => void save(e)} className="flex flex-col gap-4">
+    <form ref={form} onSubmit={(e) => void save(e)} className="flex flex-col gap-4">
+      {newer && <div role="alert" className="flex flex-col gap-3 rounded-md bg-alert-tint px-4 py-3 text-sm"><p className="font-medium text-alert">{t('newerTitle', { name: newer.createdBy.name })}</p><SpecRows fields={newer.fields} only={theirs} changed={theirs} translations={newer.locale === locale ? undefined : newer.translations[locale]} /><Button size="sm" variant="secondary" className="self-start" onClick={catchUp}>{t('catchUp')}</Button></div>}
       {fromAi && <p className="rounded-md bg-navy-tint px-3 py-2 text-sm">{t('fromChat')}</p>}
       {SPEC_FIELDS.map((f) => {
         if (f === 'targetPrice') return (
           <div key={f} className="grid grid-cols-[1fr_6.5rem] items-start gap-2">
-            <Field label={t('fields.targetPrice')} error={errors.targetPrice}><Input name="targetPrice" inputMode="decimal" defaultValue={fromMinor(start.targetPrice?.amount)} /></Field>
+            <Field label={t('fields.targetPrice')} error={errors.targetPrice}><Input name="targetPrice" inputMode="decimal" defaultValue={shownValue('targetPrice', start)} /></Field>
             <Field label={c('currency')}><Select name="currency" defaultValue={start.targetPrice?.currency ?? currency}>{CURRENCIES.map((x) => <option key={x}>{x}</option>)}</Select></Field>
           </div>
         );
-        const props = { name: f, defaultValue: String(start[f] ?? ''), placeholder: t.has(`examples.${f}`) ? t(`examples.${f}`) : undefined };
+        const props = { name: f, defaultValue: shownValue(f, start), placeholder: t.has(`examples.${f}`) ? t(`examples.${f}`) : undefined };
         return <Field key={f} label={t(`fields.${f}`)} error={errors[f]}>{LONG.has(f) ? <Textarea {...props} rows={2} className="min-h-18" /> : <Input {...props} type={f === 'deliverBy' ? 'date' : 'text'} inputMode={f === 'quantity' ? 'numeric' : undefined} />}</Field>;
       })}
-      <div className="sticky bottom-0 -mx-5 flex gap-2 border-t bg-white px-5 py-3"><Button type="submit" busy={busy}>{t('save')}</Button><Button variant="quiet" onClick={onDone}>{c('cancel')}</Button></div>
+      <div className="sticky bottom-0 -mx-5 flex gap-2 border-t bg-white px-5 py-3"><Button type="submit" busy={busy} disabled={!!newer}>{t('save')}</Button><Button variant="quiet" onClick={onDone}>{c('cancel')}</Button></div>
     </form>
   );
 }
@@ -76,7 +97,7 @@ export function SpecPanel({ conversation: c, draft, onDraftDone }: { conversatio
   const history = useQuery({ queryKey: ['conversation', c.id, 'spec-history', spec?.version ?? 0], queryFn: ({ signal }) => api.get<SpecView[]>(`/conversations/${c.id}/spec/history`, signal), enabled: showHistory });
   const refresh = () => void client.invalidateQueries({ queryKey: ['conversation', c.id] });
   if (editing || draft) {
-    return <SpecForm key={draft ? 'draft' : 'edit'} conversationId={c.id} start={draft ? { ...spec?.fields, ...draft } : (spec?.fields ?? {})} baseVersion={spec?.version ?? 0} fromAi={!!draft} onStale={refresh} onDone={() => { setEditing(false); onDraftDone(); refresh(); }} />;
+    return <SpecForm key={draft ? 'draft' : 'edit'} conversationId={c.id} draft={draft} current={spec} onStale={refresh} onDone={() => { setEditing(false); onDraftDone(); refresh(); }} />;
   }
   if (!spec) return <EmptyState title={t('emptyTitle')} body={t('emptyBody')} action={<Button onClick={() => setEditing(true)}>{t('start')}</Button>} className="px-5 py-6 md:px-5" />;
   return (

@@ -64,7 +64,9 @@
       "logo": "正面单色丝印，宽 20 厘米",
       "packaging": "每件独立包装，50 件一箱",
       "destination": "美国洛杉矶"
-    }
+    },
+    "newerTitle": "您编辑期间，{name} 保存了新版本，改动如下：",
+    "catchUp": "保留我的修改并继续"
   },
   "quote": {
     "new": "填写报价",
@@ -166,7 +168,8 @@
       "accept": "已接受，订单已生成。",
       "decline": "已拒绝报价",
       "withdraw": "已撤回报价"
-    }
+    },
+    "outdated": "该报价已不是最新报价，请先关闭窗口查看新报价。"
   },
   "design": {
     "new": "新建设计",
@@ -248,6 +251,7 @@
     "useReply": "填入消息框",
     "quoteReady": "草稿已备好，最终数字由您确定。",
     "missing": "聊天中未提及",
-    "useQuote": "打开草稿"
+    "useQuote": "打开草稿",
+    "message": "第 {n} 条消息"
   }
 }
