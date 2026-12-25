@@ -75,7 +75,8 @@ services:
 
 networks:
   edge:
-    ipam: { config: [{ subnet: 172.31.250.0/24 }] }
+    # Automatic addresses come from the upper half, so the one reserved for the proxy is never taken.
+    ipam: { config: [{ subnet: 172.31.250.0/24, ip_range: 172.31.250.128/25 }] }
   # Outbound calls to the AI service leave through `edge`; the database is not reachable from outside.
   data: { internal: true }
 volumes: { postgres: {}, redis: {}, uploads: {}, caddy: {} }

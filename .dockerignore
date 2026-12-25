@@ -10,6 +10,7 @@ storage
 .test-artifacts
 test-results
 e2e
+apps/*/test
 docs
 apps/api/src/generated
 *.log

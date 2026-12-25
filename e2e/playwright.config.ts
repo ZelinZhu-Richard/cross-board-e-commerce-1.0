@@ -9,5 +9,5 @@ export default defineConfig({
   retries: 0,
   workers: process.env.CI ? 2 : 3,
   reporter: [['list']],
-  use: { actionTimeout: 20_000, baseURL: process.env.E2E_WEB ?? 'http://localhost:3000', trace: 'retain-on-failure', screenshot: 'only-on-failure', ...devices['Desktop Chrome'] },
+  use: { actionTimeout: 20_000, ignoreHTTPSErrors: !!process.env.E2E_WEB?.startsWith('https://localhost'), baseURL: process.env.E2E_WEB ?? 'http://localhost:3000', trace: 'retain-on-failure', screenshot: 'only-on-failure', ...devices['Desktop Chrome'] },
 });

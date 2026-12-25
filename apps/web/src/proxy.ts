@@ -12,7 +12,7 @@ function policy(nonce: string) {
   const live = process.env.NEXT_PUBLIC_WS_URL ? ` ${process.env.NEXT_PUBLIC_WS_URL} ${process.env.NEXT_PUBLIC_WS_URL.replace(/^http/, 'ws')}` : '';
   return [
     "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`, "style-src 'self' 'unsafe-inline'", `connect-src 'self'${live}`,
-    "img-src 'self' data: blob: https://images.unsplash.com https://images.pexels.com https://upload.wikimedia.org", "font-src 'self'",
+    "img-src 'self' data: blob: https://images.unsplash.com", "font-src 'self'",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
   ].join('; ');
 }

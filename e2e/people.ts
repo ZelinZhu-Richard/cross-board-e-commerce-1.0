@@ -22,6 +22,7 @@ export async function join(browser: Browser, o: { type: 'BUYER' | 'SUPPLIER'; lo
   const page = await context.newPage();
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(e.message));
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) problems.push(m.text()); });
   const call = async <T>(method: 'get' | 'post' | 'put', path: string, data?: unknown): Promise<T> => {
     const r = await context.request[method](`/api${path}`, { data, headers: { origin: ORIGIN } });
     expect(r.ok(), `${method} ${path}: ${r.status()} ${await r.text()}`).toBe(true);

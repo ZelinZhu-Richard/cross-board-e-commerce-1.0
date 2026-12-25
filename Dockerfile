@@ -2,11 +2,13 @@
 # Nothing secret is needed to build, and nothing secret ends up inside.
 FROM node:22-bookworm-slim AS base
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
-RUN corepack enable
 WORKDIR /app
 
 FROM base AS deps
+# pnpm itself is kept in the image, readable by everyone, so nothing is downloaded when a container starts.
+ENV COREPACK_HOME=/opt/corepack COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN corepack enable && corepack install && chmod -R a+rX /opt/corepack
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
