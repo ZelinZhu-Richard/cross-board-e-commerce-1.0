@@ -74,8 +74,8 @@ export class QuoteService {
     return this.publishOffer(actor, conversation, quote, fresh);
   }
 
-  async accept(actor: OrgActor, id: string, version: number): Promise<{ quote: QuoteView; orderId: string }> {
-    const { conversation, quote, fresh } = await this.decide(actor, id, version, 'ACCEPTED');
+  async accept(actor: OrgActor, id: string, version: number, specVersion?: number): Promise<{ quote: QuoteView; orderId: string }> {
+    const { conversation, quote, fresh } = await this.decide(actor, id, version, 'ACCEPTED', specVersion);
     const orderId = quote.order!.id;
     // Keys make these safe to repeat, so a second click also repairs a thread that missed its cards.
     await this.announce(actor, quote, 'QUOTE_ACCEPTED');
@@ -106,7 +106,7 @@ export class QuoteService {
   }
 
   /** Close the quote under its row lock. Everyone deciding on one quote passes through here one at a time. */
-  private async decide(actor: OrgActor, id: string, version: number, decision: Decision) {
+  private async decide(actor: OrgActor, id: string, version: number, decision: Decision, specVersion?: number) {
     const conversation = await this.conversationOf(actor, id);
     const result = await this.prisma.$transaction(async (tx) => {
       const quote = await this.lock(tx, id);
@@ -117,7 +117,7 @@ export class QuoteService {
       if (quote.status === decision && latest.version === version && allowed) return { quote, fresh: false };
       this.requireCurrent(quote, version);
       if (!allowed) throw new AppError('NOT_YOUR_TURN', isMine ? 'The other side answers this offer' : 'Only the side that made the offer can withdraw it');
-      if (decision === 'ACCEPTED') await createOrderFromQuote(tx, { quoteId: id, revision: latest, conversation, actor });
+      if (decision === 'ACCEPTED') await createOrderFromQuote(tx, { quoteId: id, revision: latest, conversation, actor, specVersion });
       const accepted = decision === 'ACCEPTED' ? { acceptedRevisionId: latest.id, acceptedById: actor.userId, acceptedAt: new Date() } : {};
       return { quote: await tx.quote.update({ where: { id }, data: { status: decision, ...accepted }, include: quoteInclude }), fresh: true };
     });

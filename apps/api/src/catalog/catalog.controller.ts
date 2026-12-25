@@ -9,7 +9,7 @@ import { ZBody, ZQuery } from '../core/validate.js';
 import { CategoryService } from './categories.service.js';
 import { HomeService } from './home.service.js';
 import { InterpretService } from './interpret.service.js';
-import { Key } from './key.pipe.js';
+import { Key } from '../core/key.pipe.js';
 import { ProductService } from './products.service.js';
 import { ReviewService } from './reviews.service.js';
 import { SavedService } from './saved.service.js';

@@ -169,7 +169,9 @@
       "decline": "Quote declined",
       "withdraw": "Offer withdrawn"
     },
-    "outdated": "This offer is no longer the latest one. Close this window and read the new one first."
+    "outdated": "This offer is no longer the latest one. Close this window and read the new one first.",
+    "sheetMoved": "The details sheet has changed since you opened this window. Close it and read the new version first.",
+    "withSheet": "The order includes details sheet version {n}"
   },
   "design": {
     "new": "New design",

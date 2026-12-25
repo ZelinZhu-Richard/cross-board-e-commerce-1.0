@@ -22,7 +22,10 @@ export interface AdminOverview {
   translations7d: { done: number; needsReview: number; failed: number };
 }
 export interface AdminSupplierRow { orgId: string; slug: string; name: string; names: LocalizedText; country: string; status: VerificationStatus; licenseNumber: string | null; products: number; createdAt: string; statusNote: string | null }
-export const decisionSchema = z.object({ status: z.enum(['VERIFIED', 'REJECTED']), note: z.string().trim().max(500).optional() });
+export const decisionSchema = z.object({ status: z.enum(['VERIFIED', 'REJECTED']), note: z.string().trim().max(500).optional(),
+  /** What the administrator was looking at. If the supplier changed it since, the decision stops with CONFLICT. */
+  seen: z.object({ name: z.string(), licenseNumber: z.string().nullable() }).optional(),
+});
 export interface AdminProductRow { id: string; slug: string; title: LocalizedText; supplierName: string; status: ProductStatus; createdAt: string }
 export const blockSchema = z.object({ blocked: z.boolean(), reason: z.string().trim().max(500).optional() });
 export interface AdminUserRow { id: string; name: string; email: string; orgName: string | null; orgType: string | null; disabled: boolean; createdAt: string }

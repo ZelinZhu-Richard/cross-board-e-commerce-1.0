@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { Me, Only, type OrgActor } from '../auth/session.js';
 import { Storable } from '../core/storable.js';
 import { ZBody, ZQuery } from '../core/validate.js';
-import { Key } from './key.pipe.js';
+import { Key } from '../core/key.pipe.js';
 import { ListingAssistService } from './listing-assist.service.js';
 import { ManageProductService } from './manage-products.service.js';
 import { ManageStorefrontService } from './manage-storefront.service.js';

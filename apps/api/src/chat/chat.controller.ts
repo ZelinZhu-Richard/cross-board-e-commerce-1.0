@@ -1,3 +1,4 @@
+import { Key } from '../core/key.pipe.js';
 import { Controller, Get, Injectable, Param, Patch, Post, Put, UploadedFile, UseGuards, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { correctTranslationSchema, readSchema, sendMessageSchema, startConversationSchema, translateSchema, updateConversationSchema, type UploadedFile as UploadedFileView } from '@zelo/shared';
 import { z } from 'zod';
@@ -30,19 +31,19 @@ export class ChatController {
   @Post('conversations')
   start(@Me() actor: OrgActor, @ZBody(startConversationSchema) body: z.output<typeof startConversationSchema>) { return this.chat.start(actor, body); }
   @Get('conversations/:id')
-  detail(@Me() actor: OrgActor, @Param('id') id: string) { return this.chat.detail(actor, id); }
+  detail(@Me() actor: OrgActor, @Param('id', Key) id: string) { return this.chat.detail(actor, id); }
   @Patch('conversations/:id')
-  update(@Me() actor: OrgActor, @Param('id') id: string, @ZBody(updateConversationSchema) body: z.output<typeof updateConversationSchema>) { return this.chat.update(actor, id, body); }
+  update(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(updateConversationSchema) body: z.output<typeof updateConversationSchema>) { return this.chat.update(actor, id, body); }
   @Get('conversations/:id/messages')
-  page(@Me() actor: OrgActor, @Param('id') id: string, @ZQuery(pageQuery) q: z.output<typeof pageQuery>) { return this.chat.page(actor, id, q); }
+  page(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZQuery(pageQuery) q: z.output<typeof pageQuery>) { return this.chat.page(actor, id, q); }
   @Post('conversations/:id/messages')
-  send(@Me() actor: OrgActor, @Param('id') id: string, @ZBody(sendMessageSchema) body: z.output<typeof sendMessageSchema>) { return this.chat.send(actor, id, body); }
+  send(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(sendMessageSchema) body: z.output<typeof sendMessageSchema>) { return this.chat.send(actor, id, body); }
   @Post('conversations/:id/read')
-  read(@Me() actor: OrgActor, @Param('id') id: string, @ZBody(readSchema) body: { seq: number }) { return this.chat.markRead(actor, id, body.seq); }
+  read(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(readSchema) body: { seq: number }) { return this.chat.markRead(actor, id, body.seq); }
 
   @Post('conversations/:id/files')
   @OneFile()
-  async upload(@Me() actor: OrgActor, @Param('id') id: string, @UploadedFile() file?: Express.Multer.File): Promise<UploadedFileView> {
+  async upload(@Me() actor: OrgActor, @Param('id', Key) id: string, @UploadedFile() file?: Express.Multer.File): Promise<UploadedFileView> {
     await this.access.require(actor, id);
     if (!file) throw new AppError('VALIDATION', 'Attach a file');
     await this.redis.limit('upload', actor.userId, 60, 600);
@@ -52,7 +53,7 @@ export class ChatController {
   @Get('messages/search')
   search(@Me() actor: OrgActor, @ZQuery(searchQuery) q: z.output<typeof searchQuery>) { return this.chat.search(actor, q.q, q.conversationId); }
   @Post('messages/:id/translate')
-  translate(@Me() actor: OrgActor, @Param('id') id: string, @ZBody(translateSchema) body: z.output<typeof translateSchema>) { return this.chat.retranslate(actor, id, body.locale); }
+  translate(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(translateSchema) body: z.output<typeof translateSchema>) { return this.chat.retranslate(actor, id, body.locale); }
   @Put('messages/:id/translation')
-  correct(@Me() actor: OrgActor, @Param('id') id: string, @ZBody(correctTranslationSchema) body: z.output<typeof correctTranslationSchema>) { return this.chat.correct(actor, id, body.locale, body.text); }
+  correct(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(correctTranslationSchema) body: z.output<typeof correctTranslationSchema>) { return this.chat.correct(actor, id, body.locale, body.text); }
 }

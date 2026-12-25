@@ -12,11 +12,13 @@ import type { Prisma } from '../generated/prisma/client.js';
 const PAGE = 10;
 const include = { user: { select: { name: true } } } as const satisfies Prisma.ReviewInclude;
 
-/** "Maria Lopez" becomes "Maria L."; 张伟, written without a space, becomes 张**. */
+/** Reviews are public, so nobody's full name is: "Maria L.", 张**, and L*** for someone who gave one name only. */
 export function publicName(name: string): string {
+  const han = /\p{Script=Han}/u.exec(name)?.[0];
+  if (han) return `${han}**`;
   const parts = name.trim().split(/\s+/);
-  if (parts.length > 1) return `${parts[0]} ${[...parts.at(-1)!][0]!.toUpperCase()}.`;
-  return /^\p{Script=Han}{2,}$/u.test(name.trim()) ? `${[...name.trim()][0]}**` : name.trim();
+  const initial = [...parts.at(-1)!][0]?.toUpperCase() ?? '';
+  return parts.length > 1 ? `${parts[0]} ${initial}.` : `${initial}***`;
 }
 const reviewView = (r: Prisma.ReviewGetPayload<{ include: typeof include }>): ReviewView => ({
   id: r.id, author: publicName(r.user.name), rating: r.rating, body: r.body, locale: asLocale(r.locale) ?? 'en', translations: text(r.bodyTranslations), createdAt: r.createdAt.toISOString(),

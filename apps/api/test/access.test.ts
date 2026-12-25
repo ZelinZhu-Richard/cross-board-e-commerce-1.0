@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { loadEnv } from '../src/core/env.js';
-import { startTestApp, until, type TestApp } from './harness.js';
+import { collect, startTestApp, until, type TestApp } from './harness.js';
 
 let t: TestApp;
 beforeAll(async () => { t = await startTestApp(); });
@@ -38,4 +38,25 @@ it('keeps addresses private to their owner', async () => {
   expect((await b.get('/addresses')).body).toEqual([]);
   expect((await b.patch(`/addresses/${id}`, body)).status).toBe(404);
   expect((await b.delete(`/addresses/${id}`)).status).toBe(404);
+});
+
+it('takes the verified badge back when a supplier renames itself, but not for the same name', async () => {
+  const s = await t.user('SUPPLIER');
+  const orgId = s.me.org!.id;
+  await t.prisma.supplierProfile.update({ where: { orgId }, data: { status: 'VERIFIED', verifiedAt: new Date() } });
+  const status = async () => (await t.prisma.supplierProfile.findUniqueOrThrow({ where: { orgId } })).status;
+  await s.patch('/auth/me', { companyName: (await s.get('/auth/me')).body.org.name });
+  expect(await status()).toBe('VERIFIED');
+  expect((await s.patch('/auth/me', { companyName: 'Someone Famous Ltd' })).status).toBe(200);
+  expect(await status()).toBe('PENDING');
+});
+
+it('answers 404 to ids that cannot exist, and tells the other side that writing means having read', async () => {
+  const [b, s] = [await t.user('BUYER'), await t.user('SUPPLIER')];
+  for (const path of ['/conversations/%00', '/conversations/%00/messages']) expect((await b.get(path)).status, path).toBe(404);
+  const c = await b.post('/conversations', { supplierOrgId: s.me.org!.id, clientId: 'access-read-1' });
+  const socket = await s.socket();
+  const reads = collect(socket, 'conversation:read');
+  await b.post(`/conversations/${c.body.id}/messages`, { clientId: 'access-read-2', text: 'Hello' });
+  await until(() => reads.some((r) => (r as { userId: string }).userId === b.me.id));
 });

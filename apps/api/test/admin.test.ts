@@ -73,6 +73,18 @@ describe('supplier verification', () => {
     expect((await admin.get('/admin/suppliers?status=PENDING')).body).toEqual([]);
   });
 
+  it('stops a decision about details that changed since the administrator looked', async () => {
+    const other = await t.user('SUPPLIER');
+    const orgId = other.me.org!.id;
+    await t.prisma.supplierProfile.update({ where: { orgId }, data: { status: 'PENDING', licenseNumber: 'OLD-12345' } });
+    const seen = { name: other.me.org!.name, licenseNumber: 'OLD-12345' };
+    await other.post('/manage/verification', { licenseNumber: 'NEW-12345' });
+    expect((await decide(orgId, { status: 'VERIFIED', seen })).body.code).toBe('CONFLICT');
+    expect(await t.prisma.supplierProfile.findUnique({ where: { orgId } })).toMatchObject({ status: 'PENDING' });
+    await decide(orgId, { status: 'VERIFIED', seen: { ...seen, licenseNumber: 'NEW-12345' } }).expect(201);
+    await decide(orgId, { status: 'REJECTED' }).expect(201);
+  });
+
   it('refuses unknown companies, buyers and bad input', async () => {
     expect((await decide('missing', { status: 'VERIFIED' })).status).toBe(404);
     expect((await decide(buyer.me.org!.id, { status: 'VERIFIED' })).status).toBe(404);
@@ -177,7 +189,7 @@ describe('overview and audit', () => {
     const redis = t.app.get(RedisService);
     await redis.client.incrby(redis.key('ai-spend', new Date().toISOString().slice(0, 10)), 1_250_000);
     const after = (await admin.get('/admin/overview')).body as AdminOverview;
-    expect(after).toMatchObject({ users: await t.prisma.user.count(), buyers: await t.prisma.organization.count({ where: { type: 'BUYER' } }), suppliers: 1, pendingSuppliers: 0, orders: 0, ai: { budgetUsd: 5, configured: true } });
+    expect(after).toMatchObject({ users: await t.prisma.user.count(), buyers: await t.prisma.organization.count({ where: { type: 'BUYER' } }), suppliers: 2, pendingSuppliers: 0, orders: 0, ai: { budgetUsd: 5, configured: true } });
     expect(after.ai.spentTodayUsd).toBeCloseTo((await t.app.get(AiService).spentTodayMicros()) / 1_000_000);
     expect(after.ai.spentTodayUsd).toBeGreaterThanOrEqual(1.25);
     expect(after.ai.byFeature.find((f) => f.feature === 'image')).toEqual({ feature: 'image', calls: 3, costUsd: 0.5, failures: 1 });

@@ -1,6 +1,6 @@
 'use client';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { SPEC_FIELDS, SPEC_TEXT_FIELDS, type Locale, type SpecFields } from '@zelo/shared';
+import { detectLocale, SPEC_FIELDS, SPEC_TEXT_FIELDS, type Locale, type SpecFields } from '@zelo/shared';
 import { cn } from '@/lib/cn';
 import { Money } from '@/components/ui/money';
 import { formatTime } from '@/components/ui/time';
@@ -11,6 +11,7 @@ const isText = (f: Field): f is (typeof SPEC_TEXT_FIELDS)[number] => (SPEC_TEXT_
 /** The agreed details as label and value. The translation leads and the original stays right below it. */
 export function SpecRows({ fields, translations, only, changed, className }: { fields: SpecFields; translations?: Partial<Record<string, string>>; only?: readonly Field[]; changed?: readonly Field[]; className?: string }) {
   const t = useTranslations('deals.spec');
+  const chat = useTranslations('chat.translation');
   const locale = useLocale() as Locale;
   const format = useFormatter();
   const show = SPEC_FIELDS.filter((f) => (!only || only.includes(f)) && (fields[f] !== undefined || changed?.includes(f)));
@@ -29,6 +30,7 @@ export function SpecRows({ fields, translations, only, changed, className }: { f
                 : f === 'deliverBy' ? <span className="data">{formatTime(`${v as string}T00:00:00Z`, 'date', locale, 'UTC')}</span>
                 : <span className="whitespace-pre-wrap">{translated ?? (v as string)}</span>}
               {translated && translated !== v && <span className="mt-0.5 block text-xs font-normal whitespace-pre-wrap text-steel">{v as string}</span>}
+              {isText(f) && !translated && !!v && ![null, locale].includes(detectLocale(v as string)) && <span className="mt-0.5 block text-xs font-normal text-steel">{chat('unavailable')}</span>}
             </dd>
           </div>
         );

@@ -10,7 +10,7 @@ import type { FileView } from './chat.js';
  * GET  /conversations/:id/spec/history         -> SpecView[]
  * POST /conversations/:id/quotes               QuoteInput -> QuoteView            supplier only
  * POST /quotes/:id/revisions                   QuoteInput & { baseVersion } -> QuoteView      either side (counteroffer)
- * POST /quotes/:id/accept                      { version } -> { quote, orderId }  only the side that did not make the latest offer
+ * POST /quotes/:id/accept                      { version, specVersion? } -> { quote, orderId }  only the side that did not make the latest offer
  * POST /quotes/:id/decline | /withdraw         { version } -> QuoteView
  * POST /conversations/:id/designs              NewDesignInput -> DesignView       202-style: version starts GENERATING
  * POST /designs/:id/versions                   NewDesignVersionInput -> DesignView
@@ -84,6 +84,8 @@ export type QuoteInput = z.input<typeof quoteBodySchema>;
 export type QuoteDraft = Partial<QuoteInput>;
 export const quoteRevisionSchema = quoteBodySchema.extend({ baseVersion: z.int().min(1) });
 export const quoteDecisionSchema = z.object({ version: z.int().min(1) });
+/** The details sheet becomes part of the order. `specVersion` is the one the person was shown (0 for none); a newer one stops the acceptance. */
+export const acceptQuoteSchema = quoteDecisionSchema.extend({ specVersion: z.int().min(0).optional() });
 
 export type QuoteStatus = 'OPEN' | 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN' | 'EXPIRED';
 export interface QuoteRevisionView extends QuoteBody {

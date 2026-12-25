@@ -190,6 +190,22 @@ describe('quotes', () => {
     expect(await t.prisma.order.count({ where: { quoteId: q.id } })).toBe(0);
   });
 
+  it('does not take in a details sheet the accepting person has not seen', async () => {
+    const id = await talk();
+    const q = await quoted(id);
+    const sheet = (baseVersion: number, quantity: number) => supplier.put(`/conversations/${id}/spec`, { baseVersion, fields: { quantity }, locale: 'en' });
+    await sheet(0, 1500);
+    await sheet(1, 900);
+    expectCode(await buyer.post(`/quotes/${q.id}/accept`, { version: 1, specVersion: 1 }), 409, 'CONFLICT');
+    expect(await t.prisma.order.count({ where: { conversationId: id } })).toBe(0);
+    const ok = await buyer.post(`/quotes/${q.id}/accept`, { version: 1, specVersion: 2 });
+    expect(ok.status).toBeLessThan(300);
+    expect((await t.prisma.order.findFirstOrThrow({ where: { conversationId: id } })).specSnapshot).toMatchObject({ quantity: 900 });
+    // The same click again still gets its order, even if the sheet moves on afterwards.
+    await sheet(2, 1000);
+    expect((await buyer.post(`/quotes/${q.id}/accept`, { version: 1, specVersion: 2 })).body.orderId).toBe(ok.body.orderId);
+  });
+
   it('declines and withdraws, repeats safely, and stays closed', async () => {
     const id = await talk();
     const declined = await quoted(id);

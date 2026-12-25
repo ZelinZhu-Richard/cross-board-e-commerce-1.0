@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import type { ConversationDetail, Locale, QuoteDraft, QuoteRevisionView, QuoteView } from '@zelo/shared';
+import type { ConversationDetail, Locale, QuoteDraft, QuoteRevisionView, QuoteView, SpecView } from '@zelo/shared';
 import { splitByPercent } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
 import { ApiFailure, api } from '@/lib/api';
@@ -12,12 +12,14 @@ import { EmptyState, useToast } from '@/components/ui/feedback';
 import { Money } from '@/components/ui/money';
 import { Dialog } from '@/components/ui/overlay';
 import { Time } from '@/components/ui/time';
+import { SpecRows } from './spec-rows';
 import { QuoteForm } from './quote-form';
 import { QuoteStatusBadge } from './quote-status';
 
 /** One offer in full. With `before`, whatever changed since that offer is marked in words and weight. */
 export function OfferDetail({ r, before }: { r: QuoteRevisionView; before?: QuoteRevisionView }) {
   const t = useTranslations('deals.quote');
+  const chat = useTranslations('chat.translation');
   const locale = useLocale() as Locale;
   const format = useFormatter();
   const parts = splitByPercent(r.total, r.milestones.map((m) => m.percent));
@@ -50,32 +52,36 @@ export function OfferDetail({ r, before }: { r: QuoteRevisionView; before?: Quot
         {r.milestones.map((m, n) => <Fragment key={n}>{row(`${t(`steps.${m.label}`)} ${m.percent}%`, <Money amount={parts[n]!} currency={r.currency} />, !same('milestones'))}</Fragment>)}
         {row(t('validUntil'), <Time value={r.validUntil} />, false)}
       </dl>
-      {note && <div className="mt-2 rounded-md bg-mist px-3 py-2.5"><p className="whitespace-pre-wrap">{note.lead}</p>{note.original && <p className="mt-1 text-xs whitespace-pre-wrap text-steel">{note.original}</p>}</div>}
+      {note && <div className="mt-2 rounded-md bg-mist px-3 py-2.5"><p className="whitespace-pre-wrap">{note.lead}</p>{note.original && <p className="mt-1 text-xs whitespace-pre-wrap text-steel">{note.original}</p>}{!note.original && r.noteLocale !== locale && <p className="mt-1 text-xs text-steel">{chat('unavailable')}</p>}</div>}
     </div>
   );
 }
 
-function OneQuote({ quote: q, side, highlighted, onChanged }: { quote: QuoteView; side: 'BUYER' | 'SUPPLIER'; highlighted: boolean; onChanged: () => void }) {
+function OneQuote({ quote: q, spec, side, highlighted, onChanged }: { quote: QuoteView; spec: SpecView | null; side: 'BUYER' | 'SUPPLIER'; highlighted: boolean; onChanged: () => void }) {
   const t = useTranslations('deals.quote');
   const c = useTranslations('common');
+  const locale = useLocale() as Locale;
   const toast = useToast();
   // The offer as it was when the dialog opened. A person only ever decides on what they are looking at.
-  const [asked, setAsked] = useState<{ what: 'accept' | 'counter' | 'decline' | 'withdraw'; offer: QuoteRevisionView } | null>(null);
+  const [asked, setAsked] = useState<{ what: 'accept' | 'counter' | 'decline' | 'withdraw'; offer: QuoteRevisionView; spec: SpecView | null } | null>(null);
   const ask = asked?.what ?? null;
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState(false);
   const box = useRef<HTMLElement>(null);
   useEffect(() => { if (highlighted) box.current?.scrollIntoView({ block: 'start' }); }, [highlighted]);
   const latest = q.revisions[0]!;
-  const setAsk = (what: NonNullable<typeof asked>['what'] | null) => setAsked(what && { what, offer: latest });
+  const setAsk = (what: NonNullable<typeof asked>['what'] | null) => setAsked(what && { what, offer: latest, spec });
   const shown = asked?.offer ?? latest;
-  const outdated = shown.version !== latest.version || !(q.status === 'OPEN');
+  const outdated = shown.version !== latest.version || q.status !== 'OPEN';
+  // The sheet becomes part of the order, so it may not change behind the question either.
+  const sheet = asked?.spec ?? null;
+  const sheetMoved = ask === 'accept' && (sheet?.version ?? 0) !== (spec?.version ?? 0);
   const mine = latest.proposedBy === side;
   const open = q.status === 'OPEN';
   const decide = async (what: 'accept' | 'decline' | 'withdraw') => {
     setBusy(true);
     try {
-      await api.post(`/quotes/${q.id}/${what}`, { version: shown.version });
+      await api.post(`/quotes/${q.id}/${what}`, { version: shown.version, ...(what === 'accept' ? { specVersion: sheet?.version ?? 0 } : {}) });
       toast.ok(t(`done.${what}`));
       setAsk(null);
     } catch (e) {
@@ -98,7 +104,7 @@ function OneQuote({ quote: q, side, highlighted, onChanged }: { quote: QuoteView
       </div>
       {history && <ol className="mt-4 flex flex-col gap-6 border-t pt-4">{q.revisions.slice(1).map((r, n) => <li key={r.id}><p className="mb-2 text-xs text-steel">{t('offerBy', { n: r.version, name: r.createdBy.name })} <Time value={r.createdAt} format="full" /></p><OfferDetail r={r} before={q.revisions[n + 2]} /></li>)}</ol>}
 
-      <Dialog open={ask === 'accept'} onOpenChange={(o) => !o && setAsk(null)} title={t('acceptTitle')} description={side === 'BUYER' ? t('acceptBuyer') : t('acceptSupplier')} footer={<><Button variant="quiet" onClick={() => setAsk(null)}>{c('cancel')}</Button><Button busy={busy} disabled={outdated} onClick={() => void decide('accept')}>{t('acceptConfirm')} <Money amount={shown.total} currency={shown.currency} /></Button></>}>{outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('outdated')}</p>}<OfferDetail r={shown} /></Dialog>
+      <Dialog open={ask === 'accept'} onOpenChange={(o) => !o && setAsk(null)} title={t('acceptTitle')} description={side === 'BUYER' ? t('acceptBuyer') : t('acceptSupplier')} footer={<><Button variant="quiet" onClick={() => setAsk(null)}>{c('cancel')}</Button><Button busy={busy} disabled={outdated || sheetMoved} onClick={() => void decide('accept')}>{t('acceptConfirm')} <Money amount={shown.total} currency={shown.currency} /></Button></>}>{outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('outdated')}</p>}{sheetMoved && !outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('sheetMoved')}</p>}<OfferDetail r={shown} />{sheet && <details className="mt-4 border-t pt-3"><summary className="min-h-10 text-sm font-medium">{t('withSheet', { n: sheet.version })}</summary><SpecRows className="mt-2" fields={sheet.fields} translations={sheet.translations[locale]} /></details>}</Dialog>
       <Dialog open={ask === 'decline' || ask === 'withdraw'} onOpenChange={(o) => !o && setAsk(null)} title={ask === 'withdraw' ? t('withdrawTitle') : t('declineTitle')} footer={<><Button variant="quiet" onClick={() => setAsk(null)}>{c('cancel')}</Button><Button variant="danger" busy={busy} disabled={outdated} onClick={() => void decide(ask === 'withdraw' ? 'withdraw' : 'decline')}>{ask === 'withdraw' ? t('withdraw') : t('decline')}</Button></>}><p>{outdated ? t('outdated') : ask === 'withdraw' ? t('withdrawBody') : t('declineBody')}</p></Dialog>
       <Dialog open={ask === 'counter'} onOpenChange={(o) => !o && setAsk(null)} title={mine ? t('changeTitle') : t('counterTitle')} description={t('counterBody')} className="md:w-[min(94vw,44rem)]">
         {outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('outdated')}</p>}
@@ -122,7 +128,7 @@ export function QuotePanel({ conversation: c, focusId, draft, onDraftDone }: { c
   return (
     <div className="flex flex-col gap-8">
       {supplier && c.quotes.length > 0 && <Button size="sm" variant="secondary" className="self-start" onClick={() => setWriting(true)}>{t('new')}</Button>}
-      {c.quotes.map((q) => <OneQuote key={q.id} quote={q} side={c.mySide} highlighted={q.id === focusId} onChanged={refresh} />)}
+      {c.quotes.map((q) => <OneQuote key={q.id} quote={q} spec={c.spec} side={c.mySide} highlighted={q.id === focusId} onChanged={refresh} />)}
       {!c.quotes.length && <EmptyState title={t('emptyTitle')} body={supplier ? t('emptySupplier') : t('emptyBuyer')} action={supplier ? <Button onClick={() => setWriting(true)}>{t('new')}</Button> : undefined} className="px-5 py-6 md:px-5" />}
       <Dialog open={writing || !!draft} onOpenChange={(o) => !o && close()} title={t('newTitle')} description={draft ? t('fromChat') : t('newBody')} className="md:w-[min(94vw,44rem)]">
         <QuoteForm start={start} target={{ conversationId: c.id }} onCancel={close} onStale={() => { close(); refresh(); }} onDone={() => { close(); refresh(); }} />

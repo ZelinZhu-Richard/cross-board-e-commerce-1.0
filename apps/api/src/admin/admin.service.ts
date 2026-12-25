@@ -43,13 +43,16 @@ export class AdminService {
     return rows.map(supplierRow);
   }
 
-  async decide(actor: Actor, orgId: string, { status, note }: z.output<typeof decisionSchema>): Promise<AdminSupplierRow> {
+  async decide(actor: Actor, orgId: string, { status, note, seen }: z.output<typeof decisionSchema>): Promise<AdminSupplierRow> {
     const changed = await this.prisma.$transaction(async (tx) => {
-      const profile = await tx.supplierProfile.findUnique({ where: { orgId } });
+      // Waits for a supplier who is saving at this moment, so the comparison below is with what is really stored.
+      await tx.$queryRaw`SELECT "orgId" FROM "SupplierProfile" WHERE "orgId" = ${orgId} FOR UPDATE`;
+      const profile = await tx.supplierProfile.findUnique({ where: { orgId }, include: { org: { select: { name: true } } } });
       if (!profile) throw notFound();
+      if (seen && (seen.name !== profile.org.name || seen.licenseNumber !== profile.licenseNumber)) throw new AppError('CONFLICT', 'The supplier changed these details');
       if (profile.status === 'UNVERIFIED') throw new AppError('CONFLICT', 'This supplier has not asked for verification');
       const r = await tx.supplierProfile.updateMany({ where: { orgId, status: { not: status } }, data: { status, statusNote: note || null, verifiedAt: status === 'VERIFIED' ? new Date() : null } });
-      if (r.count) await this.audit.write(actor.userId, 'supplier.decision', orgId, { from: profile.status, to: status, note: note || null }, tx);
+      if (r.count) await this.audit.write(actor.userId, 'supplier.decision', orgId, { from: profile.status, to: status, note: note || null, name: profile.org.name, licenseNumber: profile.licenseNumber }, tx);
       return r.count > 0;
     });
     if (changed) await this.tellSupplier(orgId, 'VERIFICATION_RESULT', () => ({ status, note: note ?? '' }), '/selling/storefront');

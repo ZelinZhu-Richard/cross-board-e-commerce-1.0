@@ -2,7 +2,7 @@ import { Controller, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { assistSchema } from '@zelo/shared';
 import type { z } from 'zod';
 import { Me, type OrgActor } from '../auth/session.js';
-import { Key } from '../catalog/key.pipe.js';
+import { Key } from '../core/key.pipe.js';
 import { OrgGuard } from '../chat/chat.controller.js';
 import { ZBody } from '../core/validate.js';
 import { AssistService } from './assist.service.js';

@@ -77,7 +77,7 @@ export function SpecForm({ draft, current, conversationId, onDone, onStale }: { 
   };
   return (
     <form ref={form} onSubmit={(e) => void save(e)} className="flex flex-col gap-4">
-      {newer && <div role="alert" className="flex flex-col gap-3 rounded-md bg-alert-tint px-4 py-3 text-sm"><p className="font-medium text-alert">{t('newerTitle', { name: newer.createdBy.name })}</p><SpecRows fields={newer.fields} only={theirs} changed={theirs} translations={newer.locale === locale ? undefined : newer.translations[locale]} /><Button size="sm" variant="secondary" className="self-start" onClick={catchUp}>{t('catchUp')}</Button></div>}
+      {newer && <div role="alert" className="flex flex-col gap-3 rounded-md bg-alert-tint px-4 py-3 text-sm"><p className="font-medium text-alert">{t('newerTitle', { name: newer.createdBy.name })}</p><SpecRows fields={newer.fields} only={theirs} changed={theirs} translations={newer.translations[locale]} /><Button size="sm" variant="secondary" className="self-start" onClick={catchUp}>{t('catchUp')}</Button></div>}
       {fromAi && <p className="rounded-md bg-navy-tint px-3 py-2 text-sm">{t('fromChat')}</p>}
       {SPEC_FIELDS.map((f) => {
         if (f === 'targetPrice') return (
@@ -113,14 +113,14 @@ export function SpecPanel({ conversation: c, draft, onDraftDone }: { conversatio
         <p className="text-sm text-steel">{t('savedBy', { name: spec.createdBy.name })} <Time value={spec.createdAt} format="full" /></p>
         <Badge>{t('version', { n: spec.version })}</Badge>
       </div>
-      <SpecRows fields={spec.fields} translations={spec.locale === locale ? undefined : spec.translations[locale]} />
+      <SpecRows fields={spec.fields} translations={spec.translations[locale]} />
       <div className="flex gap-2"><Button size="sm" onClick={() => setEditing(true)}>{t('edit')}</Button>{spec.version > 1 && <Button size="sm" variant="quiet" aria-expanded={showHistory} onClick={() => setShowHistory(!showHistory)}>{showHistory ? t('hideHistory') : t('showHistory')}</Button>}</div>
       {showHistory && (history.isPending ? <Skeleton className="h-24" /> : history.error ? <ErrorState error={history.error} onRetry={() => void history.refetch()} /> : (
         <ol className="flex flex-col gap-4 border-t pt-4">
           {history.data.map((v, i, all) => {
             const older = all[i + 1];
             const changed = older ? SPEC_FIELDS.filter((f) => JSON.stringify(v.fields[f]) !== JSON.stringify(older.fields[f])) : SPEC_FIELDS.filter((f) => v.fields[f] !== undefined);
-            return <li key={v.id}><p className="mb-2 text-xs text-steel">{t('version', { n: v.version })}, {v.createdBy.name}, <Time value={v.createdAt} format="full" /></p><SpecRows fields={v.fields} only={changed} changed={changed} translations={v.locale === locale ? undefined : v.translations[locale]} /></li>;
+            return <li key={v.id}><p className="mb-2 text-xs text-steel">{t('version', { n: v.version })}, {v.createdBy.name}, <Time value={v.createdAt} format="full" /></p><SpecRows fields={v.fields} only={changed} changed={changed} translations={v.translations[locale]} /></li>;
           })}
         </ol>
       ))}

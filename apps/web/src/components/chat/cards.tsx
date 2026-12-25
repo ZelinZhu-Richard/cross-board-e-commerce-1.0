@@ -71,7 +71,7 @@ export function Card({ card, message, onOpen }: { card: MessageCard; message: Me
       return (
         <div className={frame}>
           <div className="flex items-start justify-between gap-3"><p className="font-semibold">{t('spec')}</p><Badge>{t('version', { n: s.version })}</Badge></div>
-          <SpecRows className="mt-3" fields={s.fields} translations={s.locale === locale ? undefined : s.translations[locale]} only={card.changed.length ? card.changed : undefined} changed={s.version > 1 ? card.changed : undefined} />
+          <SpecRows className="mt-3" fields={s.fields} translations={s.translations[locale]} only={card.changed.length ? card.changed : undefined} changed={s.version > 1 ? card.changed : undefined} />
           <Button size="sm" variant="secondary" className="mt-3" onClick={() => onOpen('spec')}>{t('openSpec')}</Button>
         </div>
       );

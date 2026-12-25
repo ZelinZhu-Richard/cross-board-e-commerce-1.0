@@ -118,8 +118,17 @@ export class AuthService {
     await this.prisma.user.update({ where: { id: actor.userId }, data: user });
     if (companyName && actor.org) {
       if (actor.org.role === 'AGENT') throw new AppError('FORBIDDEN', 'Your role cannot do this');
-      const org = await this.prisma.organization.findUniqueOrThrow({ where: { id: actor.org.id } });
-      await this.prisma.organization.update({ where: { id: org.id }, data: { name: companyName, names: { ...text(org.names), [actor.locale]: companyName } } });
+      const orgId = actor.org.id;
+      await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT "orgId" FROM "SupplierProfile" WHERE "orgId" = ${orgId} FOR UPDATE`;
+        const org = await tx.organization.findUniqueOrThrow({ where: { id: orgId } });
+        const names = { ...text(org.names), [actor.locale]: companyName };
+        if (org.name === companyName && text(org.names)[actor.locale] === companyName) return;
+        await tx.organization.update({ where: { id: orgId }, data: { name: companyName, names } });
+        // The badge was given to a name that was checked. A new name has to be checked again.
+        const r = await tx.supplierProfile.updateMany({ where: { orgId, status: 'VERIFIED' }, data: { status: 'PENDING', statusNote: null, verifiedAt: null } });
+        if (r.count) await this.audit.write(actor.userId, 'supplier.renamed', orgId, { from: text(org.names), to: names }, tx);
+      });
     }
     return this.me(actor.userId, actor.org?.id ?? null);
   }

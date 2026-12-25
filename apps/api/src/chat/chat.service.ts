@@ -69,6 +69,8 @@ export class ChatService {
     const row = await this.prisma.message.findUniqueOrThrow({ where: { id: messageId }, include: { ...messageInclude, conversation: true } });
     const [view] = await this.views.build([row]);
     this.realtime.toConversation(row.conversation, 'message:upsert', view!);
+    // Writing means having read what came before.
+    if (row.senderId && row.senderOrgId) this.realtime.toConversation(row.conversation, 'conversation:read', { conversationId: row.conversationId, userId: row.senderId, orgId: row.senderOrgId, seq: row.seq });
     await this.translator.enqueue(row.translations.filter((t) => t.status === 'PENDING').map((t) => t.id));
     if (row.senderId && row.kind !== 'SYSTEM') void this.notifyMessage(row.conversation, row.senderId, row.senderOrgId, row.sender?.name ?? '').catch((e: Error) => this.log.warn(e.message));
     return view!;
@@ -153,15 +155,16 @@ export class ChatService {
     const supplier = await this.prisma.organization.findFirst({ where: { id: supplierOrgId, type: 'SUPPLIER' } });
     if (!supplier) throw notFound();
     const titles = product ? titleOf(product.translations) : null;
-    const id = await this.prisma.$transaction(async (tx) => {
+    const { id, card } = await this.prisma.$transaction(async (tx) => {
       // One lock per buyer, supplier and product, so a double click opens one conversation.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${actor.org.id}|${supplierOrgId}|${product?.id ?? ''}`}, 0))`;
       const open = await tx.conversation.findFirst({ where: { buyerOrgId: actor.org.id, supplierOrgId, productId: product?.id ?? null, rfqId: null, archivedAt: null }, orderBy: { lastMessageAt: 'desc' } });
-      if (open) return open.id;
+      if (open) return { id: open.id, card: null };
       const c = await tx.conversation.create({ data: { buyerOrgId: actor.org.id, supplierOrgId, productId: product?.id, subject: titles?.[actor.locale] ?? titles?.en ?? titles?.zh ?? supplier.name } });
-      if (product) await this.append(tx, { conversationId: c.id, clientId: `srv:product:${product.id}`, kind: 'PRODUCT', senderId: actor.userId, senderOrgId: actor.org.id, refId: product.id });
-      return c.id;
+      const card = product && await this.append(tx, { conversationId: c.id, clientId: `srv:product:${product.id}`, kind: 'PRODUCT', senderId: actor.userId, senderOrgId: actor.org.id, refId: product.id });
+      return { id: c.id, card };
     });
+    if (card) await this.announce(card.id);
     if (input.text) await this.send(actor, id, { clientId: input.clientId, text: input.text });
     return this.detail(actor, id);
   }
