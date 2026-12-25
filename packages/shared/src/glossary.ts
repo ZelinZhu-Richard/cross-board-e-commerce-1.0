@@ -11,7 +11,7 @@
  * - A surface form belongs to one term only. If it has a second meaning, say so in the note.
  * - Change GLOSSARY_VERSION on every content change, so cached translations can be invalidated.
  */
-export const GLOSSARY_VERSION = '2026-12-24.1';
+export const GLOSSARY_VERSION = '2026-12-25.1';
 
 export interface GlossaryTerm {
   id: string;
@@ -289,7 +289,7 @@ const PAYMENT: GlossaryTerm[] = [
 const LOGISTICS: GlossaryTerm[] = [
   {
     id: 'fob', domain: 'logistics', en: 'FOB', zh: 'FOB', enAliases: ['free on board'], zhAliases: ['离岸价', '船上交货'],
-    note_en: 'The supplier pays to get the goods onto the ship at the named port in China; you pay sea freight, insurance and everything after.',
+    note_en: 'The supplier pays to get the goods onto the ship at the named port; you pay sea freight, insurance and everything after.',
     note_zh: '供应商负责把货装上指定装运港的船，之后的海运费、保险等由买方承担。',
   },
   {
@@ -663,6 +663,11 @@ const BAGS: GlossaryTerm[] = [
     note_zh: '捏住两侧即可打开的塑料扣，常见于背包和腰包。',
   },
   {
+    id: 'natural-canvas', domain: 'bags', en: 'natural canvas', zh: '本白帆布', enAliases: ['undyed canvas', 'unbleached canvas'], zhAliases: ['原色帆布', '本色帆布'],
+    note_en: 'Cotton canvas in its own off-white color, neither bleached nor dyed.',
+    note_zh: '未漂白、未染色的棉帆布，呈米白色。',
+  },
+  {
     id: 'bag-handle', domain: 'bags', en: 'bag handle', zh: '手挽', enAliases: ['carry handle', 'top handle'], zhAliases: ['提手', '手提带'],
     note_en: 'The part you hold in your hand; 手挽 is the usual word in Guangdong bag factories.',
     note_zh: '手提包时握住的部分，广东箱包厂习惯叫手挽。',
@@ -696,6 +701,41 @@ const BAGS: GlossaryTerm[] = [
     id: 'grommet', domain: 'bags', en: 'grommet', zh: '鸡眼', enAliases: ['eyelet', 'metal eyelet'], zhAliases: ['鸡眼扣', '金属扣眼'],
     note_en: 'A metal ring that reinforces a hole for a cord or lace; the Chinese word literally says "chicken eye".',
     note_zh: '加固穿绳孔的金属圈。',
+  },
+  {
+    id: 'gusset', domain: 'bags', en: 'gusset', zh: '侧围', enAliases: ['side gusset', 'gusset panel'], zhAliases: ['包侧围', '底围'],
+    note_en: 'The strip between front and back that gives a bag its depth; it is not a metal bracket.',
+    note_zh: '前后片之间、决定包身厚度的围片，不是机械里的角撑板。',
+  },
+  {
+    id: 'piping', domain: 'bags', en: 'piping', zh: '嵌线', enAliases: ['piped edge', 'piping cord'], zhAliases: ['嵌条', '包骨'],
+    note_en: 'A thin covered cord sewn into a seam to keep the edge in shape; it has nothing to do with pipes.',
+    note_zh: '夹在车缝里的细包芯条，使边缘挺括，与管道无关。',
+  },
+  {
+    id: 'crossbody-bag', domain: 'bags', en: 'crossbody bag', zh: '斜挎包', enAliases: ['crossbody', 'cross body bag'], zhAliases: ['斜背包'],
+    note_en: 'A bag with a long strap worn across the chest.',
+    note_zh: '用长肩带斜挎在身上的包。',
+  },
+  {
+    id: 'clutch-bag', domain: 'bags', en: 'clutch bag', zh: '手拿包', enAliases: ['clutch purse', 'evening clutch'], zhAliases: ['手抓包'],
+    note_en: 'A small bag without a shoulder strap that is held in the hand.',
+    note_zh: '没有肩带、拿在手上的小包。',
+  },
+  {
+    id: 'bag-feet', domain: 'bags', en: 'bag feet', zh: '底钉', enAliases: ['metal feet', 'base studs'], zhAliases: ['包底钉', '脚钉'],
+    note_en: 'Small metal studs under a bag that keep the bottom off the ground.',
+    note_zh: '装在包底的小金属钉，使包底不直接接触地面。',
+  },
+  {
+    id: 'bar-tack', domain: 'bags', en: 'bar tack', zh: '打枣', enAliases: ['bartack', 'bar tacking'], zhAliases: ['套结', '打枣车'],
+    note_en: 'A short dense row of stitches that strengthens a strap end or pocket corner; 打枣 is factory slang.',
+    note_zh: '在肩带根部、袋口等受力处来回密缝加固，“打枣”是工厂行话。',
+  },
+  {
+    id: 'topstitching', domain: 'bags', en: 'topstitching', zh: '明线', enAliases: ['topstitch', 'top stitching', 'visible stitching'], zhAliases: ['压明线', '面线车缝'],
+    note_en: 'Stitching that shows on the outside, used to hold an edge flat and as decoration.',
+    note_zh: '露在表面的车缝线，用来压平边缘或作装饰。',
   },
 ];
 
@@ -752,12 +792,12 @@ const HATS: GlossaryTerm[] = [
     note_zh: '帽片上用于透气的小孔，有绣线的也有金属的。',
   },
   {
-    id: 'structured-cap', domain: 'hats', en: 'structured cap', zh: '硬顶', enAliases: ['structured crown'], zhAliases: ['硬顶帽', '硬衬帽'],
+    id: 'structured-cap', domain: 'hats', en: 'structured cap', zh: '定型帽', enAliases: ['structured hat', 'structured crown'], zhAliases: ['硬顶', '硬顶帽', '硬衬帽'],
     note_en: 'The front panels have a stiff backing, so the cap keeps its shape when not worn.',
     note_zh: '前片加了硬衬，不戴时也能保持挺立的帽型。',
   },
   {
-    id: 'unstructured-cap', domain: 'hats', en: 'unstructured cap', zh: '软顶', enAliases: ['unstructured crown', 'dad hat', 'dad cap'], zhAliases: ['软顶帽'],
+    id: 'unstructured-cap', domain: 'hats', en: 'unstructured cap', zh: '软顶帽', enAliases: ['unstructured hat', 'unstructured crown', 'dad hat', 'dad cap'], zhAliases: ['软顶', '无定型帽'],
     note_en: 'A cap without stiff backing, so it is soft and folds flat.',
     note_zh: '前片没有硬衬，帽身柔软、可以压平的帽子。',
   },
@@ -790,6 +830,51 @@ const HATS: GlossaryTerm[] = [
     id: 'beanie', domain: 'hats', en: 'beanie', zh: '针织帽', enAliases: ['knit hat', 'knit cap'], zhAliases: ['毛线帽', '冷帽'],
     note_en: 'A close-fitting knitted hat without a brim; 冷帽 means a hat for cold weather.',
     note_zh: '没有帽檐的贴头针织帽，也叫冷帽。',
+  },
+  {
+    id: 'structured', domain: 'hats', en: 'structured', zh: '定型', enAliases: ['structured front', 'structured panel'],
+    note_en: 'Built with a stiff backing so that it holds its shape; said of caps and also of bags.',
+    note_zh: '内加硬衬、能保持形状，多用于帽子，也用于包袋，不能译成“结构化”。',
+  },
+  {
+    id: 'unstructured', domain: 'hats', en: 'unstructured', zh: '无定型', enAliases: ['unstructured front', 'unlined front'], zhAliases: ['不定型'],
+    note_en: 'Built without a stiff backing, so it is soft and gives way; the opposite of structured.',
+    note_zh: '不加硬衬、手感柔软易变形，与“定型”相对，不能译成“非结构化”。',
+  },
+  {
+    id: 'flat-brim', domain: 'hats', en: 'flat brim', zh: '平檐', enAliases: ['flat bill', 'flat visor', 'flat peak'], zhAliases: ['平沿', '平舌'],
+    note_en: 'A cap visor that is left flat; a structured flat-brim cap is 定型平檐帽.',
+    note_zh: '不弯曲的帽舌，带硬衬的款式叫定型平檐帽。',
+  },
+  {
+    id: 'curved-brim', domain: 'hats', en: 'curved brim', zh: '弯檐', enAliases: ['curved bill', 'curved visor', 'curved peak'], zhAliases: ['弯沿', '弯舌'],
+    note_en: 'A cap visor that is pressed into a bend, as on most baseball caps.',
+    note_zh: '压成弧形的帽舌，多数棒球帽都是这种。',
+  },
+  {
+    id: 'low-profile-cap', domain: 'hats', en: 'low-profile cap', zh: '浅顶帽', enAliases: ['low profile crown', 'low profile hat'], zhAliases: ['浅顶', '低帽型'],
+    note_en: 'A cap with a shallow crown that sits close to the head.',
+    note_zh: '帽身较浅、贴近头部的帽型。',
+  },
+  {
+    id: 'mid-profile', domain: 'hats', en: 'mid profile', zh: '中帽型', enAliases: ['medium profile'],
+    note_en: 'A cap crown of medium height, between shallow and high.',
+    note_zh: '帽身高度居中的帽型。',
+  },
+  {
+    id: 'high-profile-cap', domain: 'hats', en: 'high-profile cap', zh: '高顶帽', enAliases: ['high profile crown', 'high profile hat'], zhAliases: ['高顶', '高帽型'],
+    note_en: 'A cap with a tall front that leaves room for a large logo.',
+    note_zh: '前片较高的帽型，便于做大面积标志。',
+  },
+  {
+    id: 'buckram', domain: 'hats', en: 'buckram', zh: '硬衬', enAliases: ['buckram backing', 'front stiffener'], zhAliases: ['帽衬'],
+    note_en: 'The stiff mesh glued behind the front panels that makes a cap structured.',
+    note_zh: '贴在帽子前片内侧的硬挺衬布，帽型靠它定型。',
+  },
+  {
+    id: 'blank-cap', domain: 'hats', en: 'blank cap', zh: '光板帽', enAliases: ['blank hat'], zhAliases: ['空白帽'],
+    note_en: 'A finished cap without any logo, ready to be decorated.',
+    note_zh: '没有任何标志、可以再加工的成品帽。',
   },
 ];
 
@@ -845,7 +930,7 @@ const SHIRTS: GlossaryTerm[] = [
     note_zh: '只做一个尺码，购买前应查看具体尺寸。',
   },
   {
-    id: 'fit', domain: 'shirts', en: 'garment fit', zh: '版型', enAliases: ['regular fit', 'slim fit', 'oversized fit', 'oversize fit'], zhAliases: ['板型'],
+    id: 'fit', domain: 'shirts', en: 'garment fit', zh: '版型', zhAliases: ['板型'],
     note_en: 'The overall cut of the garment, such as slim, regular or oversized.',
     note_zh: '衣服整体的剪裁形状，如修身、常规或宽松。',
   },
@@ -863,6 +948,51 @@ const SHIRTS: GlossaryTerm[] = [
     id: 'overlock', domain: 'shirts', en: 'overlock stitch', zh: '锁边', enAliases: ['overlock', 'serged seam', 'overlocking'], zhAliases: ['拷边', '及骨'],
     note_en: 'Stitching that wraps the cut edge of fabric so it does not fray.',
     note_zh: '用线包住布边，防止散边。',
+  },
+  {
+    id: 'regular-fit', domain: 'shirts', en: 'regular fit', zh: '常规版', enAliases: ['standard fit', 'classic fit'], zhAliases: ['标准版型', '常规版型'],
+    note_en: 'A normal cut, neither tight nor loose.',
+    note_zh: '不紧不松的普通版型。',
+  },
+  {
+    id: 'slim-fit', domain: 'shirts', en: 'slim fit', zh: '修身版', enAliases: ['fitted cut'], zhAliases: ['修身版型', '修身款'],
+    note_en: 'A narrow cut that follows the body.',
+    note_zh: '贴合身形的窄版型。',
+  },
+  {
+    id: 'oversized-fit', domain: 'shirts', en: 'oversized fit', zh: '宽松版', enAliases: ['oversize fit', 'relaxed fit', 'loose fit'], zhAliases: ['宽松版型', '宽松款', '廓形版'],
+    note_en: 'A deliberately wide cut, not a larger size.',
+    note_zh: '特意做宽的版型，不是把尺码加大。',
+  },
+  {
+    id: 'crew-neck', domain: 'shirts', en: 'crew neck', zh: '圆领', enAliases: ['crewneck', 'round neck'], zhAliases: ['圆领口'],
+    note_en: 'The plain round neckline of a T-shirt; it has nothing to do with a crew.',
+    note_zh: 'T恤最常见的圆形领口，与船员无关。',
+  },
+  {
+    id: 'drop-shoulder', domain: 'shirts', en: 'drop shoulder', zh: '落肩', enAliases: ['dropped shoulder'], zhAliases: ['落肩袖'],
+    note_en: 'The sleeve seam sits below the shoulder, which gives a loose look.',
+    note_zh: '袖缝低于肩点的做法，显得宽松。',
+  },
+  {
+    id: 'yoke', domain: 'shirts', en: 'yoke', zh: '过肩', enAliases: ['shirt yoke', 'back yoke'], zhAliases: ['育克', '担干'],
+    note_en: 'The panel across the shoulders of a shirt, above the back.',
+    note_zh: '衬衫肩部横跨后背上方的拼片。',
+  },
+  {
+    id: 'side-seam', domain: 'shirts', en: 'side seam', zh: '侧缝', enAliases: ['side seamed'], zhAliases: ['摆缝', '侧骨'],
+    note_en: 'The seam down each side of the body; a shirt knitted as a tube has none.',
+    note_zh: '衣身两侧的接缝，圆筒布做的T恤没有侧缝。',
+  },
+  {
+    id: 'double-needle', domain: 'shirts', en: 'double-needle stitching', zh: '双针车线', enAliases: ['double needle', 'twin needle', 'double stitched hem'], zhAliases: ['双针'],
+    note_en: 'Two parallel rows of stitching at hems and sleeves, which hold better than one.',
+    note_zh: '下摆和袖口的两道平行线迹，比单针更牢。',
+  },
+  {
+    id: 'heavyweight', domain: 'shirts', en: 'heavyweight', zh: '重磅', enAliases: ['heavy weight'], zhAliases: ['厚磅'],
+    note_en: 'Fabric with a high weight per square meter, for example a T-shirt above about 220 gsm.',
+    note_zh: '克重较高的面料，例如约220克以上的T恤。',
   },
 ];
 
@@ -951,6 +1081,61 @@ const SHOES: GlossaryTerm[] = [
     id: 'size-assortment', domain: 'shoes', en: 'size assortment', zh: '配码', enAliases: ['size run', 'size ratio', 'size breakdown'], zhAliases: ['尺码配比', '混码'],
     note_en: 'How many pairs of each size are in a carton or order, for example 1-2-3-3-2-1.',
     note_zh: '一箱或一单中各尺码的数量搭配，例如1-2-3-3-2-1。',
+  },
+  {
+    id: 'low-top', domain: 'shoes', en: 'low-top', zh: '低帮', enAliases: ['low cut shoe', 'low top sneaker'], zhAliases: ['低帮鞋'],
+    note_en: 'A shoe whose upper ends below the ankle.',
+    note_zh: '鞋帮在脚踝以下的鞋款。',
+  },
+  {
+    id: 'high-top', domain: 'shoes', en: 'high-top', zh: '高帮', enAliases: ['high cut shoe', 'high top sneaker'], zhAliases: ['高帮鞋'],
+    note_en: 'A shoe whose upper covers the ankle.',
+    note_zh: '鞋帮包住脚踝的鞋款。',
+  },
+  {
+    id: 'slip-on', domain: 'shoes', en: 'slip-on', zh: '一脚蹬', enAliases: ['slip on shoe', 'slip on sneaker'], zhAliases: ['套脚鞋', '懒人鞋'],
+    note_en: 'A shoe without laces that you step into.',
+    note_zh: '不用系鞋带、直接套脚的鞋款。',
+  },
+  {
+    id: 'mule', domain: 'shoes', en: 'mule', zh: '穆勒鞋', enAliases: ['mule shoe', 'backless loafer'], zhAliases: ['半拖'],
+    note_en: 'A shoe with a covered front and an open back.',
+    note_zh: '前面包脚、后面敞开的鞋款。',
+  },
+  {
+    id: 'toe-box', domain: 'shoes', en: 'toe box', zh: '鞋头', enAliases: ['toe area'], zhAliases: ['鞋头空间'],
+    note_en: 'The front of the shoe around the toes; it is not a box and not packaging.',
+    note_zh: '鞋子前端容纳脚趾的部分，不是包装盒。',
+  },
+  {
+    id: 'toe-cap', domain: 'shoes', en: 'toe cap', zh: '包头', enAliases: ['toecap', 'rubber toe'], zhAliases: ['鞋包头', '橡胶包头'],
+    note_en: 'A separate piece over the front of the shoe that protects it.',
+    note_zh: '覆盖在鞋头上起保护作用的部件。',
+  },
+  {
+    id: 'shoe-tongue', domain: 'shoes', en: 'shoe tongue', zh: '鞋舌', enAliases: ['padded tongue', 'tongue label'], zhAliases: ['鞋舌片'],
+    note_en: 'The flap under the laces that protects the top of the foot.',
+    note_zh: '鞋带下面保护脚背的部件。',
+  },
+  {
+    id: 'vamp', domain: 'shoes', en: 'vamp', zh: '前帮面', enAliases: ['shoe vamp'], zhAliases: ['鞋前帮'],
+    note_en: 'The front part of the shoe upper, over the toes and instep.',
+    note_zh: '鞋面前部，覆盖脚趾和脚背。',
+  },
+  {
+    id: 'tread-pattern', domain: 'shoes', en: 'tread pattern', zh: '底花', enAliases: ['outsole pattern', 'sole tread'], zhAliases: ['鞋底花纹', '大底花纹'],
+    note_en: 'The raised pattern under the sole that gives grip.',
+    note_zh: '鞋底凸起的防滑花纹。',
+  },
+  {
+    id: 'wide-fit', domain: 'shoes', en: 'wide fit', zh: '宽楦', enAliases: ['wide width', 'wide last'], zhAliases: ['加宽楦'],
+    note_en: 'A shoe made on a wider last, for broad feet.',
+    note_zh: '用较宽的楦头做的鞋，适合脚宽的人。',
+  },
+  {
+    id: 'true-to-size', domain: 'shoes', en: 'true to size', zh: '正码', enAliases: ['fits true to size'], zhAliases: ['标准码'],
+    note_en: 'It fits as the usual size says, so buyers need not go up or down.',
+    note_zh: '按平时的尺码购买即可，不偏大也不偏小。',
   },
 ];
 
@@ -1119,7 +1304,11 @@ const FALSE_FRIENDS = [
   // 交期, 货代, 色卡, 色差, 里布, 中底, 港宝
   '提交期', '成交期', '货代表', '色卡片', '色卡其', '色卡扣', '色卡纸', '色卡通', '色卡车', '色差不多',
   '里布料', '里布置', '中底部', '中底色', '香港宝',
-  'white collar', 'blue collar', 'zip code', 'zip file',
+  // 定型: a design is final, or fabric is heat-set
+  '款式定型', '已定型', '已经定型', '定型机', '热定型', '定型整理', '定型温度', '定型后',
+  // 标准码, 正码, 包头, 明线, 低帮, 高帮, 半拖
+  '标准码头', '修正码', '更正码', '包头市', '钱包头', '书包头', '背包头', '透明线', '说明线', '最低帮', '最高帮', '半拖车', '半拖挂',
+  'white collar', 'blue collar', 'zip code', 'zip file', 'structured data', 'structured payment',
 ];
 
 /** One spelling per word, so British text matches the American entries. */

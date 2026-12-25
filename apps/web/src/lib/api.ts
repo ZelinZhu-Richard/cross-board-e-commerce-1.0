@@ -12,7 +12,10 @@ export class ApiFailure extends Error {
 }
 
 export async function readResponse<T>(res: Response): Promise<T> {
-  const body: unknown = await res.json().catch(() => null);
+  // An answer that breaks off half way throws here. It must not pass for an empty one.
+  const raw = await res.text();
+  let body: unknown = null;
+  try { body = JSON.parse(raw); } catch { /* Empty, or a page from a proxy. */ }
   if (res.ok) return body as T;
   const e = (body ?? {}) as Partial<ApiError>;
   throw new ApiFailure(res.status, e.code ?? 'INTERNAL', e.message ?? res.statusText, e.fields);
@@ -20,25 +23,25 @@ export async function readResponse<T>(res: Response): Promise<T> {
 
 /** Browser calls. Path starts with a slash and leaves out /api. */
 async function call<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-  let res: Response;
   try {
-    res = await fetch(`/api${path}`, {
+    const res = await fetch(`/api${path}`, {
       method,
       signal,
       credentials: 'same-origin',
       headers: body === undefined || body instanceof FormData ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
     });
+    return await readResponse<T>(res);
   } catch (e) {
-    if (signal?.aborted) throw e;
+    // Running out of time is the same to a person as no connection. Being called off is not an error to show.
+    if (e instanceof ApiFailure || (signal?.aborted && (signal.reason as Error | undefined)?.name !== 'TimeoutError')) throw e;
     throw new ApiFailure(0, 'INTERNAL', 'Network unavailable');
   }
-  return readResponse<T>(res);
 }
 
 export const api = {
   get: <T>(path: string, signal?: AbortSignal) => call<T>('GET', path, undefined, signal),
-  post: <T>(path: string, body: unknown = {}) => call<T>('POST', path, body),
+  post: <T>(path: string, body: unknown = {}, signal?: AbortSignal) => call<T>('POST', path, body, signal),
   put: <T>(path: string, body: unknown = {}) => call<T>('PUT', path, body),
   patch: <T>(path: string, body: unknown = {}) => call<T>('PATCH', path, body),
   delete: <T>(path: string) => call<T>('DELETE', path),

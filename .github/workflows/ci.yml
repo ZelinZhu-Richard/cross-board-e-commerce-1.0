@@ -1,0 +1,79 @@
+name: CI
+on:
+  push: { branches: [main, v1] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+
+env:
+  DATABASE_URL: postgresql://zelo:zelo@localhost:5544/zelo
+  REDIS_URL: redis://localhost:6390
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: docker compose up -d --wait
+      - run: pnpm --filter @zelo/shared build
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  # Two browsers, one English and one Chinese, against a real server. The AI answers are a stand-in here: no key, no cost.
+  browsers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_ENV: development
+      AI_PROVIDER: fake
+      WEB_ORIGIN: http://localhost:3000
+      API_INTERNAL_URL: http://localhost:4000
+      NEXT_PUBLIC_WS_URL: http://localhost:4000
+      CI: "true"
+      DEMO_LOGIN: "true"
+      DEMO_ADMIN_LOGIN: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: corepack enable && pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: docker compose up -d --wait
+      # The commands of the README, in its order and before anything else is built, so a step missing there fails here.
+      - run: pnpm --filter @zelo/shared build
+      - run: pnpm --filter @zelo/api db:deploy
+      - run: pnpm --filter @zelo/api db:seed
+      - run: pnpm --filter @zelo/api build
+      - run: NODE_ENV=production pnpm --filter @zelo/web build
+      - name: Start the site
+        run: |
+          (pnpm --filter @zelo/api start > api.log 2>&1 &)
+          (NODE_ENV=production pnpm --filter @zelo/web start > web.log 2>&1 &)
+          timeout 60 sh -c 'until curl -sf localhost:4000/api/health && curl -sf -o /dev/null localhost:3000/en; do sleep 1; done'
+      - run: pnpm test:e2e
+      - if: failure()
+        run: tail -n 80 api.log web.log
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: browser-traces, path: .test-artifacts/e2e, include-hidden-files: true, retention-days: 5 }
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: docker build --target api . && docker build --target web . && docker build --target tools -t zelo-tools .
+      # What a new server does at its first start. Without categories nobody could list a product there; test/fresh-site.test.ts lists one.
+      - run: docker compose up -d --wait postgres
+      - name: Prepare a production database without demo data, twice
+        run: |
+          for start in first second; do docker run --rm --network host -e NODE_ENV=production -e DATABASE_URL -e REDIS_URL zelo-tools; done
+          test "$(docker compose exec -T postgres psql -U zelo -tAc 'SELECT count(*) > 4 FROM "Category"')" = t
+          test "$(docker compose exec -T postgres psql -U zelo -tAc 'SELECT count(*) FROM "User"')" = 0

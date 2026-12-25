@@ -1,0 +1,23 @@
+# The only door to the site. It gets certificates by itself, and it writes the visitor's real address
+# into X-Forwarded-For, replacing whatever the visitor sent. The API believes that header from this address only.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	request_body {
+		max_size 25MB
+	}
+	@api path /api/* /socket.io/*
+	handle @api {
+		reverse_proxy api:4000 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+	handle {
+		reverse_proxy web:3000 {
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+}

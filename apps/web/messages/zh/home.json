@@ -1,1 +1,100 @@
-{}
+{
+  "visitor": {
+    "title": "您说中文，对方看英文，生意照谈",
+    "body": "箱包、帽子、上衣和鞋，单件可买，千件可订，也可来样定制。双方各用自己的语言沟通，数量、价格和日期都会在两种语言之间逐一核对。",
+    "browse": "浏览商品",
+    "request": "发布询价",
+    "sell": "入驻 {brand}"
+  },
+  "buyer": {
+    "title": "{name}，您好",
+    "body": "暂无新消息。可以接着看之前的商品，也可以发布询价。",
+    "unread": "您有 {count} 条未读消息。",
+    "messages": "查看消息",
+    "request": "发布询价"
+  },
+  "supplier": {
+    "body": "以下是买家正在等您处理的事项。买家用自己的语言写，您用中文看、用中文回。",
+    "bodyNew": "先上架第一款商品，买家才能找到您。只需用一种语言填写，译文经您核对后再发布。",
+    "products": "管理商品",
+    "addFirst": "上架第一款商品",
+    "storefront": "查看我的店铺",
+    "dashboard": "工作台",
+    "work": {
+      "reply": "{count, plural, =0 {没有等待回复的买家} other {位买家在等您回复}}",
+      "quotes": "{count, plural, =0 {没有待答复的报价} other {份报价尚未成交}}",
+      "orders": "{count, plural, =0 {没有进行中的订单} other {笔订单进行中}}",
+      "stock": "{count, plural, other {个规格库存不足}}"
+    },
+    "left": "{count, plural, =0 {已售罄} other {剩 # 件}}",
+    "noOverview": "待办事项加载失败，请到工作台查看。",
+    "newest": "市场新品",
+    "newestBody": "同行最近上架的商品及批发价。",
+    "newestAll": "查看全部新品",
+    "others": "平台上的其他供应商",
+    "othersBody": "看看同行怎样向买家展示自己。"
+  },
+  "exchange": {
+    "title": "同一段对话，两种语言，数字一致",
+    "titleSupplier": "您用中文回复，买家看到的是这样",
+    "example": "示例",
+    "buyer": "Maya",
+    "supplier": "林伟",
+    "languages": { "en": "英文", "zh": "中文" },
+    "wrote": "{name}用{language}写",
+    "read": "{name}看到的{language}",
+    "twin": "{language}为 {figure}",
+    "ask": "咨询这款帽子",
+    "quote": "双方看到的同一份报价",
+    "quantity": "数量",
+    "each": "单价",
+    "total": "总额",
+    "production": "生产周期",
+    "honest": "Maya 和林伟为虚构人物。标出的数字由系统核对得出，聊天中的每条消息都经过同样的核对。",
+    "honestProduct": "Maya 和林伟为虚构人物，帽子为演示公司在本站上架的商品。标出的数字由系统核对得出，聊天中的每条消息都经过同样的核对。"
+  },
+  "recent": { "title": "最近看过" },
+  "suggested": {
+    "title": "为您推荐",
+    "body": "根据您浏览和收藏的分类推荐。",
+    "bodyNew": "目前评分最高的商品，会随您的浏览而调整。",
+    "all": "查看全部商品"
+  },
+  "categories": {
+    "title": "按品类逛",
+    "count": "{count, number} 款"
+  },
+  "now": {
+    "title": "现货，一件起售",
+    "body": "有库存，下单后即可发货。",
+    "all": "查看全部现货"
+  },
+  "bulk": {
+    "title": "批量越大，单价越低",
+    "body": "以下商品批量采购时降价幅度最大。",
+    "all": "查看全部批发价",
+    "product": "商品",
+    "first": "起订量单价",
+    "best": "最低单价"
+  },
+  "custom": {
+    "title": "按您的设计来做",
+    "body": "说清楚想做什么，能做的供应商会在聊天中回复，可先打样、报价，满意后再下单。",
+    "describe": "想做什么产品？",
+    "placeholder": "帆布托特包 300 个，本白色，单面印藏青色标志",
+    "send": "发布询价",
+    "start": "也可以选一款现有商品来改。",
+    "all": "查看可定制的商品"
+  },
+  "makers": {
+    "title": "和您对接的供应商",
+    "body": "每家供应商都有自己的店铺，都可以在聊天中直接联系。",
+    "all": "查看全部供应商",
+    "since": "{year} 年成立"
+  },
+  "sell": {
+    "title": "您是做箱包、帽子、上衣或鞋的工厂吗？",
+    "body": "开一家店铺，用中文上架商品、用中文回复海外买家，译文交给平台。",
+    "action": "开设店铺"
+  }
+}

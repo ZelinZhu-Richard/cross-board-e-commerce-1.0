@@ -40,4 +40,6 @@ export interface Scanned {
   parts?: string[];
   /** 第三, "third": two ordinals that disagree are an error, a lone one is not. */
   ordinal?: boolean;
+  /** What a count counts, when the unit says how much that is: 'pair', 'carton'. Set by the check. */
+  counts?: string;
 }

@@ -17,7 +17,7 @@ export function Field({ label, hint, error, optional, className, children }: { l
         {optional && <span className="ml-1.5 font-normal text-steel">{optional}</span>}
       </label>
       {cloneElement(children, { id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
-      {hint && <p id={`${id}-hint`} className="text-xs text-steel">{hint}</p>}
+      {hint && <div id={`${id}-hint`} className="text-xs text-steel">{hint}</div>}
       {error && <p id={`${id}-error`} role="alert" className="text-xs font-medium text-alert">{error}</p>}
     </div>
   );
@@ -35,7 +35,7 @@ export function Select({ className, children, ...p }: ComponentProps<'select'>) 
 }
 export function Checkbox({ label, className, ...p }: Omit<ComponentProps<'input'>, 'type'> & { label: ReactNode }) {
   return (
-    <label className={cn('flex min-h-8 cursor-pointer items-center gap-2.5 text-sm', className)}>
+    <label className={cn('flex min-h-10 cursor-pointer items-center gap-2.5 text-sm', className)}>
       <input type="checkbox" className="size-4.5 shrink-0 accent-navy" {...p} />
       <span>{label}</span>
     </label>

@@ -14,23 +14,23 @@ const SIZES = { sm: 'h-9 px-3 text-sm gap-1.5', md: 'h-11 px-4 text-base gap-2',
 export interface ButtonProps extends ComponentProps<'button'> {
   variant?: keyof typeof VARIANTS;
   size?: keyof typeof SIZES;
-  /** Shows a spinner and blocks a second press. */
+  /** Shows a spinner and blocks a second press. The button stays focusable, so the keyboard keeps its place. */
   busy?: boolean;
   /** Style a link as a button: <Button asChild><Link .../></Button> */
   asChild?: boolean;
   icon?: ReactNode;
 }
 
-export function Button({ variant = 'primary', size = 'md', busy, asChild, icon, className, children, disabled, type, ...rest }: ButtonProps) {
+export function Button({ variant = 'primary', size = 'md', busy, asChild, icon, className, children, disabled, type, onClick, ...rest }: ButtonProps) {
   const cls = cn(
-    'inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:opacity-55',
+    'inline-flex shrink-0 items-center justify-center rounded-md font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:opacity-55 aria-disabled:opacity-55',
     VARIANTS[variant],
     SIZES[size],
     className,
   );
-  if (asChild) return <Slot.Root className={cls} {...rest}>{children}</Slot.Root>;
+  if (asChild) return <Slot.Root className={cls} onClick={onClick} {...rest}>{children}</Slot.Root>;
   return (
-    <button type={type ?? 'button'} className={cls} disabled={disabled || busy} aria-busy={busy || undefined} {...rest}>
+    <button type={type ?? 'button'} className={cls} disabled={disabled} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={busy ? (e) => e.preventDefault() : onClick} {...rest}>
       {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : icon}
       {children}
     </button>

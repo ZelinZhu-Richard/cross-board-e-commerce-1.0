@@ -7,10 +7,14 @@ import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CURRENCIES, LOCALES, LOCALE_META, type Me, type Locale } from '@zelo/shared';
 import { Link, usePathname, useRouter } from '@/i18n/routing';
-import { api, toQuery } from '@/lib/api';
+import { api, ApiFailure, toQuery } from '@/lib/api';
 import { BRAND } from '@/lib/brand';
 import { cn } from '@/lib/cn';
+import { forgetDrafts } from '@/lib/drafts';
+import { forgetChat, hasUnsent } from '@/components/chat/chat-session';
 import { Button, IconButton } from '@/components/ui/button';
+import { useToast } from '@/components/ui/feedback';
+import { T } from '@/components/ui/misc';
 import { Sheet } from '@/components/ui/overlay';
 import { usePreferences, type ShopMode } from './preferences';
 import { useRealtime } from './realtime';
@@ -41,8 +45,8 @@ function Count({ n }: { n: number }) {
 }
 function IconLink({ href, label, count = 0, children, className }: { href: string; label: string; count?: number; children: ReactNode; className?: string }) {
   return (
-    <Link href={href} aria-label={count ? `${label} (${count})` : label} title={label} className={cn('relative grid size-11 place-items-center rounded-md transition-colors hover:bg-navy-tint', className)}>
-      {children}<Count n={count} />
+    <Link href={href} title={label} className={cn('relative grid size-11 place-items-center rounded-md transition-colors hover:bg-navy-tint', className)}>
+      <span className="sr-only">{label}</span>{children}<Count n={count} />
     </Link>
   );
 }
@@ -64,8 +68,8 @@ function LocaleMenu() {
   return (
     <Drop.Root>
       <Drop.Trigger asChild>
-        <button aria-label={t('languageAndCurrency')} className="flex h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors hover:bg-navy-tint">
-          <Globe className="size-5" aria-hidden /><span>{locale === 'zh' ? '中文' : 'EN'}</span><span className="text-steel">{currency}</span>
+        <button title={t('languageAndCurrency')} className="flex h-11 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium transition-colors hover:bg-navy-tint">
+          <Globe className="size-5" aria-hidden /><span className="sr-only">{t('languageAndCurrency')}</span><span>{locale === 'zh' ? '中文' : 'EN'}</span><span className="text-steel">{currency}</span>
         </button>
       </Drop.Trigger>
       <Drop.Portal>
@@ -85,7 +89,23 @@ function LocaleMenu() {
   );
 }
 
+type Role = 'visitor' | 'buyer' | 'supplier' | 'staff';
+/** Administrators without a company neither buy nor sell. */
+const roleOf = (me: Me | null): Role => (!me ? 'visitor' : me.org?.type === 'SUPPLIER' ? 'supplier' : me.org ? 'buyer' : 'staff');
+
+const AISLES = CATEGORY_SLUGS.map((c) => ({ href: `/market?category=${c}`, key: `category.${c}` }));
+const SUPPLIERS = { href: '/suppliers', key: 'suppliers' };
+const MARKET = { href: '/market', key: 'market' };
+/** Buyers get the aisles; suppliers get their own desk, because that is what they come back for. */
+const MAIN_LINKS: Record<Role, { href: string; key: string }[]> = {
+  visitor: [...AISLES, SUPPLIERS, { href: '/rfqs/new', key: 'requestQuotes' }],
+  buyer: [...AISLES, SUPPLIERS, { href: '/rfqs/new', key: 'requestQuotes' }],
+  supplier: [{ href: '/dashboard', key: 'dashboard' }, { href: '/orders', key: 'orders' }, { href: '/selling/products', key: 'products' }, { href: '/selling/storefront', key: 'storefront' }, MARKET],
+  staff: [{ href: '/admin', key: 'admin' }, { href: '/orders', key: 'orders' }, MARKET, SUPPLIERS],
+};
+
 function accountLinks(me: Me): { href: string; key: string }[] {
+  if (roleOf(me) === 'staff') return [...(me.isAdmin ? [{ href: '/admin', key: 'admin' }] : []), { href: '/orders', key: 'orders' }, { href: '/settings', key: 'settings' }];
   const links = [{ href: '/dashboard', key: 'dashboard' }, { href: '/orders', key: 'orders' }];
   if (me.org?.type === 'SUPPLIER') links.push({ href: '/selling/products', key: 'products' }, { href: '/selling/storefront', key: 'storefront' });
   else links.push({ href: '/rfqs', key: 'rfqs' }, { href: '/designs', key: 'designs' });
@@ -97,13 +117,22 @@ function accountLinks(me: Me): { href: string; key: string }[] {
 function AccountMenu({ me }: { me: Me }) {
   const t = useTranslations('common.nav');
   const router = useRouter();
-  const signOut = async () => { await api.post('/auth/logout').catch(() => undefined); window.location.assign('/'); };
+  const chat = useTranslations('chat');
+  const toast = useToast();
+  const signOut = async () => {
+    if (hasUnsent() && !window.confirm(chat('signOutUnsent'))) return;
+    // Not reached: still signed in, so say so and delete nothing. 401: the session was over already.
+    try { await api.post('/auth/logout'); } catch (e) { if (!(e instanceof ApiFailure && e.status === 401)) { toast.fail(e); return; } }
+    forgetChat();
+    forgetDrafts();
+    window.location.assign('/');
+  };
   return (
     <Drop.Root>
       <Drop.Trigger asChild><IconButton label={t('account')}><CircleUserRound className="size-5.5" /></IconButton></Drop.Trigger>
       <Drop.Portal>
         <Drop.Content align="end" sideOffset={6} className={panel}>
-          <div className="px-3 py-2"><p className="text-sm font-semibold">{me.name}</p><p className="text-xs text-steel">{me.org?.name ?? me.email}</p></div>
+          <div className="px-3 py-2"><p className="text-sm font-semibold">{me.name}</p><p className="text-xs text-steel">{me.org ? <T text={me.org.names} fallback={me.org.name} /> : me.email}</p></div>
           <Drop.Separator className="my-1 border-t" />
           {accountLinks(me).map((l) => <Drop.Item key={l.href} className={item} onSelect={() => router.push(l.href)}>{t(l.key)}</Drop.Item>)}
           <Drop.Separator className="my-1 border-t" />
@@ -119,7 +148,8 @@ function SearchBox({ className }: { className?: string }) {
   const { mode } = usePreferences();
   const router = useRouter();
   const params = useSearchParams();
-  const current = params.get('q') ?? '';
+  const pathname = usePathname();
+  const current = pathname === '/market' ? (params.get('q') ?? '') : '';
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const q = String(new FormData(e.currentTarget).get('q') ?? '').trim();
@@ -159,11 +189,18 @@ export function Header() {
   const [menu, setMenu] = useState(false);
   const pathname = usePathname();
   useEffect(() => setMenu(false), [pathname]);
-  const isSupplier = me?.org?.type === 'SUPPLIER';
+  const role = roleOf(me);
+  const shops = role === 'visitor' || role === 'buyer';
+  const links = MAIN_LINKS[role];
+  const here = (href: string) => (pathname === href || (href !== '/market' && pathname.startsWith(`${href}/`)) ? 'page' as const : undefined);
+  // Someone who sells picks a way to buy only while looking around the marketplace.
+  const switchMode = shops || pathname === '/market';
+  // The chat fills the window, so only the top bar stays.
+  const compact = pathname.startsWith('/messages');
   return (
     <header className="sticky top-0 z-40 border-b bg-white">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-md focus:bg-navy focus:px-4 focus:py-2 focus:text-white">{t('skip')}</a>
-      <div className="shell flex h-16 items-center gap-2 lg:gap-6">
+      <div className={cn('shell flex h-16 items-center gap-2 lg:gap-6', compact && 'max-w-none md:px-4')}>
         <IconButton label={t('menu')} className="-ml-2 lg:hidden" onClick={() => setMenu(true)}><Menu className="size-5.5" /></IconButton>
         <Link href="/" className="text-[1.625rem] leading-none font-bold tracking-tight text-navy [font-stretch:125%]">{BRAND}</Link>
         <SearchBox className="hidden max-w-2xl flex-1 lg:block" />
@@ -173,8 +210,8 @@ export function Header() {
             <>
               <IconLink href="/messages" label={t('messages')} count={me.unread.messages}><MessageSquareText className="size-5.5" aria-hidden /></IconLink>
               <IconLink href="/notifications" label={t('notifications')} count={me.unread.notifications} className="hidden sm:grid"><Bell className="size-5.5" aria-hidden /></IconLink>
-              {!isSupplier && <IconLink href="/saved" label={t('saved')} className="hidden md:grid"><Heart className="size-5.5" aria-hidden /></IconLink>}
-              {!isSupplier && <IconLink href="/cart" label={t('cart')} count={me.cartCount}><ShoppingBag className="size-5.5" aria-hidden /></IconLink>}
+              {shops && <IconLink href="/saved" label={t('saved')} className="hidden md:grid"><Heart className="size-5.5" aria-hidden /></IconLink>}
+              {shops && <IconLink href="/cart" label={t('cart')} count={me.cartCount}><ShoppingBag className="size-5.5" aria-hidden /></IconLink>}
               <AccountMenu me={me} />
             </>
           ) : (
@@ -185,29 +222,26 @@ export function Header() {
           )}
         </div>
       </div>
-      <div className="shell pb-3 lg:hidden"><SearchBox /></div>
-      <div className="hidden border-t lg:block">
+      {!compact && <div className="shell pb-3 lg:hidden"><SearchBox /></div>}
+      <div className={cn('hidden border-t', !compact && 'lg:block')}>
         <div className="shell flex h-12 items-center justify-between">
-          <nav aria-label={t('categories')} className="-ml-3 flex">
-            {CATEGORY_SLUGS.map((c) => <Link key={c} href={`/market?category=${c}`} className="rounded-sm px-3 py-2 text-sm font-medium hover:bg-mist">{t(`category.${c}`)}</Link>)}
-            <Link href="/suppliers" className="rounded-sm px-3 py-2 text-sm font-medium hover:bg-mist">{t('suppliers')}</Link>
-            {!isSupplier && <Link href="/rfqs/new" className="rounded-sm px-3 py-2 text-sm font-medium hover:bg-mist">{t('requestQuotes')}</Link>}
+          <nav aria-label={t(shops ? 'categories' : 'work')} className="-ml-3 flex">
+            {links.map((l) => <Link key={l.href} href={l.href} aria-current={here(l.href)} className="flex h-10 items-center rounded-sm px-3 text-sm font-medium hover:bg-mist aria-[current]:text-navy aria-[current]:underline aria-[current]:decoration-2 aria-[current]:underline-offset-8">{t(l.key)}</Link>)}
           </nav>
-          <ModeSwitch />
+          {switchMode && <ModeSwitch />}
         </div>
       </div>
       <Sheet open={menu} onOpenChange={setMenu} side="left" title={BRAND}>
         <div className="flex flex-col gap-6">
-          <ModeSwitch />
+          {switchMode && <ModeSwitch />}
           <nav className="-mx-3 flex flex-col" aria-label={t('menu')}>
-            {CATEGORY_SLUGS.map((c) => <Link key={c} href={`/market?category=${c}`} className="rounded-sm px-3 py-3 font-medium hover:bg-mist">{t(`category.${c}`)}</Link>)}
-            <Link href="/suppliers" className="rounded-sm px-3 py-3 font-medium hover:bg-mist">{t('suppliers')}</Link>
-            {!isSupplier && <Link href="/rfqs/new" className="rounded-sm px-3 py-3 font-medium hover:bg-mist">{t('requestQuotes')}</Link>}
-            {me && <Link href="/notifications" className="rounded-sm px-3 py-3 font-medium hover:bg-mist">{t('notifications')}</Link>}
-            {me && !isSupplier && <Link href="/saved" className="rounded-sm px-3 py-3 font-medium hover:bg-mist">{t('saved')}</Link>}
-            {!me && <Link href="/login" className="rounded-sm px-3 py-3 font-medium hover:bg-mist">{t('signIn')}</Link>}
+            {[...links, ...(me ? [{ href: '/notifications', key: 'notifications' }] : []), ...(role === 'buyer' ? [{ href: '/saved', key: 'saved' }] : []), ...(me ? [] : [{ href: '/login', key: 'signIn' }])].map((l) => (
+              <Link key={l.href} href={l.href} aria-current={here(l.href)} className="flex items-center justify-between rounded-sm px-3 py-3 font-medium hover:bg-mist aria-[current]:bg-navy-tint aria-[current]:text-navy">
+                {t(l.key)}{l.href === '/notifications' && !!me?.unread.notifications && <span className="data text-sm text-steel">{t('unread', { count: me.unread.notifications })}</span>}
+              </Link>
+            ))}
           </nav>
-          <LocaleMenu />
+          <div className="-ml-2.5"><LocaleMenu /></div>
         </div>
       </Sheet>
     </header>

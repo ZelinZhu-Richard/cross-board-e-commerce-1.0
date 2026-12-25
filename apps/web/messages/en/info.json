@@ -1,1 +1,572 @@
-{}
+{
+  "onThisPage": "On this page",
+  "about": {
+    "title": "About {brand}",
+    "description": "What {brand} is for, what already works in this test version, and what is only simulated.",
+    "lead": "A marketplace for bags, hats, shirts and shoes. Buy one, buy stock or have something made, and talk to the maker in your own language.",
+    "photos": "Example products on {brand}",
+    "photosNote": "These listings are examples made for this test version. They do not belong to real businesses.",
+    "chatTitle": "The conversation is the product",
+    "chat": "An order between two countries depends on small things: a width, a quantity, a delivery date. One of them read wrongly can cost a whole batch.\nSo on {brand} everything starts in the chat. You write in English, the factory reads Chinese, or the other way round. Each side can always open the original, and every figure in a translation is checked against it. [How the number check works](/protection#numbers)\nThe details sheet, the quotes, the designs and the order live in the same conversation, so nobody has to search through old messages to find out what was agreed.",
+    "aiTitle": "What AI does here, and what it does not",
+    "ai": "AI translates, answers questions about a conversation, drafts replies, listings and quotes, and draws design concepts. When a product is described in a chat, it draws a concept by itself and draws it again when the description changes. What it writes is a draft, and AI pictures are labelled.\nIt never sets a final price, accepts an offer, places an order or publishes a product. A person does that with a click.",
+    "stateTitle": "What is real in this version",
+    "part": "Part",
+    "state": "Today",
+    "works": "Works",
+    "simulated": "Simulated",
+    "missing": "Not there yet",
+    "rows": {
+      "chat": {
+        "name": "Chat, translation and number check",
+        "text": "Messages are really delivered and translated."
+      },
+      "deals": {
+        "name": "Quotes, designs and orders",
+        "text": "Saved and shared by both sides, as a record of what was agreed."
+      },
+      "payments": {
+        "name": "Payments",
+        "text": "A click marks a payment as paid. No card is asked for and no money moves."
+      },
+      "goods": {
+        "name": "Goods and shipping",
+        "text": "The site ships nothing. Steps and tracking numbers are typed in by the supplier."
+      },
+      "companies": {
+        "name": "Companies marked “Demo data”",
+        "text": "Examples, with invented names, products and orders."
+      },
+      "email": {
+        "name": "Email",
+        "text": "None is sent. News appears under the bell while you are signed in."
+      }
+    },
+    "whoTitle": "Who runs {brand}",
+    "who": "[[To be filled in before launch: legal name, address, registration number and contact details of the company that runs {brand}.]]"
+  },
+  "plans": {
+    "title": "Plans",
+    "description": "{brand} is free during the test version. What is included, and which paid ideas may follow.",
+    "lead": "Everything on {brand} is free during the test version. There is no paid plan, no commission and no card to enter.",
+    "freeTitle": "Free now",
+    "feature": "Feature",
+    "limit": "Included",
+    "groups": {
+      "both": "For everyone",
+      "buyers": "For buyers",
+      "suppliers": "For suppliers"
+    },
+    "rows": {
+      "chat": {
+        "name": "Translated chat with number check",
+        "limit": "Up to {translate} translations a minute for each company"
+      },
+      "assistant": {
+        "name": "Chat assistant: summaries, details, replies, quote drafts",
+        "limit": "Up to {assist} requests a minute for each company"
+      },
+      "designs": {
+        "name": "AI design concepts",
+        "limit": "Up to {image} pictures an hour for each company"
+      },
+      "files": {
+        "name": "Pictures and documents in the chat",
+        "limit": "Up to {perMessage} files in a message, {size} MB each"
+      },
+      "team": {
+        "name": "Colleagues in one company account",
+        "limit": "No set limit"
+      },
+      "browse": {
+        "name": "Search, save and compare products",
+        "limit": "Compare up to {compare} side by side"
+      },
+      "rfq": {
+        "name": "Quote requests",
+        "limit": "Up to {suppliers} suppliers for each request"
+      },
+      "orders": {
+        "name": "Samples, orders and order timeline",
+        "limit": "No set limit, payments are simulated"
+      },
+      "storefront": {
+        "name": "Storefront in English and Chinese",
+        "limit": "One for each company"
+      },
+      "products": {
+        "name": "Products",
+        "limit": "No set number, up to {pictures} pictures and {variants} variants each"
+      },
+      "listing": {
+        "name": "AI listing drafts in both languages",
+        "limit": "Up to {listing} drafts a minute for each company"
+      },
+      "badge": {
+        "name": "Verification",
+        "limit": "Free, checked by a person"
+      }
+    },
+    "budget": "All AI features also share one daily limit for the whole site. When it is reached they pause until midnight UTC. Chat, quotes and orders keep working.",
+    "laterTitle": "What may cost money later",
+    "later": "These are ideas, not promises. There is no price and no date, and nothing here can be bought today.",
+    "ideas": {
+      "ai": {
+        "name": "More AI",
+        "text": "Higher limits for companies that translate and design a lot."
+      },
+      "team": {
+        "name": "Larger teams",
+        "text": "More roles, and approval steps inside a company before a quote goes out."
+      },
+      "ads": {
+        "name": "Promoted products",
+        "text": "Paid places in search, always marked as advertising."
+      }
+    },
+    "start": "Create a free account",
+    "ask": "Read the help pages"
+  },
+  "protection": {
+    "title": "Buyer protection",
+    "description": "How quotes, the order timeline, the number check and simulated payments work on {brand}, and what is not protected yet.",
+    "lead": "How {brand} keeps an order clear for both sides, and what it does not protect yet.",
+    "warning": "This is a test version. Payments are simulated and the site ships no goods. Do not send real money or real goods because of an order you see here.",
+    "quotes": {
+      "title": "The agreed quote becomes the order",
+      "text": "A quote lists the items, quantities, prices, fees, shipping, production time, delivery terms and payment steps. The site adds up the total, so nobody can type in a different one.\nEvery change makes a new offer, and the earlier ones stay readable. You can only accept the newest offer, and only until its end date. If the other side changes it while you are reading, the site stops you and shows you the new one.\nAccepting creates the order with exactly those items, prices, fees, terms and total. The details sheet is copied into it too, and so are the approved designs the offer names. A design approved later can be added to the order until the sample is made. Changing the product page later does not change the order."
+    },
+    "numbers": {
+      "title": "Every figure in a translation is checked",
+      "text": "Quantities, prices, percentages, sizes, weights, dates and production times in a translated message are compared with the original. Plain code does this, not AI. A figure that matches gets a yellow underline.",
+      "good": "All figures match",
+      "bad": "A figure differs, so both sides are warned",
+      "original": "Original",
+      "translation": "Translation",
+      "wrong": "The original says {original}. The translation says {translation}.",
+      "after": "When a figure does not match, the message is translated again by a stronger model. If it still differs, you see both texts and a warning in the chat. On a quote you see the same warning. In a details sheet or a review there is no room for one, so a doubtful translation is left out and you read the original.\nThe check covers figures only. It cannot tell whether the words around them are translated well, or whether a price is a good one. For anything important, open the original and ask."
+    },
+    "timeline": {
+      "title": "Every step is on the order timeline",
+      "text": "Each step is saved with the time and the name of the person who recorded it. The supplier reports production. You approve the design and the sample, and you confirm delivery.\nThese are reports by the two companies. Nobody from {brand} visits a factory or looks at goods.",
+      "caption": "A custom order, step by step",
+      "step": "Step",
+      "by": "Recorded by",
+      "who": {
+        "BUYER": "Buyer",
+        "SUPPLIER": "Supplier",
+        "AUTO": "The site"
+      },
+      "stages": {
+        "PLACED": "Order placed",
+        "PAID": "First payment",
+        "DESIGN_APPROVED": "Design approved",
+        "SAMPLE_PRODUCTION": "Sample being made",
+        "SAMPLE_APPROVED": "Sample approved",
+        "PRODUCTION": "In production",
+        "INSPECTION": "Inspection by the supplier",
+        "PACKING": "Packing",
+        "SHIPPED": "Shipped",
+        "DELIVERED": "Delivered"
+      },
+      "after": "The design step is left out when the order has no design. A supplier can skip the sample only with a note that you can read. Once a sample has been started, production waits for your approval. Products bought from the cart go from payment straight to packing."
+    },
+    "payments": {
+      "title": "Deposit and balance, simulated",
+      "text": "A quote can ask for the full amount up front or split it into steps, such as a deposit first and the rest before shipping. Payments are made in order.\nNo step after payment can start until the first payment is marked as paid. The supplier cannot mark an order as shipped while a payment due before shipping is still open.",
+      "caption": "Example: a simulated order of {total}",
+      "stepName": "Payment",
+      "amount": "Amount",
+      "when": "What it unlocks",
+      "deposit": "Deposit, {percent}%",
+      "balance": "Before shipping, {percent}%",
+      "unlocksWork": "Work can start",
+      "unlocksShipping": "The order can be shipped",
+      "after": "In this version a click marks a payment as paid. There is no card form, nobody holds the money, and a refund only changes the word on the page."
+    },
+    "cancel": {
+      "title": "Cancelling",
+      "text": "Either side can cancel, with a reason, until production starts. A sample order can be cancelled until the sample is started, and products bought from the cart until packing starts.\nSimulated payments are then marked as refunded, and stock that was set aside goes back on sale. After that point there is no cancel button. Agree on the next step in the chat."
+    },
+    "missing": {
+      "title": "What is not protected yet",
+      "text": "- Money. There is no escrow, no real payment and no real refund.\n- Disputes. Nobody at {brand} decides who is right, and there is no claims form.\n- Shipping. There is no insurance and no customs help. Tracking numbers are typed in by the supplier and are not checked.\n- Quality. The inspection step is the supplier's own report.\n- Certificates. They are the supplier's own claims. Ask to see the document.\n- The Verified badge. It means an administrator looked at the license number by hand. It says nothing about the goods.",
+      "report": "Something looks wrong? [See how to report it](/help#report)"
+    }
+  },
+  "help": {
+    "title": "Help",
+    "description": "Answers for buyers and suppliers on {brand}: finding products, quotes, orders, storefronts, translation and accounts.",
+    "lead": "Short answers, grouped by what you want to do.",
+    "search": "Search help",
+    "placeholder": "Try “sample” or “verify”",
+    "go": "Search",
+    "clear": "Show all answers",
+    "count": "{count, plural, one {# answer} other {# answers}}",
+    "none": "No answer matches “{q}”",
+    "noneBody": "Try a single word, such as “quote”, “password” or “shipping”.",
+    "more": "More:",
+    "sections": {
+      "start": "Getting started",
+      "buyers": "Buying",
+      "suppliers": "Selling",
+      "chat": "Chat, translation and AI",
+      "safety": "Safety and your data"
+    },
+    "links": {
+      "market": "Marketplace",
+      "suppliers": "Suppliers",
+      "register": "Create account",
+      "settings": "Settings",
+      "rfq": "Request quotes",
+      "orders": "Orders",
+      "storefront": "Storefront",
+      "products": "Your products",
+      "messages": "Messages",
+      "protection": "Buyer protection",
+      "privacy": "Privacy",
+      "rules": "Marketplace rules",
+      "plans": "Plans",
+      "terms": "Terms"
+    },
+    "items": {
+      "account": {
+        "q": "Do I need an account?",
+        "a": "Not to look around. You need a free account to write to a supplier, save products, ask for quotes or order.\nAn account belongs either to a buyer or to a supplier, and that cannot be switched later. If you do both, make two accounts with different email addresses."
+      },
+      "demo": {
+        "q": "What does “Demo data” mean?",
+        "a": "The company is an example, made so that you can try the site. Its products, orders and conversations are invented. Nobody will ship anything."
+      },
+      "language": {
+        "q": "How do I change language or currency?",
+        "a": "Use the globe at the top of the page. On a phone it is in the menu.\nPrices are set by the supplier in one currency. When you choose another one, some prices show a second amount marked “about”. It uses a fixed reference rate and is never what you are charged."
+      },
+      "password": {
+        "q": "I forgot my password",
+        "a": "It cannot be reset yet, because this version sends no email. If you are still signed in on another device, you can keep using that one. Otherwise create a new account with another email address, or ask a colleague for a new invite link to your company."
+      },
+      "find": {
+        "q": "How do I find a product?",
+        "a": "Search by name, or open a category. Choose Retail, Wholesale or Custom made at the top of the page, so prices fit the way you buy.\nYou can narrow the list by price, minimum order, production time, country and verified suppliers."
+      },
+      "ask": {
+        "q": "How do I ask a supplier something?",
+        "a": "Open the product or the storefront and start a chat. Write in your own language. The supplier reads a translation, and you read theirs. The conversation stays under Messages."
+      },
+      "sample": {
+        "q": "Can I get a sample first?",
+        "a": "Yes. If the product shows a sample price, add the sample to your cart, up to 5 pieces for each variant.\nYou can also ask for one in the chat. The supplier then answers with the cost and timing. In this test version no sample is really sent."
+      },
+      "rfq": {
+        "q": "How do I ask several suppliers for a price?",
+        "a": "Write one quote request and choose up to 10 suppliers. Each gets it in a separate conversation and is not told who else was asked. You can compare their quotes on one page and close the request when you have enough."
+      },
+      "offer": {
+        "q": "What happens when I accept a quote?",
+        "a": "The order is created at once, with everything on that offer: items, prices, fees, delivery terms, production time, note and the designs it names. Read it in full before you accept.\nIf you want something changed, send a counteroffer instead. The other side sees everything you changed, added or removed next to the earlier offer. You can also decline and keep talking."
+      },
+      "pay": {
+        "q": "Will I be charged?",
+        "a": "No. All payments are simulated. A click marks the payment as paid, and you are never asked for a card. Never enter real card details, here or on a page someone sends you in the chat."
+      },
+      "shipping": {
+        "q": "How is shipping worked out?",
+        "a": "In the cart, each product's shipping price is counted once, however many pieces you take. A sample travels separately and pays its own.\nWholesale quantities in the cart show no shipping cost, because freight for bulk goods is agreed with the supplier. In a quote, the supplier lists shipping on its own line or marks it as not included."
+      },
+      "cancel": {
+        "q": "Can I cancel an order?",
+        "a": "Yes, with a reason, until production starts. For a sample it is until the sample is started, and for products from the cart until packing starts. Open the order to cancel it. After that, talk to the supplier in the chat.\nAn order from the cart is cancelled automatically when it is not paid in time: after 2 hours for retail orders and samples, after 48 hours for wholesale, and after 2 hours if you left an earlier order with that supplier unpaid. The order page shows the exact time.\nA company with 5 orders from the cart in one week that were never paid has to pay an open one, or wait until they are a week old, before it can place another."
+      },
+      "review": {
+        "q": "Who can write a review?",
+        "a": "Only a buyer whose order of that product was delivered, once for each order. Your name is shortened, for example “Maria L.”"
+      },
+      "open": {
+        "q": "How do I open a storefront?",
+        "a": "Create a supplier account with your company name. Your storefront exists straight away. Add a logo, pictures, what you make and your minimum order under Storefront, in one language or both."
+      },
+      "verify": {
+        "q": "How do I get the Verified badge?",
+        "a": "Send your business license number from the Storefront page. An administrator checks it by hand, and you get a notification with the result.\nIf it is rejected you see the reason and can send the number again. Changing your company name starts the check again, because the badge belongs to the name that was checked. You can sell without it."
+      },
+      "list": {
+        "q": "How do I add a product?",
+        "a": "Under Products, add at least one picture, a title and a description. Set a retail price, wholesale prices by quantity, or both. Then publish it.\nAI can draft the listing in English and Chinese from your notes. It leaves out figures and claims that are not in them. Read the draft before you publish."
+      },
+      "quote": {
+        "q": "How do I send a quote?",
+        "a": "Open the conversation and write the quote in the deal details beside it. Only the supplier can send the first quote. The buyer can accept, counter or decline, and an accepted quote becomes an order.\nYou can change or withdraw your offer until the other side answers."
+      },
+      "ship": {
+        "q": "Why can't I mark an order as shipped?",
+        "a": "Three things must be there: every payment due before shipping, the buyer's delivery address, and your carrier with a tracking number. The earlier steps must be done too."
+      },
+      "blocked": {
+        "q": "Why is my product blocked?",
+        "a": "An administrator took it down because of the marketplace rules. The reason is in your notifications. Correct the listing. Once the block is lifted it becomes a draft, and you can publish it again."
+      },
+      "team": {
+        "q": "Can my colleagues use the same account?",
+        "a": "Each person signs in with their own account. Owners and managers can make an invite link in Settings. It works once and for 7 days. Send it yourself, because the site sends no email.\nEveryone in the company sees its conversations and orders. Only the owner can change roles or remove people."
+      },
+      "translation": {
+        "q": "What does the yellow underline mean?",
+        "a": "The figure is the same in the original and in the translation. A red mark and a warning mean that a figure differs, so read the original before you answer. Touch or point at a figure to find it in the other text."
+      },
+      "wrong": {
+        "q": "The translation is wrong. What can I do?",
+        "a": "Open the message in both languages and correct the translation. Both sides see the new text and who changed it. The original always stays as it was written."
+      },
+      "files": {
+        "q": "Which files can I send?",
+        "a": "You can send:\n{types}\nEach file can be up to 15 MB, with up to 10 in a message. Location data is removed from pictures. Documents are sent as they are, so check them for names and notes first."
+      },
+      "assistant": {
+        "q": "Does the other side see what I ask the assistant?",
+        "a": "No. Only you see the answer, and nothing is sent until you send it. To answer, the assistant sends recent messages from the conversation to OpenAI."
+      },
+      "design": {
+        "q": "Are the AI designs real products?",
+        "a": "No. They are concepts to talk about and are always labelled. AI draws one by itself when a product is described in the chat, and a new version when the description changes. You can also ask for one under Designs. A factory still has to say whether it can be made. When both sides have approved a version, an offer can name it, and the order is then made from it. If you agree on a design after ordering, either side can add it on the order page until the sample is made."
+      },
+      "report": {
+        "q": "How do I report something?",
+        "a": "Use the report link on a product, a storefront or a review, or the flag beside a message in a chat, and say what is wrong. When you report a message, an administrator sees that one message and who sent it, not the rest of the conversation. This version does not send you an answer."
+      },
+      "private": {
+        "q": "Who can read my messages?",
+        "a": "People in the two companies. Administrators cannot open conversations on the site. If someone reports a message, they see that one message. The people who run the server could reach the stored data, and messages are sent to OpenAI for translation and for automatic pictures. The privacy page has the details."
+      },
+      "delete": {
+        "q": "How do I delete my account?",
+        "a": "There is no button for it yet. You can change your name, company and password in Settings, and remove addresses and saved items yourself. For anything else, contact the operator named on the privacy page."
+      }
+    },
+    "fileKinds": {
+      "picture": "Pictures",
+      "pdf": "PDF",
+      "word": "Word",
+      "excel": "Excel",
+      "powerpoint": "PowerPoint",
+      "text": "Plain text and tables"
+    },
+    "fileKind": "{kind} ({endings})"
+  },
+  "legal": {
+    "draftTitle": "Draft, not legal advice",
+    "draft": "This text was written in plain language to describe how the test version works. A lawyer must review it before launch. Passages marked like [[this]] still have to be filled in.",
+    "updated": "Last updated {date}",
+    "other": "Other documents",
+    "docs": {
+      "terms": "Terms",
+      "privacy": "Privacy",
+      "marketplace": "Marketplace rules"
+    },
+    "terms": {
+      "title": "Terms",
+      "description": "Draft terms for using the test version of {brand}.",
+      "lead": "The rules between you and the company that runs {brand}.",
+      "s": {
+        "who": {
+          "h": "Who we are",
+          "t": "“We” means the company that runs {brand}. [[Fill in: legal name, address, registration number, tax number and contact address.]]\n“You” means the person who uses the site and, if you act for a company, that company too."
+        },
+        "test": {
+          "h": "This is a test version",
+          "t": "{brand} is being tested. Features can change, stop or lose data without notice.\n- Payments are simulated. No money moves.\n- We ship no goods.\n- Companies marked “Demo data” are examples.\nDo not use the test version for a real purchase, and do not send real money or goods because of it."
+        },
+        "account": {
+          "h": "Your account",
+          "t": "You must be at least 18 and allowed to act for the company you register. Give correct details and keep them up to date.\nKeep your password to yourself. Each person needs their own account. You are responsible for what is done with yours, unless someone got in through our fault.\nThe owner of a company account decides who joins it and what role they have."
+        },
+        "role": {
+          "h": "What we do, and what we do not",
+          "t": "We provide the place where buyers and suppliers meet, talk and record what they agree. The supplier sells the goods. We are not the seller, the buyer, an agent, a carrier or an inspector.\nWe do not check every product, message or company. The Verified badge only means that an administrator looked at the supplier's license number."
+        },
+        "orders": {
+          "h": "Quotes and orders",
+          "t": "An offer can be accepted until its end date, unless it is changed or withdrawn first. Accepting the newest offer creates an order with those terms.\nIn the test version an order is a trial record. [[Lawyer to confirm: when a binding contract between buyer and supplier is made after launch, which law covers it, and which rights consumers have to withdraw.]]\nEither side can cancel an order on the site until the point described on the [protection page](/protection#cancel)."
+        },
+        "payments": {
+          "h": "Payments and fees",
+          "t": "The test version is free, and we take no commission. Every payment, deposit, balance and refund shown is simulated.\n[[Before real payments start: payment provider, fees, refunds, taxes and invoices.]]"
+        },
+        "content": {
+          "h": "What you upload",
+          "t": "You keep the rights to your text, pictures, drawings and files. You allow us to store them, translate them and show them to the people they are meant for, as far as the site needs that to work. Product pages, storefronts and reviews are public.\nOnly upload what you are allowed to use. Do not upload someone else's design, brand or photograph without permission."
+        },
+        "ai": {
+          "h": "AI features",
+          "t": "Translations, summaries, drafts and design pictures are made by AI and can be wrong. The number check compares figures only. Check anything important before you rely on it.\nNothing AI writes changes a quote or an order until a person confirms it. A design made by AI may look like something that already exists. Whether you may produce it is for you to check.\nYour text is processed by OpenAI. The [privacy page](/legal/privacy#openai) says what is sent."
+        },
+        "conduct": {
+          "h": "What is not allowed",
+          "t": "- Breaking the [marketplace rules](/legal/marketplace) or the law.\n- Deceiving others about who you are, what you sell or what you have paid.\n- Threats, harassment, spam or collecting other people's data.\n- Trying to get around limits, security or access rules, or overloading the site.\n- Entering real card details or other people's sensitive data into the test version."
+        },
+        "ending": {
+          "h": "Ending or limiting an account",
+          "t": "You can stop using the site at any time. There is no button to delete an account yet. Write to us at the address above.\nWe can block a product, remove a badge or disable an account that breaks these rules. For a blocked product or a decision on the badge you get a notification with the reason. [[Lawyer to confirm: notice periods, reasons and complaint steps that the law requires.]]"
+        },
+        "liability": {
+          "h": "Responsibility",
+          "t": "The test version is provided as it is. We do not promise that it is always available or free of mistakes.\nNothing here limits responsibility that the law does not allow us to limit, for example for intent, gross negligence, injury, or the rights of consumers. [[Lawyer to add: limits of liability for each country where the site is offered.]]"
+        },
+        "law": {
+          "h": "Law and disputes",
+          "t": "[[Lawyer to fill in: which law applies, which court or arbitration body decides, and the information on dispute resolution that consumers must be given.]]\nIf the English and Chinese versions differ, [[lawyer to decide which version applies]]."
+        },
+        "changes": {
+          "h": "Changes to these terms",
+          "t": "We will change this draft before launch. The date at the top shows the latest version. [[Lawyer to confirm: how users are told about later changes and when they must agree again.]]"
+        }
+      }
+    },
+    "privacy": {
+      "title": "Privacy",
+      "description": "Draft privacy notice for the test version of {brand}: what is stored, who sees it, what goes to OpenAI, and which cookies are used.",
+      "lead": "What {brand} stores about you, who can see it, and what is sent to others.",
+      "s": {
+        "who": {
+          "h": "Who is responsible",
+          "t": "[[Fill in: legal name, address and contact address of the company that runs {brand}, its data protection contact, and its representative in the EU, the UK or mainland China if one is required.]]"
+        },
+        "collect": {
+          "h": "What we store",
+          "t": "- Account: name, email address, password as a one-way code that cannot be read back, language, currency, company, country and role.\n- Supplier details: business license number and everything on the storefront.\n- Deals: messages, translations and corrections, files, details sheets, quotes, designs, approvals and orders.\n- Delivery addresses: recipient, phone number and address.\n- Use of the site: saved items, cart, products you opened while signed in, reviews, reports, notifications, and how far you have read in a conversation.\n- Sign-ins: the time and the name of your browser.\nYour internet address is used to stop too many sign-ins, sign-ups or searches in a short time. It is held in a counter for up to one hour and is not saved in the database. When you sign in, a code made from your email address and internet address is kept for 90 days, so that someone else guessing your password cannot lock you out. The addresses cannot be read back from it directly. [[Fill in: access logs kept by the hosting company, and for how long.]]"
+        },
+        "why": {
+          "h": "Why we use it",
+          "t": "- To run your account and show your conversations and orders.\n- To translate, and to answer when you use an AI feature.\n- To draw concept pictures from what is described in a chat, without anybody asking.\n- To stop misuse, handle reports and check suppliers.\n- To count what AI costs.\nWe do not sell personal data. The site contains no advertising and no tracking or analytics tools. [[Lawyer to add: the legal basis for each purpose.]]"
+        },
+        "others": {
+          "h": "What other people see",
+          "t": "- The other company in a conversation sees your name, your company and its country, the language you use, whether you are online, and which messages you have read.\n- A supplier sees the delivery address of an order placed with them.\n- Suppliers who get the same quote request are not told about each other.\n- Everyone can see storefronts, products, their pictures, and reviews. A review shows a shortened name.\n- Everyone in your company sees its conversations and orders. Colleagues also see your email address."
+        },
+        "admins": {
+          "h": "What administrators see",
+          "t": "Administrators can see names, email addresses, companies, license numbers, products, reports and the log of important actions. They can also open orders, including amounts and the delivery address.\nThey cannot open conversations, the files in them, details sheets or designs on the site. When a participant reports a message, administrators see the text of that one message and who sent it.\nMessages are not end-to-end encrypted. The people who run the server could technically reach everything stored on it."
+        },
+        "openai": {
+          "h": "What is sent to OpenAI",
+          "t": "AI features are provided by OpenAI. These texts and pictures are sent when they are needed:\n- Translation: the message and up to 6 earlier messages for context. Also details sheets, the items, fee names, delivery place and note of a quote, order notes, the reason for a cancelled order, design instructions and reviews.\n- Chat assistant: up to 80 recent messages, the details sheet, open offers and the product page, when you ask it something.\n- Listing drafts: the notes and text you enter.\n- Search: the sentence you type, when it is turned into filters.\n- Automatic pictures: after each message that could describe a product, up to 80 recent messages, the details sheet, open offers, the product page and the descriptions of earlier designs are sent to see whether a picture is due. This happens without anybody asking.\n- Design pictures: the description, the details sheet, the reference pictures and the version being changed. For an automatic picture, these can be pictures sent in the chat.\nWe do not add your name, email address or delivery address. If you write them in a message, they are sent with it. OpenAI also gets a code made from your account number, so that it can stop misuse.\nWe have turned off storage of these requests. OpenAI can still keep them for up to 30 days to look for abuse. It may process them outside your country. [[Lawyer to confirm: contract with OpenAI, and the rules for sending data abroad, including from the EU and mainland China.]]"
+        },
+        "services": {
+          "h": "Other companies involved",
+          "t": "- Hosting: [[fill in: company and country where the site, the database and uploaded files are stored.]]\n- Pictures of example products are loaded from Unsplash. Your browser fetches these directly, so Unsplash sees your internet address. All other pictures come from this site."
+        },
+        "cookies": {
+          "h": "Cookies and browser storage",
+          "t": "One cookie is necessary. The others remember a choice you made. None is used for advertising.",
+          "name": "Name",
+          "purpose": "What it does",
+          "lasts": "How long",
+          "rows": {
+            "session": {
+              "purpose": "Necessary. Keeps you signed in.",
+              "lasts": "30 days, or until you sign out"
+            },
+            "locale": {
+              "purpose": "Remembers your language.",
+              "lasts": "Until you close the browser"
+            },
+            "currency": {
+              "purpose": "Remembers the currency you chose.",
+              "lasts": "1 year"
+            },
+            "mode": {
+              "purpose": "Remembers retail, wholesale or custom made.",
+              "lasts": "1 year"
+            },
+            "tab": {
+              "name": "Browser storage, this tab",
+              "purpose": "Keeps the message you are writing, unfinished forms and the products you compare. It stays on your device.",
+              "lasts": "Until you close the tab or sign out"
+            },
+            "outbox": {
+              "name": "Browser storage, unsent messages",
+              "purpose": "Keeps messages that could not be sent yet, and which account wrote them, so that closing the page does not lose them. They go out when you open the site again. Until then they are only on your device.",
+              "lasts": "Until they are sent, you discard them or you sign out"
+            },
+            "both": {
+              "name": "Browser storage",
+              "purpose": "Remembers whether you show both languages in the chat. It stays on your device.",
+              "lasts": "Until you clear it"
+            }
+          }
+        },
+        "keep": {
+          "h": "How long we keep it",
+          "t": "Files that were uploaded but never sent are deleted after a day. Nothing else is deleted automatically yet. Accounts, messages, files, orders and logs stay until the operator removes them. Addresses, saved items and things in your cart are deleted when you remove them.\n[[Before launch: set how long each kind of data is kept, and delete it on time.]]"
+        },
+        "security": {
+          "h": "How we protect it",
+          "t": "Passwords are stored as argon2id codes. The sign-in cookie cannot be read by scripts on the page. Files in a conversation can only be opened by the two companies.\nPictures are saved anew, which removes location data. Documents are stored as you send them and may contain names or notes."
+        },
+        "rights": {
+          "h": "Your rights",
+          "t": "Depending on where you live, you can ask to see, correct, export or delete your data, object to its use, or withdraw consent. You can also complain to a data protection authority.\nYou can change your name, company, language, currency and password in [Settings](/settings). There is no button yet to export data or delete an account. Write to [[contact address to be filled in]]."
+        },
+        "children": {
+          "h": "Children",
+          "t": "{brand} is for adults and businesses. People under 18 may not create an account."
+        },
+        "changes": {
+          "h": "Changes to this notice",
+          "t": "This draft will change before launch. The date at the top shows the latest version."
+        }
+      }
+    },
+    "marketplace": {
+      "title": "Marketplace rules",
+      "description": "Draft rules for selling and buying on {brand}: listings, prohibited goods, brands, animal materials, reviews and what happens when rules are broken.",
+      "lead": "What may be sold on {brand}, and how people treat each other here.",
+      "s": {
+        "scope": {
+          "h": "Who these rules are for",
+          "t": "They apply to every listing, storefront, message, quote, design and review, for buyers and suppliers alike. The law of the countries you sell from and to applies as well."
+        },
+        "listings": {
+          "h": "Honest listings",
+          "t": "- Only list bags, hats, shirts, shoes and parts or services that belong to them.\n- Show the goods you really sell, with pictures you are allowed to use. AI pictures must be labelled as AI.\n- State the real material, size, minimum order, price and production time.\n- Do not list the same product again and again, and do not hide costs until the chat."
+        },
+        "prohibited": {
+          "h": "Goods that may not be sold",
+          "t": "- Counterfeits, copies and goods with a brand you have no right to use.\n- Goods made from protected animals or plants without the required permits.\n- Goods made from cat or dog fur.\n- Goods made with forced labor or child labor.\n- Goods with dyes, metals or chemicals above the legal limit in the country they are sold to.\n- Goods that break safety rules, above all for children, such as unsafe cords or small parts.\n- Stolen or recalled goods, and goods from places under trade sanctions.\n- Goods with hidden blades or other weapons built in.\n- Goods that promote hatred or violence against people."
+        },
+        "counterfeit": {
+          "h": "Brands, designs and copies",
+          "t": "Do not offer goods that carry or imitate someone else's name, logo, pattern or protected shape. Words like “replica”, “same factory” or “inspired by” do not make a copy legal.\nIf a buyer asks for a logo or a design, both sides must be sure that the buyer may use it. Suppliers can ask for proof and should refuse if there is none.\nOwners of a brand or design can report a listing. [[Fill in: address for legal notices, and what a notice must contain.]]"
+        },
+        "animals": {
+          "h": "Leather, fur and other animal materials",
+          "t": "Never allowed: ivory, sea turtle shell, big cat skins, and shahtoosh, the wool of the Tibetan antelope.\nCrocodile, alligator, python, monitor lizard, ostrich and other exotic skins may only be offered if the species may be traded and the export and import permits exist. This follows CITES, the agreement on trade in endangered species, and national law. Name the species and show the permits when asked.\nName the animal for all leather and fur. Do not call artificial material leather."
+        },
+        "claims": {
+          "h": "Certificates and environmental claims",
+          "t": "Only name a certificate, such as GOTS or BSCI, if it is valid and covers the goods or the factory. Be ready to show it. Words like “organic”, “recycled” and “genuine leather” need proof too. {brand} does not check certificates, and buyers should ask for them."
+        },
+        "conduct": {
+          "h": "In the chat",
+          "t": "- Be clear and polite. No threats, insults, discrimination or harassment.\n- No spam, and no quote requests you do not mean.\n- Never ask for passwords or card details. Never send links that ask for them.\n- Do not pressure anyone to pay outside the site. The test version handles no real money at all.\n- When you correct a translation, keep its meaning."
+        },
+        "reviews": {
+          "h": "Reviews",
+          "t": "Only buyers with a delivered order can write one. Write about your own experience. Do not offer or ask for money, discounts or gifts in return for a rating, and do not order from yourself."
+        },
+        "verification": {
+          "h": "The Verified badge",
+          "t": "Send the license number of your own company. An administrator checks it by hand. A wrong number or a number of another company means no badge, and can lead to a disabled account. A new company name has to be checked again. The badge is no promise about quality."
+        },
+        "enforcement": {
+          "h": "What we can do",
+          "t": "Reports go to an administrator. Depending on how serious it is, an administrator can:\n- block a product. The supplier gets the reason and cannot publish it until the block is lifted;\n- reject verification or remove the badge, with a reason;\n- suspend a supplier, with the reason. Its storefront and products are hidden and it takes no new orders, payments or conversations. Existing orders and conversations stay open to both sides;\n- disable a person's account. They are signed out and cannot sign in again.\nImportant actions are recorded. If a message is reported, only that message is shown to the administrator, not the conversation around it. We may have to answer requests from authorities if the law requires it."
+        },
+        "appeal": {
+          "h": "If you disagree",
+          "t": "Correct what was wrong, or write to [[contact address to be filled in]] and explain why the decision is mistaken. There is no appeal form on the site yet. [[Lawyer to confirm: the complaint procedure and deadlines that the law requires.]]"
+        }
+      }
+    }
+  }
+}

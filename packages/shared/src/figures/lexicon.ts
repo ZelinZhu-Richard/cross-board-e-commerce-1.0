@@ -106,6 +106,8 @@ export const EN_MONEY = table<Unit>([
 
 export const ZH_MEASURE = table<Unit>([
   ['毫米', measure('mm')],
+  // 丝 is a hundredth of a millimetre, for polybags and film.
+  ['丝', measure('mm', CENT)],
   ['厘米|公分', measure('cm')],
   ['米|公尺', measure('m', ONE, 'm')],
   ['公里|千米', measure('km')],
@@ -178,7 +180,7 @@ export const EN_MEASURE = table<Unit>([
 
 /** Words after which a unit reading is wrong: 3米色 is not 3 metres. */
 export const ZH_UNIT_GUARD: Record<string, RegExp> = {
-  块: /^(?:布|皮|面料|料|板|海绵|色|样|绒|儿|毛巾|手表|去|来|发|走|寄|做|买|下单|出货|拼|装)/,
+  块: /^(?:布|皮|面料|料|板|海绵|色|样|绒|儿|毛巾|手表|去|来|发|走|寄|做(?!不|得|下来)|买|下单|出货|拼|装)/,
   元: /^(?:素|件|旦|宵)/,
   刀: /^(?:模|具|片|口|刃|版)/,
   欧: /^(?:码|洲|美|标|版|式|规)/,
@@ -196,6 +198,7 @@ export const ZH_UNIT_GUARD: Record<string, RegExp> = {
   号: /^(?:召)/,
   寸: /^(?:照)/,
   尺: /^(?:码|寸)/,
+  丝: /^(?:印|绸|带|绒|网|巾|袜|棉|光|质|滑|线|毛|绢|瓜)/,
   平方: /^(?:尺|英)/,
   成: /^(?:品|本|为|功|份|立|人|分|年|交|都|衣|型|套|员|长|果|熟|行)/,
   折: /^(?:钱包|伞|叠|页|边|包|款|卡包|式|痕|角|扣(?:钱包|伞))/,
@@ -214,6 +217,10 @@ export const ONE_IDIOM = /^一(?:口价|次性|部分|条龙|个劲|把手|道�
 /** Chinese phrases that contain a numeral but are not quantities, with any values they can absorb. */
 export const ZH_IDIOMS: [string, ...string[]][] = [
   ['统一'], ['唯一'], ['万一'], ['之一'], ['单一'], ['同一'], ['任一'], ['逐一'], ['专一'], ['一律'],
+  ['百八十'], ['千八百'],
+  // Split leather and top grain, not two layers.
+  ['二层皮'], ['二层牛皮'], ['二层革'], ['头层皮'],
+  ['全棉', '%100'], ['纯棉', '%100'], ['全毛', '%100'], ['纯羊毛', '%100'], ['真皮', '%100'], ['纯皮', '%100'], ['完全', '%100'],
   ['十分'], ['十字'], ['十足'], ['十全'], ['五金'], ['百分百'],
   ['两码事'], ['四面八方'], ['三番五次'], ['五颜六色'], ['七上八下'], ['乱七八糟'], ['七七八八'], ['五花八门'],
   ['四平八稳'], ['三三两两'], ['三言两语'], ['横七竖八'], ['五湖四海'], ['一五一十'], ['四舍五入'], ['一来二去'],
@@ -222,8 +229,9 @@ export const ZH_IDIOMS: [string, ...string[]][] = [
   ['十一假期'], ['十一放假'], ['十一长假'], ['十一黄金周'], ['国庆十一'], ['三八妇女节'], ['三八节'], ['六一儿童节'],
   ['双十一', '11'], ['双11', '11'], ['双十二', '12'], ['双12', '12'],
   ['三合一', '3', '1'], ['二合一', '2', '1'], ['四合一', '4', '1'], ['五合一', '5', '1'], ['多合一', '1'],
+  ['一分钱一分货'], ['一分价钱一分货'], ['两全其美'],
   ['买一送一', '1', '1'], ['买二送一', '2', '1'], ['买三送一', '3', '1'],
-  ['一对一', '1', '1'], ['百分之百', '%100'],
+  ['一对一', '1', '1'], ['百分之百'],
   ['第三方'], ['黑五', 'W5'], ['黑色星期五', 'W5'],
   ['七分袖', '3/4'], ['七分裤', '3/4'], ['九分裤', '9/10'], ['五分袖', '1/2'], ['五分裤', '1/2'], ['三分袖'],
   ['半成品'], ['半身裙'], ['半自动'], ['半袖', '1/2'], ['半拉链', '1/2'], ['半码', '1/2'], ['半高', '1/2'], ['半掌', '1/2'],
@@ -261,6 +269,6 @@ export const UNIT_LABEL: Record<string, [string, string]> = {
 
 /** Fabric words that turn "220克" / "220g" into a weight per square metre. */
 export const FABRIC =
-  /棉|面料|帆布|布|T恤|针织|牛津|卫衣|涤|珠地|毛圈|抓绒|摇粒绒|斜纹|平纹|华夫格|cotton|fabric|fleece|jersey|terry|canvas|piqu|\btees?\b|t-?shirt|oxford|twill|poly/i;
+  /棉|面料|(?:卡|白板|灰板|面板|瓦楞|铜版|牛皮)纸|帆布|布|T恤|针织|牛津|卫衣|涤|珠地|毛圈|抓绒|摇粒绒|斜纹|平纹|华夫格|cotton|fabric|fleece|jersey|terry|canvas|piqu|\btees?\b|t-?shirt|oxford|twill|poly|(?:grey|gray|card|paper)\s?board|(?:kraft|card|coated)\s(?:paper|stock)/i;
 
 export { COUNT };

@@ -1,0 +1,108 @@
+# The whole site on one server. See docs/deploy.md.
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+name: zelo-prod
+# Logs are kept to 50 MB a service. The memory limits fit a server with 4 GB: a service that grows past its own is
+# restarted alone, and the database is never the one the system picks.
+x-service: &service
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+services:
+  caddy:
+    <<: *service
+    image: caddy:2-alpine
+    mem_limit: 128m
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN, for example zelo.example.com}
+    # IPv4 only, on purpose: Docker would hand every IPv6 visitor to Caddy under one and the same address,
+    # and they would share one sign-in limit. See "IPv6" in docs/deploy.md.
+    ports: ["0.0.0.0:${HTTP_PORT:-80}:80", "0.0.0.0:${HTTPS_PORT:-443}:443", "0.0.0.0:${HTTPS_PORT:-443}:443/udp"]
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    networks:
+      edge: { ipv4_address: 172.31.250.2 }
+    depends_on:
+      web: { condition: service_healthy }
+      api: { condition: service_healthy }
+
+  web:
+    <<: *service
+    build: { context: ., target: web, args: { NEXT_PUBLIC_BRAND_NAME: "${NEXT_PUBLIC_BRAND_NAME:-Zelo}" } }
+    mem_limit: 768m
+    environment:
+      NODE_OPTIONS: --max-old-space-size=512
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://${DOMAIN}}
+      API_INTERNAL_URL: http://api:4000
+    networks: [edge]
+    depends_on:
+      api: { condition: service_healthy }
+
+  api:
+    <<: *service
+    build: { context: ., target: api }
+    # Up to 12 uploads of 15 MB are held in memory at once, beside the heap set here.
+    mem_limit: 1536m
+    environment: &api
+      NODE_OPTIONS: --max-old-space-size=768
+      NODE_ENV: production
+      DATABASE_URL: postgresql://zelo:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD, letters and digits only}@postgres:5432/zelo
+      REDIS_URL: redis://redis:6379
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://${DOMAIN}}
+      # Only the proxy above may say where a visitor comes from.
+      TRUST_PROXY: 172.31.250.2
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_DAILY_BUDGET_USD: ${AI_DAILY_BUDGET_USD:-5}
+      AI_COMPANY_SHARE_PERCENT: ${AI_COMPANY_SHARE_PERCENT:-10}
+      AI_TRANSLATION_RESERVE_PERCENT: ${AI_TRANSLATION_RESERVE_PERCENT:-30}
+      AI_AUTO_PICTURES: ${AI_AUTO_PICTURES:-true}
+      AI_TRANSLATE_MODEL: ${AI_TRANSLATE_MODEL:-gpt-6-luna}
+      AI_ASSIST_MODEL: ${AI_ASSIST_MODEL:-gpt-6.2-sol}
+      AI_IMAGE_MODEL: ${AI_IMAGE_MODEL:-gpt-image-2.6-flare}
+      AI_IMAGE_QUALITY: ${AI_IMAGE_QUALITY:-medium}
+      UPLOAD_QUOTA_MB: ${UPLOAD_QUOTA_MB:-1024}
+      UPLOAD_QUOTA_NEW_MB: ${UPLOAD_QUOTA_NEW_MB:-200}
+      UPLOAD_MIN_FREE_MB: ${UPLOAD_MIN_FREE_MB:-1024}
+      DEMO_LOGIN: ${DEMO_LOGIN:-false}
+    volumes: ["uploads:/data"]
+    networks: [edge, data]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+
+  # Runs once at every start and brings the database up to date before the API comes up: its tables, and the categories.
+  migrate:
+    <<: *service
+    restart: "no"
+    build: { context: ., target: tools }
+    mem_limit: 1g
+    environment: *api
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    <<: *service
+    image: pgvector/pgvector:pg17
+    mem_limit: 768m
+    environment: { POSTGRES_USER: zelo, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", POSTGRES_DB: zelo }
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    networks: [data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U zelo"], interval: 3s, timeout: 3s, retries: 30 }
+
+  redis:
+    <<: *service
+    image: redis:8-alpine
+    mem_limit: 512m
+    # Translation jobs wait here, so they are written to disk and never thrown away to save memory. When it is full, new
+    # writes are refused, which is better than being stopped in the middle of one.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes: ["redis:/data"]
+    networks: [data]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 3s, timeout: 3s, retries: 30 }
+
+networks:
+  edge:
+    # Automatic addresses come from the upper half, so the one reserved for the proxy is never taken.
+    ipam: { config: [{ subnet: 172.31.250.0/24, ip_range: 172.31.250.128/25 }] }
+  # Outbound calls to the AI service leave through `edge`; the database is not reachable from outside.
+  data: { internal: true }
+volumes: { postgres: {}, redis: {}, uploads: {}, caddy: {} }

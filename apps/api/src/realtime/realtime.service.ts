@@ -6,6 +6,7 @@ import { RedisService } from '../core/redis.js';
 export type ZeloServer = Server<ClientToServerEvents, ServerToClientEvents>;
 type Event = keyof ServerToClientEvents;
 export const orgRoom = (id: string) => `org:${id}`;
+export const sessionRoom = (id: string) => `session:${id}`;
 export const userRoom = (id: string) => `user:${id}`;
 
 /**
@@ -31,8 +32,18 @@ export class RealtimeService implements OnModuleDestroy {
   /** End a person's live connections, for example when their account is disabled or they leave a company. */
   disconnectUser(userId: string) { this.server?.in(userRoom(userId)).disconnectSockets(true); }
 
+  disconnectSession(sessionId: string) { this.server?.in(sessionRoom(sessionId)).disconnectSockets(true); }
+
   // Presence: one key per open socket, refreshed by a heartbeat, so a crashed server cannot leave people "online".
   private presenceKey(userId: string) { return this.redis.key('online', userId); }
+  /** Open connections of one person, on every server. */
+  async connections(userId: string) { return this.redis.client.zcount(this.presenceKey(userId), Date.now(), '+inf'); }
+  /** Connections this person opened before this one. */
+  async openedBefore(userId: string, socketId: string) {
+    const key = this.presenceKey(userId);
+    const rows = await this.redis.client.multi().zremrangebyscore(key, '-inf', Date.now()).zrank(key, socketId).exec();
+    return Number(rows?.[1]?.[1] ?? 0);
+  }
   async markOnline(userId: string, socketId: string) {
     const key = this.presenceKey(userId);
     await this.redis.client.multi().zadd(key, Date.now() + 70_000, socketId).expire(key, 120).exec();

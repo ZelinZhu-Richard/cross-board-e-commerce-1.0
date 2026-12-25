@@ -6,12 +6,13 @@
   "scripts": {
     "generate": "prisma generate",
     "build": "nest build",
-    "dev": "prisma generate && nest start --watch",
+    "dev": "prisma generate && NODE_ENV=development nest start --watch",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run", "pretypecheck": "prisma generate", "prebuild": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
+    "db:deploy": "prisma generate && pnpm run db:release",
+    "db:release": "prisma migrate deploy && tsx prisma/reference.ts",
     "db:seed": "tsx prisma/seed.ts",
     "admin:create": "tsx prisma/create-admin.ts"
   },

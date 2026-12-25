@@ -1,1 +1,272 @@
-{}
+{
+  "photo": "去市场看看{category}",
+  "password": {
+    "show": "显示密码",
+    "hide": "隐藏密码"
+  },
+  "fields": {
+    "name": "姓名",
+    "email": "邮箱",
+    "password": "密码",
+    "companyName": "公司名称",
+    "country": "国家或地区",
+    "chooseCountry": "请选择"
+  },
+  "wrong": {
+    "accountType": "请选择采购还是销售。",
+    "name": "请填写姓名。",
+    "email": "请填写完整的邮箱地址，例如 li@company.com。",
+    "password": "密码至少 10 个字符。",
+    "passwordMissing": "请输入密码。",
+    "companyName": "请填写公司名称。",
+    "country": "请选择国家或地区。",
+    "current": "当前密码不正确。",
+    "next": "密码至少 10 个字符。",
+    "recipient": "请填写收货人姓名。",
+    "phone": "请填写快递能联系到的电话。",
+    "line1": "请填写详细地址。",
+    "city": "请填写城市。",
+    "postalCode": "请填写邮政编码。",
+    "taken": "该邮箱已注册。",
+    "tooLong": "内容过长，请适当删减。"
+  },
+  "login": {
+    "title": "登录",
+    "toContinue": "登录后即可继续访问刚才的页面。",
+    "toBuy": "登录后即可将该商品加入购物车，已选的规格和数量会保留。",
+    "new": "还没有 {brand} 账户？<link>立即注册</link>",
+    "submit": "登录",
+    "forgot": "忘记密码？",
+    "forgotBody": "本站暂不支持通过邮件重置密码，请联系网站负责人处理。",
+    "demoTitle": "也可以用示例账户先看看",
+    "demoBody": "示例账户为多人共用，您的操作其他人也能看到，请勿填写真实信息。",
+    "demo": {
+      "buyer": "示例买家",
+      "supplier": "示例供应商",
+      "admin": "示例平台管理员"
+    }
+  },
+  "register": {
+    "title": "注册账户",
+    "have": "已有账户？<link>直接登录</link>",
+    "type": "请选择账户类型",
+    "typeHint": "一个账户只能选择一种身份，注册后不可更改。",
+    "buyer": "采购",
+    "buyerBody": "一件起买，也可大批订货或来图定制。",
+    "supplier": "销售",
+    "supplierBody": "开设店铺，接待买家并报价。",
+    "companyBuyerHint": "供应商会看到此名称。留空则显示您的姓名。",
+    "companySupplierHint": "将显示在店铺中。如需申请认证，请与营业执照保持一致。",
+    "emailHint": "用于登录。目前不会发送确认邮件，请仔细核对。",
+    "passwordHint": "至少 10 个字符。暂不支持邮件找回，请妥善保管。",
+    "submit": "注册",
+    "terms": "注册即表示您同意<terms>服务条款</terms>和<privacy>隐私政策</privacy>。",
+    "taken": "用此邮箱登录"
+  },
+  "invite": {
+    "title": "加入公司",
+    "heading": "加入{company}",
+    "body": "您受邀在 {brand} 上加入这家公司。",
+    "role": "您的角色",
+    "kind": "公司类型",
+    "kinds": {
+      "BUYER": "买家",
+      "SUPPLIER": "供应商"
+    },
+    "submit": "注册并加入",
+    "newOnly": "通过邀请加入需要注册新账户。如果您已在 {brand} 上为其他公司工作，请换一个邮箱注册。",
+    "invalidTitle": "邀请链接无法使用",
+    "invalidBody": "每个链接只能使用一次，7 天内有效，公司也可以提前撤销。请联系发送链接的人重新获取。",
+    "signedInTitle": "您当前登录的是 {name}",
+    "signedInBody": "此链接用于邀请新成员加入{company}，角色为{role}。一个账户只能属于一家公司，因此需要注册新账户。",
+    "signedInSame": "您已经是这家公司的成员。",
+    "signedInNext": "如果是您本人要使用此链接，请先退出登录，再用另一个邮箱注册。",
+    "signOut": "退出登录并继续",
+    "stay": "保持登录"
+  },
+  "roles": {
+    "SUPPLIER": {
+      "OWNER": "负责人",
+      "MANAGER": "主管",
+      "AGENT": "业务员"
+    },
+    "BUYER": {
+      "OWNER": "负责人",
+      "MANAGER": "主管",
+      "AGENT": "采购员"
+    }
+  },
+  "roleHelp": {
+    "SUPPLIER": {
+      "OWNER": "拥有主管的全部权限，并可邀请主管、调整角色、移除成员。",
+      "MANAGER": "拥有业务员的全部权限，并可编辑店铺和公司名称、申请认证、邀请业务员。",
+      "AGENT": "接待买家、报价，管理商品和订单。"
+    },
+    "BUYER": {
+      "OWNER": "拥有主管的全部权限，并可邀请主管、调整角色、移除成员。",
+      "MANAGER": "拥有采购员的全部权限，并可修改公司名称、邀请采购员。",
+      "AGENT": "与供应商沟通、接受报价、下单和付款。"
+    }
+  },
+  "settings": {
+    "title": "设置",
+    "sections": "设置分类",
+    "demo": "这是多人共用的示例账户。姓名、公司名称、密码和团队不可更改，语言、货币和收货地址可以调整。",
+    "profile": {
+      "title": "个人资料",
+      "nameHint": "与您聊天的人会看到此姓名。",
+      "emailHint": "用于登录，暂不支持在此修改。",
+      "languageHint": "决定网站界面和译文的语言。",
+      "currencyHint": "以其他货币标价的商品会附上折算参考价。"
+    },
+    "company": {
+      "title": "公司",
+      "hintBuyer": "供应商会在聊天和订单中看到此名称。",
+      "nameEn": "公司英文名称",
+      "nameZh": "公司中文名称",
+      "hintSupplier": "买家看到的是与其语言对应的名称。只填一个时，所有人都看到这一个。",
+      "agentOnly": "只有负责人和主管可以修改公司名称。",
+      "status": {
+        "UNVERIFIED": "尚未认证",
+        "PENDING": "认证审核中",
+        "VERIFIED": "已按此名称通过认证",
+        "REJECTED": "认证未通过"
+      },
+      "storefront": "编辑店铺",
+      "warn": "认证标识只对审核过的名称有效。改名后标识会先取消，新名称通过审核后恢复。",
+      "confirmTitle": "确认修改已认证的名称？",
+      "confirmBody": "店铺和商品上的认证标识会立即取消，新名称通过审核后恢复。",
+      "confirm": "确认改名",
+      "savedRecheck": "名称已修改，正在等待重新审核。"
+    },
+    "password": {
+      "title": "密码",
+      "body": "修改密码后，其他设备会全部退出登录，当前设备不受影响。",
+      "current": "当前密码",
+      "next": "新密码",
+      "nextHint": "至少 10 个字符。",
+      "submit": "修改密码",
+      "done": "密码已修改，其他设备已退出登录。",
+      "forgot": "如果忘记了当前密码，请联系网站负责人。暂不支持通过邮件重置。",
+      "demo": "示例账户没有密码。"
+    },
+    "addresses": {
+      "title": "收货地址",
+      "body": "仅您本人可见，下单时可直接选用。",
+      "empty": "还没有保存收货地址。",
+      "add": "新增地址",
+      "editTitle": "编辑地址",
+      "isDefault": "默认",
+      "makeDefault": "设为默认",
+      "defaultLabel": "设为默认收货地址",
+      "label": "地址标签",
+      "labelExample": "仓库",
+      "recipient": "收货人",
+      "phone": "联系电话",
+      "phoneHint": "请带上国家区号，例如 +86 138 0013 8000。",
+      "line1": "详细地址",
+      "line2": "楼栋、楼层、门牌号",
+      "city": "城市",
+      "region": "省份或州",
+      "postalCode": "邮政编码",
+      "save": "保存地址",
+      "saved": "地址已保存",
+      "editOne": "编辑地址：{name}",
+      "removeOne": "移除地址：{name}",
+      "removeTitle": "确认移除此地址？",
+      "removeBody": "已下订单的收货地址不受影响。",
+      "removed": "地址已移除"
+    },
+    "team": {
+      "title": "团队",
+      "body": "团队成员共用同一份聊天、报价和订单。",
+      "person": "成员",
+      "role": "角色",
+      "joined": "加入时间",
+      "you": "本人",
+      "roleOf": "{name} 的角色",
+      "roleSaved": "{name} 的角色已改为{role}",
+      "removeOne": "移除 {name}",
+      "removeTitle": "确认将 {name} 移出公司？",
+      "removeBody": "对方将立即无法查看聊天、报价和订单。其发送过的内容会保留，创建的邀请链接同时失效。",
+      "removed": "已移除 {name}",
+      "inviteTitle": "邀请成员",
+      "inviteBody": "生成链接后自行发给对方。链接只能使用一次，7 天内有效。",
+      "inviteRole": "新成员的角色",
+      "create": "生成邀请链接",
+      "link": "邀请链接",
+      "linkOnce": "请立即复制，出于安全考虑，链接不会再次显示。有效期至 <time></time>。",
+      "copyFailed": "浏览器不允许自动复制。链接已选中，请用键盘复制。",
+      "pending": "尚未使用的链接",
+      "pendingRow": "{role}，由 {name} 创建",
+      "validUntil": "有效期至",
+      "revoke": "撤销",
+      "revokeOne": "撤销 {name} 创建的{role}邀请链接",
+      "revokeTitle": "确认撤销此链接？",
+      "revokeBody": "撤销后无法再通过它加入，您可以随时生成新链接。",
+      "revoked": "链接已撤销",
+      "agentNote": "负责人和主管可以邀请成员。",
+      "demoNote": "示例公司不能邀请成员。",
+      "roles": "各角色的权限"
+    },
+    "noCompany": "此账户不属于任何公司，因此没有公司名称和团队设置，也无法聊天或下单。"
+  },
+  "notifications": {
+    "title": "通知",
+    "unread": "未读",
+    "read": "已读",
+    "markRead": "标为已读",
+    "markReadOne": "标为已读：{text}",
+    "markAll": "全部标为已读",
+    "allRead": "已全部标为已读",
+    "arrived": "新通知：{text}",
+    "isNew": "未读：",
+    "emptyTitle": "暂无通知",
+    "emptyBuyer": "供应商的回复、报价和订单进度会显示在这里。",
+    "emptySupplier": "买家消息、询价和订单会显示在这里。",
+    "browse": "去逛市场",
+    "storefront": "查看我的店铺",
+    "limit": "仅显示最近 {count} 条。",
+    "reason": "原因：{reason}",
+    "text": {
+      "NEW_MESSAGE": "{from} 给您发来消息",
+      "NEW_CONVERSATION": "{from} 与您发起了会话",
+      "RFQ_RECEIVED": "{from} 向您询价",
+      "QUOTE_RECEIVED": "{from} 对报价单 {number} 提交了新报价",
+      "QUOTE_ACCEPTED": "{from} 接受了报价单 {number}",
+      "QUOTE_DECLINED": "{from} 拒绝了报价单 {number}",
+      "DESIGN_READY": "“{title}”第 {version} 版 AI 概念图已生成",
+      "DESIGN_APPROVED": "对方已确认“{title}”第 {version} 版",
+      "ORDER_PLACED": "{from} 下了订单 {number}",
+      "ADDRESS": "买家修改了订单 {number} 的收货地址",
+      "PAYMENT_MADE": "买家已为订单 {number} 付款 {amount}（模拟）",
+      "VERIFIED": "贵公司已通过认证",
+      "REJECTED": "贵公司未通过认证",
+      "PRODUCT_BLOCKED": "“{title}”已被平台封禁",
+      "OTHER": "您有一条新动态。",
+      "COMPANY_SUSPENDED": "管理员已暂停贵公司营业",
+      "COMPANY_REOPENED": "贵公司已恢复营业",
+      "DESIGN": "设计稿“{title}”第 {version} 版已附入订单 {number}"
+    },
+    "payment": {
+      "FULL": "全款",
+      "DEPOSIT": "定金",
+      "BEFORE_SHIPMENT": "发货前付款",
+      "BALANCE": "尾款"
+    },
+    "stage": {
+      "PLACED": "订单 {number} 已提交",
+      "PAID": "订单 {number} 已付款（模拟）",
+      "DESIGN_APPROVED": "订单 {number} 的设计稿已确认",
+      "SAMPLE_PRODUCTION": "订单 {number} 开始打样",
+      "SAMPLE_APPROVED": "订单 {number} 的样品已确认",
+      "PRODUCTION": "订单 {number} 开始大货生产",
+      "INSPECTION": "订单 {number} 正在验货",
+      "PACKING": "订单 {number} 正在包装",
+      "SHIPPED": "订单 {number} 已发货",
+      "DELIVERED": "订单 {number} 已签收",
+      "CANCELLED": "订单 {number} 已取消",
+      "REFUNDED": "订单 {number} 已退款（模拟）"
+    }
+  }
+}

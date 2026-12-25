@@ -6,8 +6,17 @@ import { ENV, type Env } from '../core/env.js';
 import { secretToken, sha256 } from '../core/ids.js';
 import { PrismaService } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
-import { orgRoom, RealtimeService, userRoom, type ZeloServer } from './realtime.service.js';
+import { orgRoom, RealtimeService, sessionRoom, userRoom, type ZeloServer } from './realtime.service.js';
 
+/** Browser tabs one person can keep connected. Every connection costs a check each 30 seconds. */
+const MAX_SOCKETS = 20;
+/** "Is typing" notices one connection can send in a second. The page sends one every few seconds. */
+const TYPING_PER_SECOND = 2;
+/** Conversations a connection has asked about, allowed and refused. */
+const MAX_REMEMBERED = 500;
+
+/** The two companies of a conversation, null when it is not one of this company, and whether "typing" was sent there. */
+type Seen = Map<string, { companies: Promise<{ buyerOrgId: string; supplierOrgId: string } | null>; typing: boolean }>;
 interface TicketData { userId: string; orgId: string | null; name: string; sessionId: string }
 
 @Controller('realtime')
@@ -16,6 +25,7 @@ export class RealtimeController {
   /** Swap the session for a one-time pass, so no long-lived secret is ever handed to page scripts. */
   @Post('ticket')
   async ticket(@Me() actor: Actor) {
+    await this.redis.limit('ticket', actor.userId, 60, 60);
     const ticket = secretToken();
     const data: TicketData = { userId: actor.userId, orgId: actor.org?.id ?? null, name: actor.name, sessionId: actor.sessionId };
     await this.redis.client.set(this.redis.key('ticket', sha256(ticket)), JSON.stringify(data), 'EX', 30);
@@ -36,21 +46,33 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       if (origin && !this.env.WEB_ORIGIN.includes(origin)) return next(new Error('ORIGIN'));
       const ticket: unknown = socket.handshake.auth.ticket;
       if (typeof ticket !== 'string' || !ticket) return next(new Error('TICKET'));
-      this.redis.client.getdel(this.redis.key('ticket', sha256(ticket))).then(
-        (raw) => {
-          if (!raw) return next(new Error('TICKET'));
-          Object.assign(socket.data, JSON.parse(raw));
-          next();
-        },
-        () => next(new Error('UNAVAILABLE')),
-      );
+      this.redeem(ticket).then(async (data) => {
+        if (!data) return next(new Error('TICKET'));
+        if ((await this.realtime.connections(data.userId)) >= MAX_SOCKETS) return next(new Error('TOO_MANY'));
+        Object.assign(socket.data, data);
+        next();
+      }, () => next(new Error('UNAVAILABLE')));
     });
   }
 
+  private async redeem(ticket: string): Promise<TicketData | null> {
+    const raw = await this.redis.client.getdel(this.redis.key('ticket', sha256(ticket)));
+    const data = raw ? (JSON.parse(raw) as TicketData) : null;
+    return data && (await this.stillAllowed(data)) ? data : null;
+  }
+  /** Signed in, not disabled, and still in the company whose room they are in. */
+  private async stillAllowed({ userId, orgId, sessionId }: TicketData) {
+    return (await this.prisma.session.count({ where: { id: sessionId, userId, expiresAt: { gt: new Date() }, user: { disabledAt: null, ...(orgId ? { memberships: { some: { orgId } } } : {}) } } })) > 0;
+  }
+
   async handleConnection(socket: Socket) {
-    const { userId, orgId } = socket.data as TicketData;
-    await socket.join(orgId ? [userRoom(userId), orgRoom(orgId)] : [userRoom(userId)]);
+    const { userId, orgId, sessionId } = socket.data as TicketData;
+    await socket.join([userRoom(userId), sessionRoom(sessionId), ...(orgId ? [orgRoom(orgId)] : [])]);
+    // Checked again after joining: a removal in between disconnects by room and would have missed this socket.
+    if (!(await this.stillAllowed(socket.data as TicketData).catch(() => false))) { socket.disconnect(true); return; }
     await this.realtime.markOnline(userId, socket.id).catch((e: Error) => this.log.warn(e.message));
+    // Counted again once it is in the list: many opened at the same moment all saw room for one more.
+    if ((await this.realtime.openedBefore(userId, socket.id).catch(() => 0)) >= MAX_SOCKETS) { socket.disconnect(true); return; }
     this.beats.set(socket.id, setInterval(() => void this.beat(socket), 30_000));
     if (orgId) await this.announce(orgId, true);
   }
@@ -68,10 +90,9 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
 
   /** Refresh presence and drop sockets whose session ended elsewhere. */
   private async beat(socket: Socket) {
-    const { userId, sessionId } = socket.data as TicketData;
+    const { userId } = socket.data as TicketData;
     try {
-      const alive = await this.prisma.session.count({ where: { id: sessionId, expiresAt: { gt: new Date() }, user: { disabledAt: null } } });
-      if (!alive) { socket.disconnect(true); return; }
+      if (!(await this.stillAllowed(socket.data as TicketData))) { socket.disconnect(true); return; }
       await this.realtime.markOnline(userId, socket.id);
     } catch (e) { this.log.warn((e as Error).message); }
   }
@@ -86,13 +107,22 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
     const { userId, orgId, name } = socket.data as TicketData;
     const { conversationId, typing } = (body ?? {}) as { conversationId?: unknown; typing?: unknown };
     if (!orgId || typeof conversationId !== 'string' || conversationId.length > 64) return;
-    const seen = ((socket.data as { access?: Map<string, { buyerOrgId: string; supplierOrgId: string }> }).access ??= new Map());
+    const data = socket.data as { access?: Seen; typed?: { since: number; count: number } };
+    const seen = (data.access ??= new Map());
     let c = seen.get(conversationId);
+    if (typing === true) {
+      const now = Date.now();
+      if (!data.typed || now - data.typed.since >= 1000) data.typed = { since: now, count: 0 };
+      if (++data.typed.count > TYPING_PER_SECOND) return;
+    } else if (!c?.typing) return; // Nothing to take back. "Stopped" after a "typing" that went out always goes out too.
     if (!c) {
-      const found = await this.prisma.conversation.findFirst({ where: { id: conversationId, OR: [{ buyerOrgId: orgId }, { supplierOrgId: orgId }] }, select: { buyerOrgId: true, supplierOrgId: true } });
-      if (!found) return;
-      seen.set(conversationId, (c = found));
+      const companies = this.prisma.conversation.findFirst({ where: { id: conversationId, OR: [{ buyerOrgId: orgId }, { supplierOrgId: orgId }] }, select: { buyerOrgId: true, supplierOrgId: true } });
+      if (seen.size >= MAX_REMEMBERED) seen.delete(seen.keys().next().value!);
+      seen.set(conversationId, (c = { companies: Promise.resolve(companies).catch(() => { seen.delete(conversationId); return null; }), typing: false }));
     }
-    this.realtime.toConversation(c, 'conversation:typing', { conversationId, userId, orgId, name, typing: typing === true });
+    // Noted before waiting for the database, so that a quick "stopped" is not taken for one too many.
+    c.typing = typing === true;
+    const companies = await c.companies;
+    if (companies) this.realtime.toConversation(companies, 'conversation:typing', { conversationId, userId, orgId, name, typing: typing === true });
   }
 }

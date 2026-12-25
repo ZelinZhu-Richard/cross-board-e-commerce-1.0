@@ -65,6 +65,21 @@ describe('glossary data', () => {
     expect(byZh('水单')?.en).not.toMatch(/water/i);
   });
 
+  it('names the shape of a cap, bag, shirt or shoe the way a factory does, not word by word', () => {
+    // Structured as in "stiff", not as in "structured data".
+    expect(GLOSSARY.filter((term) => JSON.stringify([term.zh, term.zhAliases]).includes('结构'))).toEqual([]);
+    const zhOf = (text: string) => findGlossaryTerms(text).map((term) => term.zh).sort();
+    expect(zhOf('structured flat-brim cap')).toEqual(['平檐', '定型'].sort());
+    expect(zhOf('Unstructured dad hat with a curved brim')).toEqual(['弯檐', '无定型', '软顶帽'].sort());
+    expect(zhOf('structured cap')).toEqual(['定型帽']);
+    expect(zhOf('A structured satchel with piping and a 12 cm gusset')).toEqual(['侧围', '嵌线', '定型'].sort());
+    expect(zhOf('Heavyweight crew neck, drop shoulder, slim fit')).toEqual(['修身版', '圆领', '落肩', '重磅'].sort());
+    expect(zhOf('Low-top slip-ons with a wide toe box, true to size')).toEqual(['一脚蹬', '低帮', '正码', '鞋头'].sort());
+    expect(ids('定型平檐帽')).toEqual(expect.arrayContaining(['structured', 'flat-brim']));
+    // The same two characters also say that a design is final, or that cloth was heat-set.
+    expect(ids('款式定型以后我们再开模')).not.toContain('structured');
+  });
+
   it('states correct canvas ounce conversions', () => {
     const gsm = (oz: number): number => (oz * 28.349523125) / 0.83612736;
     const note = byZh('帆布')!.note_en;
@@ -134,7 +149,7 @@ describe('findGlossaryTerms', () => {
   });
 
   it.each([
-    '我们收到付款了', '其中一定金额', '坐大货车来', '颜色差不多', '出现货物破损', '找长期货源', '黑色卡其裤', '本月结束前',
+    '之前帮您做过', '最低帮我们算多少', '用透明线车', '我们收到付款了', '其中一定金额', '坐大货车来', '颜色差不多', '出现货物破损', '找长期货源', '黑色卡其裤', '本月结束前',
   ])('does not find a term by accident in %s', (text) => {
     expect(ids(text)).toEqual([]);
   });

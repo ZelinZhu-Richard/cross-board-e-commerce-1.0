@@ -94,6 +94,9 @@ model Organization {
   country   String   @default("US")
   city      String?
   isDemo    Boolean  @default(false)
+  /// Set by an administrator. Hidden from buyers and closed for new business; existing orders and chats stay.
+  suspendedAt   DateTime?
+  suspendReason String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -164,6 +167,8 @@ model SupplierProfile {
   bannerUrl          String?
   logoUrl            String?
   galleryUrls        String[]
+  /// Which of the pictures above were made by AI. They are labelled wherever they appear.
+  aiImageUrls        String[]           @default([])
   accentColor        String             @default("#12254A")
   featuredProductIds String[]
   org                Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
@@ -292,6 +297,7 @@ model ProductImage {
   product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([productId])
+  @@index([url])
 }
 
 model ProductVariant {
@@ -406,7 +412,11 @@ model Conversation {
   /// Last sequence number handed out; bumped under a row lock when a message is saved.
   lastSeq        Int       @default(0)
   lastMessageAt  DateTime  @default(now())
-  archivedAt     DateTime?
+  /// Each company puts a chat away for itself. A message from the other one brings it back.
+  buyerArchivedAt    DateTime?
+  supplierArchivedAt DateTime?
+  /// Replaced by the two above. Kept in the database only.
+  archivedAt     DateTime? @ignore
   isDemo         Boolean   @default(false)
   createdAt      DateTime  @default(now())
 
@@ -470,6 +480,8 @@ model MessageTranslation {
   /// Set when a person fixes the translation. The machine version stays in text.
   correctedText String?
   correctedBy   String?
+  /// Company that made the correction. Kept even after that person leaves it.
+  correctedByOrgId String?
   /// Result of the figure check: {"missing": [...], "unexpected": [...]}
   figureIssues  Json?
   model         String?
@@ -520,6 +532,8 @@ model FileAsset {
   designVersions DesignVersion[]
 
   @@index([conversationId])
+  @@index([orgId, size])
+  @@index([messageId, createdAt])
 }
 
 // ---------------------------------------------------------------- deals
@@ -594,7 +608,7 @@ model QuoteRevision {
   proposedByOrgId String
   createdById     String
   currency        String
-  /// [{"description": "...", "quantity": 1500, "unitPrice": 450}]
+  /// [{"description": "...", "quantity": 1500, "unitPrice": 450, "productId": "..."}], productId only on lines that are the listed product
   items           Json
   /// [{"kind": "MOLD"|"SAMPLE"|"PACKAGING"|"CUSTOM", "label": "...", "amount": 12000}]
   fees            Json     @default("[]")
@@ -602,12 +616,21 @@ model QuoteRevision {
   incoterm        String   @default("FOB")
   incotermPlace   String?
   leadTimeDays    Int
+  /// FIRST_PAYMENT or SAMPLE_APPROVAL: what those days count from.
+  leadTimeFrom    String   @default("FIRST_PAYMENT")
   validUntil      DateTime
   /// [{"label": "DEPOSIT", "percent": 30}, {"label": "BALANCE", "percent": 70}]
   milestones      Json
+  /// The details sheet this offer was made on, 0 when there was none. An order copies exactly this version.
+  specVersion     Int      @default(0)
   note            String?
   noteLocale      String?
-  noteTranslations Json    @default("{}")
+  /// Replaced by `translations`. Kept in the database only.
+  noteTranslations Json    @default("{}") @ignore
+  /// {"zh": {"<text as written>": {"text": "...", "issues": null}}} for the note, descriptions, fee names and place.
+  translations    Json     @default("{}")
+  /// Approved by both companies when the offer was made, and checked again when it is accepted.
+  designVersionIds String[] @default([])
   subtotal        Int
   total           Int
   createdAt       DateTime @default(now())
@@ -648,12 +671,15 @@ model DesignVersion {
   referenceFileIds String[]
   /// AI for generated pictures, HUMAN for an uploaded drawing or photo.
   source          TextSource          @default(AI)
+  /// Drawn from the chat without anybody asking. createdById is then the person whose message set it off.
+  automatic       Boolean             @default(false)
   createdById     String
   createdAt       DateTime            @default(now())
   design          Design              @relation(fields: [designId], references: [id], onDelete: Cascade)
   file            FileAsset?          @relation(fields: [fileId], references: [id], onDelete: SetNull)
   approvals       DesignApproval[]
-  orders          Order[]
+  orders          OrderDesign[]
+  oldOrders       Order[]             @ignore
 
   @@unique([designId, version])
 }
@@ -712,7 +738,8 @@ model Order {
   placedById      String
   conversationId  String?
   quoteId         String?        @unique
-  designVersionId String?
+  /// Replaced by `designs`. Kept in the database only.
+  designVersionId String?        @ignore
   /// Snapshot of the agreed spec at acceptance.
   specSnapshot    Json?
   currency        String
@@ -726,6 +753,8 @@ model Order {
   trackingNumber  String?
   cancelReason    String?
   isDemo          Boolean        @default(false)
+  /// An unpaid order from the cart is cancelled then. Null for orders from a quote and between demo companies.
+  payBy           DateTime?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
@@ -733,7 +762,8 @@ model Order {
   supplierOrg   Organization   @relation("SupplierOrders", fields: [supplierOrgId], references: [id])
   conversation  Conversation?  @relation(fields: [conversationId], references: [id], onDelete: SetNull)
   quote         Quote?         @relation(fields: [quoteId], references: [id])
-  designVersion DesignVersion? @relation(fields: [designVersionId], references: [id], onDelete: SetNull)
+  designVersion DesignVersion? @relation(fields: [designVersionId], references: [id], onDelete: SetNull) @ignore
+  designs       OrderDesign[]
   items         OrderItem[]
   events        OrderEvent[]
   payments      Payment[]
@@ -742,6 +772,22 @@ model Order {
   @@index([buyerOrgId, createdAt])
   @@index([supplierOrgId, createdAt])
   @@index([checkoutId])
+  @@index([conversationId])
+  @@index([status, payBy])
+}
+
+/// A design version both companies approved that this order is made to.
+model OrderDesign {
+  orderId   String
+  versionId String
+  /// Who added it to the finished order; null when it came with the accepted offer.
+  addedById String?
+  createdAt DateTime      @default(now())
+  order     Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  version   DesignVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@id([orderId, versionId])
+  @@index([versionId])
 }
 
 model OrderItem {
@@ -753,6 +799,8 @@ model OrderItem {
   title       Json
   options     Json            @default("{}")
   imageUrl    String?
+  /// The label belongs to the picture in imageUrl, so it stays with the order. Set later when that same picture turns out to be AI-made.
+  imageIsAi   Boolean         @default(false)
   quantity    Int
   unitPrice   Int
   lineTotal   Int
@@ -761,6 +809,8 @@ model OrderItem {
   variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
 
   @@index([orderId])
+  @@index([productId])
+  @@index([variantId])
 }
 
 enum OrderStage {
@@ -783,6 +833,11 @@ model OrderEvent {
   orderId   String
   stage     OrderStage
   note      String?
+  noteLocale String?
+  /// Company of whoever wrote the note. Its AI limit pays for the translation, also after a restart.
+  noteOrgId String?
+  /// {"zh": {"text": "...", "issues": null | {"missing": [...], "unexpected": [...]}}}, see NoteTranslation
+  noteTranslations Json   @default("{}")
   actorId   String?
   createdAt DateTime   @default(now())
   order     Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)

@@ -1,28 +1,34 @@
 import { getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
 import { BRAND } from '@/lib/brand';
+import { getMe } from '@/lib/server-api';
 
-const COLUMNS = {
-  buy: [['/market', 'market'], ['/suppliers', 'suppliers'], ['/rfqs/new', 'rfq'], ['/orders', 'orders']],
-  sell: [['/register?as=supplier', 'openShop'], ['/plans', 'plans'], ['/help#suppliers', 'supplierHelp']],
+type Links = readonly (readonly [href: string, label: string])[];
+const HELP: Links = [['/plans', 'plans'], ['/help#suppliers', 'supplierHelp']];
+/** What someone can do here depends on who they are. */
+const buying = (supplier: boolean): Links => [['/market', 'market'], ['/suppliers', 'suppliers'], ...(supplier ? [] : [['/rfqs/new', 'rfq'], ['/orders', 'orders']] as const)];
+const selling = (signedIn: boolean, supplier: boolean): Links => [...(supplier ? [['/selling/products', 'products'], ['/selling/storefront', 'storefront']] as const : signedIn ? [] : [['/register?as=supplier', 'openShop']] as const), ...HELP];
+const ALWAYS = {
   company: [['/about', 'about'], ['/help', 'help'], ['/protection', 'protection']],
   legal: [['/legal/terms', 'terms'], ['/legal/privacy', 'privacy'], ['/legal/marketplace', 'policies']],
 } as const;
 
 export async function Footer() {
-  const t = await getTranslations('common.footer');
+  const [t, me] = await Promise.all([getTranslations('common.footer'), getMe()]);
+  const supplier = me?.org?.type === 'SUPPLIER';
+  const columns: Record<string, Links> = { buy: buying(supplier), sell: selling(!!me, supplier), ...ALWAYS };
   return (
     <footer className="mt-24 bg-navy-deep text-white">
-      <div className="shell grid gap-10 py-14 md:grid-cols-[1.4fr_repeat(4,1fr)]">
-        <div>
+      <div className="shell grid grid-cols-2 gap-x-6 gap-y-9 py-12 md:grid-cols-[1.4fr_repeat(4,1fr)] md:py-14">
+        <div className="max-md:col-span-2">
           <p className="text-2xl font-bold tracking-tight [font-stretch:125%]">{BRAND}</p>
           <p className="mt-3 max-w-xs text-sm text-navy-tint">{t('line')}</p>
         </div>
-        {Object.entries(COLUMNS).map(([key, links]) => (
+        {Object.entries(columns).map(([key, links]) => (
           <nav key={key} aria-label={t(`columns.${key}`)}>
             <p className="text-sm font-semibold">{t(`columns.${key}`)}</p>
-            <ul className="mt-3 space-y-1">
-              {links.map(([href, label]) => <li key={href}><Link href={href} className="inline-block py-1 text-sm text-navy-tint underline-offset-4 hover:text-white hover:underline">{t(`links.${label}`)}</Link></li>)}
+            <ul className="mt-2">
+              {links.map(([href, label]) => <li key={href}><Link href={href} className="inline-flex min-h-10 items-center text-sm text-navy-tint md:min-h-8 underline-offset-4 hover:text-white hover:underline">{t(`links.${label}`)}</Link></li>)}
             </ul>
           </nav>
         ))}

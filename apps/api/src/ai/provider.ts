@@ -24,5 +24,9 @@ export interface AiProvider {
 export const AI_PROVIDER = Symbol('AI_PROVIDER');
 
 export class AiProviderError extends Error {
-  constructor(readonly kind: 'REFUSED' | 'CONFIG' | 'BUSY' | 'FAILED', message: string) { super(message); }
+  /**
+   * `message` goes to the logs, so it must never hold model output or anything a person wrote.
+   * `cost`: micros when known, 0 when the call was surely not billed, null when we cannot tell.
+   */
+  constructor(readonly kind: 'REFUSED' | 'CONFIG' | 'BUSY' | 'FAILED', message: string, readonly cost: number | null = null) { super(message); }
 }

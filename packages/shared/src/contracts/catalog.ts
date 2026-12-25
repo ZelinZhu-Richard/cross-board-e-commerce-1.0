@@ -27,7 +27,7 @@ import { currencySchema, idSchema, localeSchema, localizedTextSchema, minorSchem
  * POST /manage/products                ProductInput -> ManagedProduct
  * PUT  /manage/products/:id            ProductInput -> ManagedProduct
  * POST /manage/products/:id/status     { status: 'DRAFT'|'PUBLISHED'|'ARCHIVED' } -> ManagedProduct
- * PATCH /manage/variants/:id           { stock } -> {ok}
+ * PATCH /manage/variants/:id           { stock, stockBefore } -> {ok}      409 CONFLICT if the stock is no longer stockBefore
  * POST /manage/products/assist         ListingAssistInput -> ListingAssistResult  (AI draft only, never saves)
  * GET  /manage/storefront              -> StorefrontInput & { status, statusNote }
  * PUT  /manage/storefront              StorefrontInput -> same
@@ -54,6 +54,8 @@ const flag = z.enum(['true', 'false']).transform((v) => v === 'true');
 export const productQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
   category: z.string().max(80).optional(),
+  /** Only this company's products, by storefront slug. */
+  supplier: z.string().max(120).optional(),
   /** retail: can be bought singly. wholesale: has price tiers. custom: can be made to order. */
   mode: z.enum(['retail', 'wholesale', 'custom']).optional(),
   /** Major units in `currency`, compared after conversion to each product's currency. */
@@ -72,7 +74,9 @@ export const productQuerySchema = z.object({
 });
 export type ProductQuery = z.input<typeof productQuerySchema>;
 
-export interface ImageView { url: string; alt: LocalizedText; isAi: boolean; credit: string | null }
+/** A picture where only the picture itself is shown. One made by AI is labelled wherever it appears. */
+export interface Picture { url: string; isAi: boolean }
+export interface ImageView extends Picture { alt: LocalizedText; credit: string | null }
 
 export interface SupplierRef {
   id: string;
@@ -82,6 +86,7 @@ export interface SupplierRef {
   country: string;
   city: string | null;
   verified: boolean;
+  isDemo: boolean;
 }
 
 export interface ProductCard {
@@ -138,6 +143,8 @@ export interface SupplierCard extends SupplierRef {
   tagline: LocalizedText;
   logoUrl: string | null;
   bannerUrl: string | null;
+  /** The storefront pictures (logo, banner, workshop) that AI made or changed. Each is labelled where it is shown. */
+  aiImageUrls: string[];
   foundedYear: number | null;
   monthlyCapacity: number | null;
   capacityUnit: string;
@@ -151,7 +158,7 @@ export interface SupplierCard extends SupplierRef {
   ratingCount: number;
   /** Median minutes to first reply over the last 90 days; null without enough data. */
   responseMinutes: number | null;
-  previewImages: string[];
+  previewImages: Picture[];
 }
 export const supplierQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
@@ -197,13 +204,16 @@ export interface InterpretResult {
   query: ProductQuery;
   /** False when AI was unavailable and the words were used as typed. */
   usedAi: boolean;
+  /** Set when the sentence asks for companies, not goods: what to put in the supplier search URL. `unmatched` are words no supplier's page mentions. */
+  suppliers?: { query: SupplierQuery; unmatched?: string };
 }
 
 export interface ReviewView { id: string; author: string; rating: number; body: string; locale: Locale; translations: LocalizedText; createdAt: string }
 export const reviewSchema = z.object({ orderId: idSchema, rating: z.int().min(1).max(5), body: z.string().trim().min(3).max(2000) });
 export type ReviewInput = z.input<typeof reviewSchema>;
 
-const urlSchema = z.string().max(1000).refine((v) => v.startsWith('/api/files/') || v.startsWith('https://'), 'Must be an uploaded file or an https address');
+/** Uploads, and the photo library the demo data uses. The page policy (apps/web/src/proxy.ts) loads pictures from nowhere else. */
+const urlSchema = z.string().max(1000).refine((v) => v.startsWith('/api/files/') || v.startsWith('https://images.unsplash.com/'), 'Must be an uploaded picture');
 
 export const productInputSchema = z
   .object({
@@ -237,6 +247,8 @@ export const productInputSchema = z
           }),
           priceDelta: z.int().min(-1_000_000).max(1_000_000),
           stock: z.int().min(0).max(10_000_000),
+          /** Stock when the form was opened, as GET returned it. Equal to `stock` means untouched, so sales made since are kept. */
+          stockBefore: z.int().min(0).max(10_000_000).optional(),
         }),
       )
       .min(1)
@@ -248,14 +260,17 @@ export const productInputSchema = z
   .refine((v) => new Set(v.variants.map((t) => t.sku)).size === v.variants.length, { path: ['variants'], message: 'Each variant needs a different code' });
 export type ProductInput = z.input<typeof productInputSchema>;
 export type ProductStatus = 'DRAFT' | 'PUBLISHED' | 'ARCHIVED' | 'BLOCKED';
-export type ManagedProduct = z.output<typeof productInputSchema> & { id: string; slug: string; status: ProductStatus; updatedAt: string };
+export type ManagedProduct = z.output<typeof productInputSchema> & { id: string; slug: string; status: ProductStatus; updatedAt: string;
+  /** What the administrator wrote when taking the product down. */
+  blockReason: string | null };
 export interface ManagedProductRow {
-  id: string; slug: string; sku: string; title: LocalizedText; imageUrl: string | null; status: ProductStatus;
+  id: string; slug: string; sku: string; title: LocalizedText; image: Picture | null; status: ProductStatus;
   currency: Currency; retailPrice: number | null; tierRange: { min: number; max: number } | null; moq: number;
   stock: number; soldCount: number; updatedAt: string;
 }
 export const productStatusSchema = z.object({ status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']) });
-export const stockSchema = z.object({ stock: z.int().min(0).max(10_000_000) });
+/** `stockBefore` is the figure the person was looking at. If it has moved since, by a sale for example, the answer is CONFLICT and nothing changes. */
+export const stockSchema = z.object({ stock: z.int().min(0).max(10_000_000), stockBefore: z.int().min(0).max(10_000_000) });
 
 export const listingAssistSchema = z.object({
   /** Whatever the supplier typed, in any language. */
@@ -287,12 +302,16 @@ export const storefrontInputSchema = z.object({
   bannerUrl: urlSchema.nullable(),
   logoUrl: urlSchema.nullable(),
   galleryUrls: z.array(urlSchema).max(12),
+  /** Which of these pictures AI made or changed, as the supplier declares. The server adds the ones it knows of. */
+  aiImageUrls: z.array(urlSchema).max(20).default([]),
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   featuredProductIds: z.array(idSchema).max(8),
 });
 export type StorefrontInput = z.input<typeof storefrontInputSchema>;
 export type VerificationStatus = 'UNVERIFIED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
-export interface ManagedStorefront extends z.output<typeof storefrontInputSchema> { status: VerificationStatus; statusNote: string | null; slug: string }
+export interface ManagedStorefront extends z.output<typeof storefrontInputSchema> { status: VerificationStatus; statusNote: string | null; slug: string;
+  /** The number sent for the check. Only owners and managers get it. */
+  licenseNumber: string | null }
 export const verificationSchema = z.object({ licenseNumber: z.string().trim().min(5).max(60) });
 
 export interface SupplierOverview {
@@ -305,7 +324,7 @@ export interface SupplierOverview {
   waitingReply: number;
   openQuotes: number;
   lowStock: { variantId: string; productId: string; title: LocalizedText; sku: string; stock: number }[];
-  topProducts: { productId: string; title: LocalizedText; imageUrl: string | null; units: number; revenue: number }[];
+  topProducts: { productId: string; title: LocalizedText; image: Picture | null; units: number; revenue: number }[];
   responseMinutes: number | null;
 }
 

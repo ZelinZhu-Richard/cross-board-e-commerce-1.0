@@ -25,6 +25,8 @@ export interface Num {
 export const HAN_DIGIT: Record<string, number> = {
   零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9,
 };
+/** 两万半 is 25,000 and 一打半 is 18, but 一打半袖 is a dozen short sleeves and 两万半成品 is 20,000 blanks. */
+const HALF_MORE = /半(?![价袖身自码成高拉掌天年月日长圆透球打斤个小周星截条])/y;
 const HAN_UNIT: Record<string, number> = { 十: 10, 百: 100, 千: 1000, 万: 10_000, 亿: 100_000_000 };
 /** 5千克 is 5 kg, 10万向轮 is not 100,000. */
 const UNIT_GUARD: Record<string, RegExp> = {
@@ -110,6 +112,11 @@ function readHan(s: string, start: number, init?: Rat): Num | null {
   if (chars === 0) return null;
   let value = add(total, section);
   let simple = mantissa !== undefined && cur === null;
+  if (cur === null && last >= 1000 && exec(HALF_MORE, s, p)) {
+    value = add(value, rat(last, 2));
+    simple = false;
+    p++;
+  }
   if (cur !== null) {
     value = add(value, last >= 100 && !zero && curSingle ? mul(cur, rat(last, 10)) : cur);
     simple = false;
@@ -131,8 +138,15 @@ export function readChinese(s: string, i: number): Num | null {
   if (!num || num.hidden) return num;
   const dozen = exec(ZH_DOZEN, s, num.end);
   if (!dozen) return num;
-  const twelve = rat(12);
-  return { ...num, vals: num.vals.map((v) => mul(v, twelve)), end: num.end + dozen[0].length, bare: false, mantissa: num.vals[0], mult: twelve, dozen: true };
+  const end = num.end + dozen[0].length;
+  return { ...num, ...dozens(num.vals, s, end), bare: false, mantissa: num.vals[0], mult: TWELVE, dozen: true };
+}
+
+const TWELVE = rat(12);
+/** `n` dozen, and half a dozen more when 半 follows. */
+function dozens(n: Rat[], s: string, end: number): { vals: Rat[]; end: number } {
+  const half = exec(HALF_MORE, s, end) ? HALF : ZERO;
+  return { vals: n.map((v, at) => mul(at === n.length - 1 ? add(v, half) : v, TWELVE)), end: end + (half === HALF ? 1 : 0) };
 }
 
 function readHanNumber(s: string, i: number): Num | null {
@@ -163,7 +177,6 @@ function readHanNumber(s: string, i: number): Num | null {
   // 二零二七, 一三八〇...: digits read one by one.
   if (length >= 3 && !(s.charAt(run) in HAN_UNIT)) {
     const text = [...s.slice(i, run)].map((x) => HAN_DIGIT[x] ?? 0).join('');
-    if (length > 40) return { vals: [ZERO], end: run, style: 'han', hidden: true };
     const strong = length >= 4 || /[零〇]/.test(s.slice(i, run));
     return { vals: [parseRat(text)], end: run, style: 'han', hidden: !strong };
   }
@@ -182,12 +195,12 @@ function readHanNumber(s: string, i: number): Num | null {
   }
 
   if (length === 2 && !(s.charAt(run) in HAN_UNIT)) {
-    if (s.charAt(run) === '折') {
-      const text = [...s.slice(i, run)].map((x) => HAN_DIGIT[x] ?? 0).join('');
+    const text = [...s.slice(i, run)].map((x) => HAN_DIGIT[x] ?? 0).join('');
+    if (/[折成]/.test(s.charAt(run))) {
       return { vals: [parseRat(text)], end: run, style: 'han' };
     }
     if (!(s.charAt(i + 1) === '一' && ZH_COUNTERS.has(s.charAt(run)))) {
-      return { vals: [ZERO], end: run, style: 'han', hidden: true };
+      return { vals: [parseRat(text)], end: run, style: 'han', hidden: true };
     }
   }
   return readHan(s, i);
@@ -242,8 +255,8 @@ export function readArabic(s: string, i: number, zh: boolean): Num | null {
   if (after) {
     return { vals: [add(value, rat(...after))], end: end + (VULGAR[s.charAt(end)] ? 1 : 2), style: 'arabic', fraction: true };
   }
-  const andHalf = exec(/\s+and\s+a\s+half(?![A-Za-z])/iy, s, end);
-  if (andHalf) return { vals: [add(value, HALF)], end: end + andHalf[0].length, style: 'arabic' };
+  const andHalf = exec(AND_A_HALF, s, end);
+  if (andHalf) return times(add(value, HALF), s, end + andHalf[0].length, 'arabic');
 
   const big = exec(ZH_BIG, s, end);
   if (big) {
@@ -257,13 +270,26 @@ export function readArabic(s: string, i: number, zh: boolean): Num | null {
     const mantissa = value;
     value = mul(value, factor);
     end += mult[0].length;
+    const more = exec(AND_A_HALF, s, end);
+    if (more) return { vals: [add(value, mul(factor, HALF))], end: end + more[0].length, style: 'arabic' };
     return { vals: [value], end, style: 'arabic', mantissa, mult: factor, dozen: word.startsWith('d') };
   }
   const dozen = exec(ZH_DOZEN, s, end);
   if (dozen) {
-    return { vals: [mul(value, rat(12))], end: end + dozen[0].length, style: 'arabic', mantissa: value, mult: rat(12), dozen: true };
+    return { ...dozens([value], s, end + dozen[0].length), style: 'arabic', mantissa: value, mult: TWELVE, dozen: true };
   }
   return { vals: [value], end, style: 'arabic' };
+}
+
+/** "one and a half", "a dozen and a half". */
+const AND_A_HALF = /\s+and\s+a\s+half(?![A-Za-z])/iy;
+
+/** "one and a half dozen": the number read so far, times the word that follows, if one does. */
+function times(value: Rat, s: string, end: number, style: Num['style']): Num {
+  const m = exec(EN_MULT, s, end);
+  if (!m) return { vals: [value], end, style };
+  const factor = MULT[(m[1] ?? '').toLowerCase()] ?? ONE;
+  return { vals: [mul(value, factor)], end: end + m[0].length, style, mantissa: value, mult: factor };
 }
 
 const SMALL: Record<string, number> = {
@@ -292,6 +318,10 @@ export function readEnglish(s: string, i: number): Num | null {
   }
   if (first === 'a' || first === 'an') {
     const vague = exec(/an?\s(?:couple\sof\s|few\s|couple\s)?/iy, s, i)?.[0] ?? '';
+    const many = /couple/i.test(vague) ? exec(/(hundred|thousand|dozen|million)(?![A-Za-z])/iy, s, i + vague.length) : null;
+    if (many) {
+      return { vals: [mul(rat(2), MULT[(many[1] ?? '').toLowerCase()] ?? ONE)], end: i + vague.length + many[0].length, style: 'word', weak: true };
+    }
     if (/couple/i.test(vague)) return { vals: [rat(2)], end: i + vague.trimEnd().length, style: 'word', hidden: true };
     if (/few/i.test(vague)) return null;
     const next = exec(GAP_WORD, s, firstEnd);
@@ -385,15 +415,13 @@ export function readEnglish(s: string, i: number): Num | null {
     const digits = (point[1] ?? '').trim().toLowerCase().split(/\s+/).map((w) => SMALL[w] ?? 0).join('');
     value = parseRat(`${value.n}.${digits}`);
     end += point[0].length;
-    const m = exec(EN_MULT, s, end);
-    if (m) {
-      const factor = MULT[(m[1] ?? '').toLowerCase()] ?? ONE;
-      return { vals: [mul(value, factor)], end: end + m[0].length, style: 'word', mantissa: value, mult: factor };
-    }
-    return { vals: [value], end, style: 'word' };
+    return times(value, s, end, 'word');
   }
-  const half = /^\s+and\s+a\s+half(?![A-Za-z])/i.exec(tail);
-  if (half && lastMult === 0) return { vals: [add(value, HALF)], end: end + half[0].length, style: 'word' };
+  const half = exec(AND_A_HALF, s, end);
+  if (half) {
+    if (lastMult === 0) return times(add(value, HALF), s, end + half[0].length, 'word');
+    return { vals: [add(value, rat(lastMult, 2))], end: end + half[0].length, style: 'word' };
+  }
   const denom = /^[\s-]([A-Za-z]+)/.exec(tail);
   const dw = denom?.[1]?.toLowerCase() ?? '';
   if (denom && lastMult === 0 && dw in DENOM && small < (DENOM[dw] ?? 0) && (isOne ? !dw.endsWith('s') : dw.endsWith('s') || dw === 'quarter')) {

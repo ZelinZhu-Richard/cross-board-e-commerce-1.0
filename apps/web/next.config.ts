@@ -14,7 +14,7 @@ const config: NextConfig = {
   outputFileTracingRoot: path.join(import.meta.dirname, '../..'),
   poweredByHeader: false,
   images: {
-    remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com' }, { protocol: 'https', hostname: 'images.pexels.com' }, { protocol: 'https', hostname: 'upload.wikimedia.org' }],
+    remotePatterns: [{ protocol: 'https', hostname: 'images.unsplash.com' }],
   },
   // The browser only talks to this origin, so the session cookie stays first-party wherever the API runs.
   async rewrites() {

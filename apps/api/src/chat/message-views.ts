@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { extractFigures, type Figure, type Locale, type MessageCard, type MessageKind, type MessageView, type SpecFields, type SystemEvent, type TranslationView } from '@zelo/shared';
+import { extractFigures, type Figure, type Locale, type LocalizedText, type MessageCard, type MessageKind, type MessageView, type SpecFields, type SpecView, type SystemEvent, type SystemNote, type TranslationView } from '@zelo/shared';
 import { PrismaService } from '../core/prisma.js';
 import { asLocale, imageView, text, titleOf } from '../core/views.js';
 import { designInclude, designView, quoteInclude, quoteView, rfqCardView, specView, type People } from '../deals/deal-views.js';
@@ -8,9 +8,10 @@ import type { Prisma } from '../generated/prisma/client.js';
 
 export const messageInclude = {
   sender: { select: { id: true, name: true } },
+  conversation: { select: { buyerOrgId: true, supplierOrgId: true } },
   translations: true,
   files: { orderBy: { createdAt: 'asc' } },
-  replyTo: { select: { id: true, seq: true, text: true, sender: { select: { name: true } } } },
+  replyTo: { select: { id: true, seq: true, text: true, sender: { select: { name: true } }, translations: { select: { locale: true, text: true, correctedText: true } } } },
 } as const satisfies Prisma.MessageInclude;
 export type MessageRow = Prisma.MessageGetPayload<{ include: typeof messageInclude }>;
 
@@ -18,9 +19,23 @@ export function translationView(t: Prisma.MessageTranslationGetPayload<object>, 
   const locale = asLocale(t.locale) ?? 'en';
   const shown = t.correctedText ?? t.text;
   return {
-    locale, status: t.status, text: shown, machineText: t.text, correctedBy: t.correctedText ? (correctorName ?? '') : null,
-    figures: shown ? extractFigures(shown, locale) : [], issues: t.correctedText ? null : ((t.figureIssues as TranslationView['issues']) ?? null),
+    locale, status: t.status, text: shown, machineText: t.text, correctedBy: t.correctedText ? (correctorName ?? '') : null, correctedByOrgId: t.correctedText ? t.correctedByOrgId : null,
+    figures: shown ? extractFigures(shown, locale) : [], // Kept for corrections too: a person can also type a wrong number.
+    issues: (t.figureIssues as TranslationView['issues']) ?? null,
   };
+}
+
+const excerpt = (words: string | null) => (words ?? '').slice(0, 140);
+/** What readers of each language see: the correction where a person made one. */
+export function wordsByLocale(translations: { locale: string; text: string | null; correctedText: string | null }[], cut = (words: string) => words): LocalizedText {
+  return Object.fromEntries(translations.flatMap((t) => { const s = t.correctedText ?? t.text; return s ? [[t.locale, cut(s)]] : []; }));
+}
+
+/** What a system line is about. Lists need it too, so that they can say what happened and not just that something did. */
+export function systemNote(m: { kind: MessageKind; payload: Prisma.JsonValue }): SystemNote | null {
+  if (m.kind !== 'SYSTEM') return null;
+  const { event, params } = m.payload as unknown as { event: SystemEvent; params?: SystemNote['params'] };
+  return { event, params: params ?? {} };
 }
 
 /** Builds complete messages, loading every card's live record in one query per kind. */
@@ -46,9 +61,11 @@ export class MessageViews {
       some(refs('SPEC'), (ids) => p.specRevision.findMany({ where: { id: { in: ids } } })),
       some(refs('QUOTE'), (ids) => p.quote.findMany({ where: { id: { in: ids } }, include: quoteInclude })),
       some(refs('DESIGN'), (ids) => p.designVersion.findMany({ where: { id: { in: ids } }, select: { id: true, design: { include: designInclude } } })),
-      some(refs('ORDER'), (ids) => p.order.findMany({ where: { id: { in: ids } }, select: { id: true, number: true, status: true, total: true, currency: true } })),
+      some(refs('ORDER'), (ids) => p.order.findMany({ where: { id: { in: ids } }, select: { id: true, number: true, status: true, total: true, currency: true, items: { orderBy: { id: 'asc' }, select: { title: true } } } })),
     ]);
-    const orgIds = [...new Set(rows.map((r) => r.senderOrgId).filter((x): x is string => !!x))];
+    // A request's details became version 1 of the details sheet, which is where their translations are.
+    const firstSheets = await some(rows.filter((r) => r.kind === 'RFQ').map((r) => r.conversationId), (ids) => p.specRevision.findMany({ where: { conversationId: { in: ids }, version: 1 }, select: { conversationId: true, translations: true } }));
+    const orgIds = [...new Set(rows.flatMap((r) => [r.conversation.buyerOrgId, r.conversation.supplierOrgId]))];
     const { names, orgOf } = await this.people([
       ...specs.map((s) => s.createdById), ...quotes.flatMap((q) => q.revisions.map((r) => r.createdById)), ...versions.flatMap((v) => v.design.versions.map((x) => x.createdById)),
       ...rows.flatMap((r) => r.translations.map((t) => t.correctedBy)),
@@ -62,7 +79,7 @@ export class MessageViews {
       switch (r.kind) {
         case 'PRODUCT': { const x = maps.product.get(id); return { type: 'PRODUCT', product: x ? { id: x.id, slug: x.slug, title: titleOf(x.translations), image: imageView(x.images[0]), moq: x.moq } : null }; }
         case 'SAMPLE_REQUEST': { const x = maps.product.get(id); return { type: 'SAMPLE_REQUEST', productTitle: x ? titleOf(x.translations) : text(payload.title), quantity: Number(payload.quantity ?? 1), note: (payload.note as string | undefined) ?? null }; }
-        case 'RFQ': { const x = maps.rfq.get(id); return { type: 'RFQ', rfq: x ? rfqCardView(x) : null }; }
+        case 'RFQ': { const x = maps.rfq.get(id); return { type: 'RFQ', rfq: x ? rfqCardView(x) : null, fieldTranslations: (firstSheets.find((s) => s.conversationId === r.conversationId)?.translations ?? {}) as SpecView['translations'] }; }
         case 'SPEC': { const x = maps.spec.get(id); return { type: 'SPEC', spec: x ? specView(x, names, orgOf) : null, changed: (payload.changed as (keyof SpecFields)[] | undefined) ?? [] }; }
         case 'QUOTE': { const x = maps.quote.get(id); return { type: 'QUOTE', quote: x ? quoteView(x, names) : null, version: Number(payload.version ?? 1) }; }
         case 'DESIGN': {
@@ -70,7 +87,7 @@ export class MessageViews {
           const design = x ? designView(x.design, names, orgOf) : null;
           return { type: 'DESIGN', design, version: design?.versions.find((v) => v.id === id) ?? null };
         }
-        case 'ORDER': return { type: 'ORDER', order: maps.order.get(id) ?? null };
+        case 'ORDER': { const x = maps.order.get(id); return { type: 'ORDER', order: x ? { id: x.id, number: x.number, status: x.status, total: x.total, currency: x.currency, title: text(x.items[0]?.title), itemCount: x.items.length } : null }; }
         default: return null;
       }
     };
@@ -80,8 +97,8 @@ export class MessageViews {
       figures: r.figures as unknown as Figure[],
       translations: Object.fromEntries(r.translations.map((t) => [t.locale, translationView(t, t.correctedBy ? names.get(t.correctedBy) : null)])) as Partial<Record<Locale, TranslationView>>,
       files: r.files.map(fileView), card: card(r),
-      system: r.kind === 'SYSTEM' ? { event: (r.payload as { event: SystemEvent }).event, params: (r.payload as { params?: Record<string, string | number> }).params ?? {} } : null,
-      replyTo: r.replyTo ? { id: r.replyTo.id, seq: r.replyTo.seq, senderName: r.replyTo.sender?.name ?? null, excerpt: (r.replyTo.text ?? '').slice(0, 140) } : null,
+      system: systemNote(r),
+      replyTo: r.replyTo ? { id: r.replyTo.id, seq: r.replyTo.seq, senderName: r.replyTo.sender?.name ?? null, excerpt: excerpt(r.replyTo.text), translations: wordsByLocale(r.replyTo.translations, excerpt) } : null,
       createdAt: r.createdAt.toISOString(),
     }));
   }

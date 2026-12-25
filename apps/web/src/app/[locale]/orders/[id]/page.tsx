@@ -1,0 +1,39 @@
+import type { Metadata } from 'next';
+import { cache } from 'react';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import type { ConversationDetail, Locale, OrderDetail } from '@zelo/shared';
+import { serverGet, serverGetOr404 } from '@/lib/server-api';
+import { Seed } from '@/components/buying/seed';
+import { requireMe } from '@/components/buying/server';
+import { OrderScreen, type OrderExtras } from '@/components/orders/order-view';
+
+type Props = { params: Promise<{ locale: string; id: string }> };
+const getOrder = cache(async (id: string) => {
+  const readAt = Date.now();
+  return { readAt, order: await serverGet<OrderDetail>(`/orders/${encodeURIComponent(id)}`) };
+});
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, id } = await params;
+  const t = await getTranslations({ locale, namespace: 'buying' });
+  const found = await getOrder(id).catch(() => null);
+  return { title: found ? t('order.number', { number: found.order.number }) : t('orders.title') };
+}
+
+/** The sheet's translation is kept with the conversation, not with the order. */
+async function readExtras(o: OrderDetail, locale: Locale): Promise<OrderExtras> {
+  const talk = o.conversationId && o.spec ? await serverGet<ConversationDetail>(`/conversations/${o.conversationId}`).catch(() => null) : null;
+  const sheet = talk?.spec;
+  // The sheet may have changed since the order was made. A translation is only used for words that are still the same.
+  const words = Object.entries(sheet?.translations[locale] ?? {}).filter(([k]) => JSON.stringify(sheet!.fields[k as 'notes']) === JSON.stringify(o.spec?.[k as 'notes']));
+  return { specTranslations: Object.fromEntries(words) };
+}
+
+export default async function OrderPage({ params }: Props) {
+  const { locale, id } = await params;
+  setRequestLocale(locale);
+  await requireMe(`/orders/${id}`);
+  const startedAt = Date.now();
+  const { order, readAt } = await getOrder(id).catch(async () => ({ readAt: startedAt, order: await serverGetOr404<OrderDetail>(`/orders/${encodeURIComponent(id)}`) }));
+  return <div className="shell wrap-anywhere py-8"><Seed readAt={readAt} data={[[['order', id], order]]}><OrderScreen id={id} extras={await readExtras(order, locale as Locale)} /></Seed></div>;
+}

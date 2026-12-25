@@ -14,12 +14,15 @@ export class RedisService implements OnModuleDestroy {
   key(...parts: string[]) {
     return [this.env.REDIS_PREFIX, ...parts].join(':');
   }
-  /** Fixed-window limit. Throws RATE_LIMITED once `max` calls were made in the window. */
+  /** Fixed-window limit. Throws RATE_LIMITED once `max` calls were made in the window. Returns the counter, for `forgive`. */
   async limit(name: string, subject: string, max: number, windowSeconds: number) {
     const key = this.key('limit', name, subject, String(Math.floor(Date.now() / 1000 / windowSeconds)));
     const results = await this.client.multi().incr(key).expire(key, windowSeconds).exec();
     if (Number(results?.[0]?.[1] ?? 0) > max) throw new AppError('RATE_LIMITED', 'Too many requests');
+    return key;
   }
+  /** Takes a call back, for limits that count failures only. Counting first keeps many calls at once inside the limit. */
+  async forgive(counter: string) { await this.client.decr(counter); }
   async onModuleDestroy() {
     await this.client.quit().catch(() => undefined);
   }
