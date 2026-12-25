@@ -87,5 +87,5 @@ function fromGlossary(asked: string, terms: GlossaryTerm[], locale: Locale): Ass
   const plain = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[?!.。]+$/, '').replace(/\s+/g, ' ').trim();
   const term = terms.find((t) => [t.en, t.zh, ...(t.enAliases ?? []), ...(t.zhAliases ?? [])].some((name) => plain(name) === plain(asked)));
   if (!term) return null;
-  return { task: 'EXPLAIN', term: locale === 'zh' ? `${term.zh} (${term.en})` : `${term.en} (${term.zh})`, explanation: locale === 'zh' ? term.note_zh : term.note_en, example: null };
+  return { task: 'EXPLAIN', term: term.en === term.zh ? term.en : locale === 'zh' ? `${term.zh} (${term.en})` : `${term.en} (${term.zh})`, explanation: locale === 'zh' ? term.note_zh : term.note_en, example: null };
 }

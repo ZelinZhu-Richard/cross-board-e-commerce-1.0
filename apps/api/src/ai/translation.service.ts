@@ -68,6 +68,7 @@ export class TranslationService {
       'Rules that always hold:',
       '- Keep every quantity, price, currency, percentage, size, weight, date and duration exactly equal. Never convert to another unit or currency. You may write 1.5万 as 15,000 and 八折 as 20% off because the value is the same.',
       `- Write units, currencies and counting words the way ${to} does: ${req.to === 'en' ? '4.8美元 is $4.80, 28天 is 28 days, 500件 is 500 pieces, 65公分 is 65 cm, 3月18号 is March 18. No Chinese characters may remain, except in a name that has no English form' : '$4.80 is 4.80美元, 28 days is 28天, 12 oz canvas is 12安帆布, 500 pieces is 500件, March 18 is 3月18日'}.`,
+      '- Read every word in the sense it has for these goods. The handles of a bag are 提手, never 手柄; the sole of a shoe is 大底 or 鞋底.',
       '- Copy product codes, model numbers, colour codes, standards, links, email addresses and @names unchanged.',
       '- Keep line breaks and list structure. Do not add, drop, explain or soften anything.',
       `- If part of the text is already in ${to}, leave that part as it is.`,

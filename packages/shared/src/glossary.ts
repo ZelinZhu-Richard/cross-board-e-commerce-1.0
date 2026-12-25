@@ -289,7 +289,7 @@ const PAYMENT: GlossaryTerm[] = [
 const LOGISTICS: GlossaryTerm[] = [
   {
     id: 'fob', domain: 'logistics', en: 'FOB', zh: 'FOB', enAliases: ['free on board'], zhAliases: ['离岸价', '船上交货'],
-    note_en: 'The supplier pays to get the goods onto the ship at the named port in China; you pay sea freight, insurance and everything after.',
+    note_en: 'The supplier pays to get the goods onto the ship at the named port; you pay sea freight, insurance and everything after.',
     note_zh: '供应商负责把货装上指定装运港的船，之后的海运费、保险等由买方承担。',
   },
   {
@@ -661,6 +661,11 @@ const BAGS: GlossaryTerm[] = [
     id: 'side-release-buckle', domain: 'bags', en: 'side-release buckle', zh: '插扣', enAliases: ['quick release buckle', 'plastic buckle'],
     note_en: 'The plastic clip that opens when you squeeze both sides, common on backpacks and waist bags.',
     note_zh: '捏住两侧即可打开的塑料扣，常见于背包和腰包。',
+  },
+  {
+    id: 'natural-canvas', domain: 'bags', en: 'natural canvas', zh: '本白帆布', enAliases: ['undyed canvas', 'unbleached canvas'], zhAliases: ['原色帆布', '本色帆布'],
+    note_en: 'Cotton canvas in its own off-white color, neither bleached nor dyed.',
+    note_zh: '未漂白、未染色的棉帆布，呈米白色。',
   },
   {
     id: 'bag-handle', domain: 'bags', en: 'bag handle', zh: '手挽', enAliases: ['carry handle', 'top handle'], zhAliases: ['提手', '手提带'],

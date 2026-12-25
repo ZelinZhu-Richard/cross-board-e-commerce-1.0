@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import type { ConversationDetail, MessagePage } from '@zelo/shared';
-import { id, join, listTote, log, PNG, say } from './people.js';
+import type { MessagePage } from '@zelo/shared';
+import { join, listTote, log, PNG, say } from './people.js';
 
 const REAL_AI = process.env.E2E_REAL_AI === 'true';
 
@@ -11,8 +11,12 @@ test('an English buyer and a Chinese supplier agree a deal in one chat', async (
     join(browser, { type: 'SUPPLIER', locale: 'zh', name: '周敏', company: '晨帆箱包厂' }),
   ]);
   const product = await listTote(supplier);
-  const c = await buyer.call<ConversationDetail>('post', '/conversations', { productId: product.id, clientId: id() });
-  await Promise.all([buyer.page.goto(`/en/messages/${c.id}`), supplier.page.goto(`/zh/messages/${c.id}`)]);
+  // It starts where it does for a real buyer: on the product.
+  await buyer.page.goto(`/en/product/${product.slug}`);
+  await buyer.page.getByRole('button', { name: 'Ask the supplier' }).filter({ visible: true }).first().click();
+  await buyer.page.waitForURL(/\/en\/messages\/\w+/);
+  const c = { id: new URL(buyer.page.url()).pathname.split('/').pop()! };
+  await supplier.page.goto(`/zh/messages/${c.id}`);
   await Promise.all([log(buyer).waitFor(), log(supplier).waitFor()]);
 
   await test.step('each side reads the other in its own language, with the same figures', async () => {
@@ -25,7 +29,7 @@ test('an English buyer and a Chinese supplier agree a deal in one chat', async (
     await expect(log(buyer).getByText('Read', { exact: true })).toBeVisible();
     await say(supplier, '可以做。1500个单价4.60美元，交期25天，定金30%，发货前付70%。');
     await expect(log(buyer).locator('.fig').filter({ hasText: '4.60' }).first()).toBeVisible();
-    if (REAL_AI) await expect(log(buyer)).toContainText(/25 days.*30%.*70%|30%.*70%.*25 days/s);
+    if (REAL_AI) await expect(log(buyer)).toContainText(/25[ -]days?.*30%.*70%|30%.*70%.*25[ -]days?/s);
     await expect(log(buyer).getByText('do not match')).toHaveCount(0);
   });
 
@@ -39,7 +43,8 @@ test('an English buyer and a Chinese supplier agree a deal in one chat', async (
     expect(items.filter((m) => m.text?.startsWith('Offline note')).map((m) => m.text)).toEqual(['Offline note one: 40 cm straps please.', 'Offline note two: 12 oz canvas.']);
     expect(items.map((m) => m.seq), 'no gap in the numbering').toEqual(items.map((_, i) => i + 1));
     expect(new Set(items.map((m) => m.clientId)).size, 'nothing saved twice').toBe(items.length);
-    await expect(log(supplier).getByText('Offline note two')).toHaveCount(0);
+    // The stand-in for AI repeats the original, so only the real one can show that the note was translated.
+    if (REAL_AI) await expect(log(supplier).getByText('Offline note two')).toHaveCount(0);
   });
 
   await test.step('the details sheet is shared', async () => {
@@ -98,6 +103,40 @@ test('an English buyer and a Chinese supplier agree a deal in one chat', async (
     await expect(theirs).toHaveCount(1);
     await expect(theirs).toContainText('6,600.00');
     expect((await ours.innerText()).match(/O-\w{8}/)?.[0]).toBe((await theirs.innerText()).match(/O-\w{8}/)?.[0]);
+  });
+
+  await test.step('simulated deposit, sample, production, shipping and delivery, seen live by both', async () => {
+    const [b, s] = [buyer.page, supplier.page];
+    await Promise.all([b.getByRole('link', { name: 'Open order' }).first().click(), s.getByRole('link', { name: '查看订单' }).first().click()]);
+    const next = (p: typeof b) => p.locator('section').filter({ has: p.locator('#next-move') });
+    // Presses the next step's button, then the one in its dialog.
+    const act = async (p: typeof b, open: string | RegExp, confirm: string | RegExp, fill?: (d: ReturnType<typeof b.getByRole>) => Promise<void>) => {
+      await next(p).getByRole('button', { name: open, exact: typeof open === 'string' }).click();
+      const d = p.getByRole('dialog');
+      await fill?.(d);
+      await d.getByRole('button', { name: confirm, exact: typeof confirm === 'string' }).click();
+      await expect(d).toHaveCount(0);
+    };
+    await expect(next(s)).toContainText('等待Harbor Row Shop支付首笔款项');
+    await act(b, /^Pay \$1,980\.00 \(simulated\)$/, /simulated/);
+    await expect(b.getByText('Paid (simulated)').first()).toBeVisible();
+    await expect(b.getByText('No money moves.').first()).toBeVisible();
+    await act(b, 'Approve design', 'Approve design');
+    await act(s, '开始打样', '开始打样');
+    await act(b, 'Approve sample', 'Approve sample');
+    await act(s, '开始生产', '开始生产');
+    await expect(b.getByRole('button', { name: 'Cancel order' })).toHaveCount(0);
+    await act(s, '开始质检', '开始质检');
+    await act(s, '开始包装', '开始包装');
+    await act(b, /^Pay \$4,620\.00 \(simulated\)$/, /simulated/);
+    await act(b, 'Add address', 'Use this address', async (d) => {
+      for (const [label, value] of [['Recipient', 'Dana Reyes'], ['Phone', '+1 503 555 0142'], ['Street address', '18 Harbor Row'], ['City', 'Portland'], ['State or province', 'OR'], ['Postal code', '97209']]) await d.getByLabel(new RegExp(`^${label}`)).fill(value!);
+      await d.getByLabel('Country or region').selectOption('US');
+    });
+    await act(s, '填写发货信息', '确认发货', async (d) => { await d.getByLabel('承运商').fill('DHL Express'); await d.getByLabel('运单号').fill('JD014600006281'); });
+    await expect(b.getByText('JD014600006281').first()).toBeVisible();
+    await act(b, 'Confirm delivery', 'Confirm delivery');
+    await Promise.all([expect(next(b)).toContainText('Order complete'), expect(next(s)).toContainText('订单已完成')]);
   });
 
   await test.step('nobody else can look in', async () => {
