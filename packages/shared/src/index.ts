@@ -2,6 +2,7 @@ export * from './locale.js';
 export * from './money.js';
 export * from './figures.js';
 export * from './glossary.js';
+export * from './cities.js';
 export * from './contracts/common.js';
 export * from './contracts/auth.js';
 export * from './contracts/catalog.js';

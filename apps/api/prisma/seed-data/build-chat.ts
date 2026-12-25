@@ -116,7 +116,7 @@ class Thread {
     const r = RFQS.find((x) => x.key === this.c.rfq)!;
     const rfqId = id('rfq', r.key);
     const translated = this.readsOther(r.locale);
-    this.say({ kind: 'RFQ', at, key: `srv:rfq:${rfqId}`, from, refId: rfqId });
+    this.say({ kind: 'RFQ', at, key: `srv:rfq:${rfqId}`, from, refId: rfqId, text: r.title, tr: translated ? r.titleTr : undefined });
     this.say({ kind: 'TEXT', at, key: `srv:rfq-details:${rfqId}`, from, text: r.details, tr: translated ? r.detailsTr : undefined });
     this.saveSpec(from, at, r.fields, translated ? r.fieldsTr : {});
   }

@@ -1,1 +1,457 @@
-{}
+{
+  "gate": {
+    "supplierTitle": "This page is for buying",
+    "supplierBody": "{company} is a supplier account, so it has no cart, checkout or saved items. To buy from other suppliers, register a separate buyer account.",
+    "supplierAction": "See your sales orders",
+    "noCompanyTitle": "This page needs a company account",
+    "noCompanyBody": "You are signed in without a buyer company, so there is nothing to show here.",
+    "adminTitle": "You are signed in as an administrator",
+    "adminBody": "An administrator account does not buy or sell. Manage the marketplace in the administration area, or look through all orders.",
+    "adminAction": "Open administration",
+    "ordersAction": "See all orders",
+    "home": "Go to the marketplace"
+  },
+  "kinds": {
+    "RETAIL": "Retail",
+    "SAMPLE": "Sample",
+    "WHOLESALE": "Wholesale"
+  },
+  "statuses": {
+    "AWAITING_PAYMENT": "Awaiting payment",
+    "IN_PROGRESS": "In progress",
+    "SHIPPED": "Shipped",
+    "DELIVERED": "Delivered",
+    "CANCELLED": "Cancelled"
+  },
+  "cart": {
+    "title": "Cart",
+    "lines": "{count, plural, one {# item} other {# items}} from {suppliers, plural, one {# supplier} other {# suppliers}}",
+    "emptyTitle": "Your cart is empty",
+    "emptyBody": "Add single pieces, wholesale quantities or samples. Goods made to your own design start with a chat instead.",
+    "browse": "Browse the marketplace",
+    "seeOrders": "See your orders",
+    "ask": "Ask the supplier",
+    "priceKind": {
+      "RETAIL": "Retail price",
+      "WHOLESALE": "Wholesale price",
+      "SAMPLE": "Sample"
+    },
+    "wholesaleFrom": "Buying {count, number} or more? See the prices by quantity.",
+    "each": "each",
+    "quantityOf": "Quantity of {title}",
+    "less": "One less of {title}",
+    "more": "One more of {title}",
+    "removeLine": "Remove {title}",
+    "removed": "Removed from the cart",
+    "badQuantity": "Enter a whole number, 1 or more.",
+    "sampleLimit": "At most {count} samples of each kind.",
+    "tooMany": "This quantity is too large.",
+    "notSaved": "This quantity is not saved yet.",
+    "issues": {
+      "belowMoq": "Sold from {count, plural, one {# piece} other {# pieces}}. All colors and sizes of this product count together.",
+      "raise": "Change to {count, number}",
+      "outOfStock": "Only {count, number} left in stock.",
+      "lower": "Change to {count, number}",
+      "soldOut": "Sold out. Remove it, or ask the supplier when more will be ready.",
+      "unavailable": "No longer sold. Remove it to continue.",
+      "similar": "See this supplier's other products"
+    },
+    "goods": "Goods",
+    "shipping": "Shipping",
+    "shippingFree": "Free",
+    "shippingAgreed": "Agreed with the supplier",
+    "wholesaleShipping": "Freight for wholesale goods is not in this total. You agree it with the supplier.",
+    "total": "Total",
+    "updating": "Updating the total",
+    "summary": "Order summary",
+    "perSupplier": "Each supplier gets its own order, paid and shipped separately.",
+    "needsFixing": "Needs fixing",
+    "blockedSome": "{count, plural, one {# order cannot} other {# orders cannot}} be placed until the marked lines are fixed. You can check out the rest now.",
+    "blockedAll": "Fix the marked lines to continue.",
+    "checkout": "Go to checkout",
+    "simulated": "Payment is simulated. No card is needed and nothing is charged."
+  },
+  "address": {
+    "fields": {
+      "label": "Name for this address",
+      "country": "Country or region",
+      "recipient": "Recipient",
+      "phone": "Phone",
+      "line1": "Street address",
+      "line2": "Apartment, building, floor",
+      "city": "City",
+      "region": "State or province",
+      "postalCode": "Postal code"
+    },
+    "labelHint": "For example “Warehouse”. Only you see it.",
+    "phoneHint": "The carrier may call this number.",
+    "chooseCountry": "Choose",
+    "errors": {
+      "required": "Fill this in.",
+      "short": "This looks too short.",
+      "long": "This is too long."
+    },
+    "default": "Default",
+    "new": "Use a new address",
+    "save": "Save this address for next time"
+  },
+  "checkout": {
+    "title": "Checkout",
+    "backToCart": "Back to cart",
+    "shipTo": "Deliver to",
+    "saved": "Saved addresses",
+    "yourOrder": "{count, plural, one {Your order} other {Your # orders}}",
+    "include": "Order now",
+    "includeName": "Order now from {name}",
+    "leftInCart": "Stays in your cart",
+    "blocked": "Cannot be ordered yet",
+    "blockedBody": "A product here is out of stock, below its minimum or no longer sold. It stays in your cart until you fix it.",
+    "fix": "Fix in cart",
+    "summary": "To pay",
+    "nothing": "Choose at least one order.",
+    "simulatedTitle": "Payment is simulated",
+    "simulatedBody": "This is a test version. You will not be asked for a card, no money moves and no goods are shipped. After ordering, you mark the payment as made on the order page.",
+    "place": "{count, plural, one {Place order} other {Place # orders}}",
+    "placing": "Placing your order",
+    "placedOne": "Order placed",
+    "placedMany": "{count} orders placed. Each one is paid separately.",
+    "changedTitle": "The total changed before your order went through",
+    "changedBody": "Nothing was ordered. Check the new total, then place the order again if you agree.",
+    "changedRow": "{name}: was {before}, now {after}",
+    "stockTitle": "Something in your cart cannot be bought any more",
+    "stockBody": "Nothing was ordered. The affected supplier is marked below. You can fix it in the cart or order the rest.",
+    "networkTitle": "We could not confirm your order",
+    "networkBody": "The connection dropped. Press the button again: if the first try got through, no second order is made.",
+    "fixAddress": "Check the marked address fields.",
+    "was": "was {price}"
+  },
+  "orders": {
+    "title": "Orders",
+    "sellingTitle": "Sales orders",
+    "allTitle": "All orders",
+    "count": "{count, plural, one {# order} other {# orders}}",
+    "filter": "Order status",
+    "columns": {
+      "order": "Order",
+      "supplier": "Supplier",
+      "buyer": "Buyer",
+      "status": "Status",
+      "placed": "Placed",
+      "total": "Total"
+    },
+    "more": "{count, plural, one {and # more item} other {and # more items}}",
+    "emptyTitle": "No orders yet",
+    "emptyBuying": "Orders you place from the cart, and quotes you accept in a chat, appear here.",
+    "emptySelling": "When a buyer checks out or accepts your quote, the order appears here.",
+    "emptyFilter": "No orders with this status",
+    "showAll": "Show all orders",
+    "payNext": "Your payment is next",
+    "confirmNext": "Confirm when it arrives"
+  },
+  "steps": {
+    "PLACED": {
+      "done": "Order placed",
+      "next": "Order placed"
+    },
+    "PAID": {
+      "done": "Paid (simulated)",
+      "next": "First payment"
+    },
+    "DESIGN_APPROVED": {
+      "done": "Design approved for production",
+      "next": "Design approval"
+    },
+    "SAMPLE_PRODUCTION": {
+      "done": "Sample started",
+      "next": "Sample"
+    },
+    "SAMPLE_APPROVED": {
+      "done": "Sample approved",
+      "next": "Sample approval"
+    },
+    "PRODUCTION": {
+      "done": "Production started",
+      "next": "Production"
+    },
+    "INSPECTION": {
+      "done": "Quality check started",
+      "next": "Quality check"
+    },
+    "PACKING": {
+      "done": "Packing started",
+      "next": "Packing"
+    },
+    "SHIPPED": {
+      "done": "Shipped",
+      "next": "Shipping"
+    },
+    "DELIVERED": {
+      "done": "Delivered",
+      "next": "Delivery confirmed"
+    },
+    "CANCELLED": {
+      "done": "Order cancelled",
+      "next": "Order cancelled"
+    },
+    "REFUNDED": {
+      "done": "Refunded (simulated)",
+      "next": "Refunded (simulated)"
+    }
+  },
+  "payments": {
+    "title": "Payments",
+    "labels": {
+      "FULL": "Full payment",
+      "DEPOSIT": "Deposit",
+      "BEFORE_SHIPMENT": "Payment before shipping",
+      "BALANCE": "Balance"
+    },
+    "status": {
+      "DUE": "Due",
+      "PAID": "Paid",
+      "REFUNDED": "Refunded",
+      "VOID": "Closed"
+    },
+    "simulated": "Simulated",
+    "simulatedNote": "All payments here are simulated. No money moves.",
+    "pay": "Pay {amount} (simulated)",
+    "payNow": "Pay now (simulated)",
+    "confirmTitle": "Record this payment?",
+    "confirmBody": "This is a simulated payment. No card is charged and no money moves, but the order continues as if it were paid.",
+    "done": "Simulated payment recorded",
+    "earlierFirst": "The earlier payment comes first."
+  },
+  "order": {
+    "back": "All orders",
+    "number": "Order {number}",
+    "placedOn": "Placed",
+    "fromQuote": "From quote {number}",
+    "supplier": "Supplier",
+    "buyer": "Buyer",
+    "openChat": "Open chat",
+    "askSupplier": "Ask the supplier",
+    "again": "Order again",
+    "againDone": "Added to your cart at today's prices",
+    "againGone": "Nothing from this order is sold any more.",
+    "noChatYet": "The buyer has not opened a chat about this order.",
+    "progress": "Progress",
+    "by": "by {name}",
+    "whoBuyer": "The buyer does this",
+    "whoSupplier": "The supplier does this",
+    "whoYou": "You do this",
+    "ifDesign": "Only if the order has a design attached",
+    "readyAround": "Planned to be ready around {date}, {days, plural, one {# day} other {# days}} after the first payment.",
+    "leadTime": "Production takes {days, plural, one {# day} other {# days}} from the first payment.",
+    "copyTracking": "Copy tracking number",
+    "items": "Items",
+    "columns": {
+      "item": "Item",
+      "quantity": "Quantity",
+      "unit": "Price each",
+      "total": "Total"
+    },
+    "agreed": "What was agreed",
+    "agreedBody": "The details as they stood when the order was made.",
+    "design": "Approved design",
+    "goods": "Goods",
+    "shipping": "Shipping",
+    "notIncluded": "Not included",
+    "total": "Order total",
+    "feeKinds": {
+      "MOLD": "Mold",
+      "SAMPLE": "Sample",
+      "PACKAGING": "Packaging",
+      "CUSTOM": "Other fee"
+    },
+    "deliverTo": "Deliver to",
+    "noAddressBuyer": "No address yet. The supplier cannot ship until you add one.",
+    "noAddressSupplier": "The buyer has not given an address yet. You can ship once it is here.",
+    "noAddressAdmin": "The buyer has not given an address yet.",
+    "addAddress": "Add address",
+    "changeAddress": "Change address",
+    "addressTitle": "Delivery address",
+    "addressSaved": "Address saved",
+    "saveAddress": "Use this address",
+    "cancel": "Cancel order",
+    "cancelTitle": "Cancel this order?",
+    "cancelBuyer": "The supplier is told why. Payments already made are marked as refunded, which is simulated like the payments.",
+    "cancelSupplier": "The buyer is told why. Payments already made are marked as refunded, which is simulated like the payments.",
+    "reason": "Reason",
+    "reasonShort": "Write a few words, so the other side understands.",
+    "keep": "Keep order",
+    "cancelDone": "Order cancelled",
+    "cancelledBecause": "Reason: {reason}",
+    "adminView": "You are looking at this order as an administrator. Only the two companies can change it, and their chat, details and design stay private."
+  },
+  "move": {
+    "mine": {
+      "PAY": "{label} is due",
+      "ADDRESS": "Add a delivery address",
+      "DESIGN_APPROVED": "Approve the design for production",
+      "SAMPLE_PRODUCTION": "Start the sample",
+      "SAMPLE_APPROVED": "Approve the sample",
+      "PRODUCTION": "Start production",
+      "INSPECTION": "Start the quality check",
+      "PACKING": "Start packing",
+      "SHIPPED": "Ship the goods",
+      "DELIVERED": "Confirm that it arrived"
+    },
+    "other": {
+      "PAY": "{name} makes the first payment next",
+      "PAY_LATER": "{name} has a payment to make before the goods can ship",
+      "BALANCE": "{name} still has the balance to pay",
+      "ADDRESS": "{name} has to add a delivery address before the goods can ship",
+      "DESIGN_APPROVED": "{name} approves the design next",
+      "SAMPLE_PRODUCTION": "{name} makes the sample next",
+      "SAMPLE_APPROVED": "{name} is checking the sample",
+      "PRODUCTION": "{name} starts production next",
+      "INSPECTION": "{name} is producing, then checks the quality",
+      "PACKING": "{name} packs the goods next",
+      "SHIPPED": "{name} ships the goods next",
+      "DELIVERED": "On the way. {name} confirms when it arrives"
+    },
+    "designUnknown": "Paid. The next step is the design approval or the sample.",
+    "body": {
+      "PAY": "The supplier starts once the payment is recorded.",
+      "PAY_LATER": "The goods ship once this is recorded.",
+      "BALANCE": "The goods have arrived. This is the last payment.",
+      "ADDRESS": "The supplier is ready to ship and needs to know where to.",
+      "DESIGN_APPROVED": "Look at the design below once more. The supplier works from exactly this picture.",
+      "SAMPLE_PRODUCTION": "The buyer sees that work has begun. If no sample is needed, go straight to production and say why.",
+      "SAMPLE_PRODUCTION_ONLY": "The buyer sees that work has begun.",
+      "SAMPLE_APPROVED": "Ask for photos in the chat, or wait until you hold the sample. Production starts from what you approve, and the order cannot be cancelled after that.",
+      "PRODUCTION": "The buyer approved the sample. Once production starts, the order can no longer be cancelled.",
+      "INSPECTION": "Do this when the goods are finished. A short note on what you checked helps the buyer.",
+      "PACKING": "The buyer sees that the goods are being packed.",
+      "SHIPPED": "Have the carrier and tracking number ready.",
+      "DELIVERED": "Check the goods first. This closes the order, and you can then review the products."
+    },
+    "act": {
+      "ADDRESS": "Add address",
+      "DESIGN_APPROVED": "Approve design",
+      "SAMPLE_PRODUCTION": "Start sample",
+      "SAMPLE_APPROVED": "Approve sample",
+      "PRODUCTION": "Start production",
+      "INSPECTION": "Start quality check",
+      "PACKING": "Start packing",
+      "SHIPPED": "Enter shipment",
+      "DELIVERED": "Confirm delivery"
+    },
+    "skipSample": "Skip the sample",
+    "skipTitle": "Go to production without a sample?",
+    "skipBody": "The buyer sees your reason. Production starts now, and the order can no longer be cancelled.",
+    "skipReason": "Why no sample is needed",
+    "skipExample": "The buyer already approved a sample from the last order.",
+    "skipRequired": "Say why no sample is needed.",
+    "note": "Note for the other side",
+    "noteHint": "Shown in the progress list as you write it. It is not translated.",
+    "carrier": "Carrier",
+    "carrierExample": "DHL Express",
+    "trackingNumber": "Tracking number",
+    "required": "Fill this in.",
+    "shipConfirm": "Mark as shipped",
+    "deliverTitle": "Did everything arrive?",
+    "done": "Order updated",
+    "doneTitle": "Order complete",
+    "doneBuyer": "Delivered and paid.",
+    "doneBuyerReview": "Delivered and paid. Tell other buyers how the products are.",
+    "doneSupplier": "Delivered and paid.",
+    "cancelledTitle": "This order was cancelled",
+    "outdated": "The order has moved on since you opened this. Close the window and look again."
+  },
+  "review": {
+    "write": "Write a review",
+    "done": "Reviewed",
+    "title": "Review this product",
+    "public": "Other buyers see your review with your first name. It is translated for readers of the other language.",
+    "rating": "Rating",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "words": {
+      "1": "Poor",
+      "2": "Fair",
+      "3": "Fine",
+      "4": "Good",
+      "5": "Very good"
+    },
+    "body": "What should other buyers know?",
+    "example": "Stitching is even, the canvas is thick, and the color matches the photos.",
+    "needRating": "Choose a rating.",
+    "needBody": "Write a few words.",
+    "send": "Post review",
+    "sent": "Thank you. Your review is on the product page.",
+    "already": "Someone at your company already reviewed this product for this order."
+  },
+  "saved": {
+    "title": "Saved",
+    "products": "Products",
+    "suppliers": "Suppliers",
+    "emptyTitle": "Nothing saved yet",
+    "emptyBody": "Press the heart on a product or supplier to keep it here and find it again later.",
+    "noProducts": "No saved products. Press the heart on one to keep it here.",
+    "noSuppliers": "No saved suppliers. Press the heart on one to keep it here.",
+    "browse": "Browse products",
+    "browseSuppliers": "Find suppliers"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "waiting": "{count, plural, one {# thing needs you} other {# things need you}}",
+    "clear": "Nothing needs you right now",
+    "clearBody": "Quotes to answer, payments due and deliveries to confirm appear here.",
+    "need": {
+      "QUOTE": "Answer the quote from {name}",
+      "PAY": "Pay {name}",
+      "ADDRESS": "Add a delivery address for {name}",
+      "DESIGN_APPROVED": "Approve the design for {name}",
+      "SAMPLE_APPROVED": "Approve the sample from {name}",
+      "DELIVERED": "Confirm the delivery from {name}"
+    },
+    "quoteLine": "Quote {number}, valid until <when></when>",
+    "act": {
+      "QUOTE": "Review quote",
+      "PAY": "Pay (simulated)",
+      "ADDRESS": "Add address",
+      "DESIGN_APPROVED": "See design",
+      "SAMPLE_APPROVED": "Review",
+      "DELIVERED": "Confirm"
+    },
+    "active": "Active orders",
+    "noActive": "No orders under way",
+    "noActiveBody": "Orders you place from the cart or from a quote are followed here until they arrive.",
+    "allOrders": "All orders",
+    "stepOf": "Step {step} of {steps}",
+    "spend": "Paid each month",
+    "spendNote": "Last six months in {currency}, refunds left out. Other currencies are converted at reference rates.",
+    "spend30": "{amount} in the last 30 days",
+    "spendTable": "Show as a table",
+    "month": "Month",
+    "paid": "Paid",
+    "noSpend": "Payments you make are added up here by month.",
+    "requests": "Open quote requests",
+    "requestsEmpty": "No open requests. Describe what you need once and let several suppliers quote.",
+    "newRequest": "Request quotes",
+    "allRequests": "All requests",
+    "quotesIn": "{quotes, plural, =0 {No quotes yet} one {# quote} other {# quotes}} from {suppliers, plural, one {# supplier} other {# suppliers}}",
+    "best": "Lowest total",
+    "designs": "Designs",
+    "designsEmpty": "No designs yet. Start one inside a chat with a supplier.",
+    "allDesigns": "All designs",
+    "chats": "Recent conversations",
+    "chatsEmpty": "No conversations yet. Open a product and ask its supplier.",
+    "allChats": "All messages",
+    "unread": "{count, plural, one {# unread message} other {# unread messages}}",
+    "noText": {
+      "FILE": "Attachment",
+      "PRODUCT": "Product",
+      "RFQ": "Quote request",
+      "SPEC": "Details updated",
+      "QUOTE": "Quote",
+      "SAMPLE_REQUEST": "Sample request",
+      "DESIGN": "Design",
+      "ORDER": "Order",
+      "SYSTEM": "Update",
+      "TEXT": "Message"
+    },
+    "startTitle": "Start with one product or one question",
+    "startBody": "Buy a single piece, or send several suppliers the same request and compare their quotes. Everything you start is followed on this page."
+  }
+}

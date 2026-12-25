@@ -47,7 +47,7 @@ export class SupplierService {
         ...supplierRef(o), tagline: text(p?.tagline), logoUrl: p?.logoUrl ?? null, bannerUrl: p?.bannerUrl ?? null, foundedYear: p?.foundedYear ?? null,
         monthlyCapacity: p?.monthlyCapacity ?? null, capacityUnit: p?.capacityUnit ?? 'pcs', minOrderQty: p?.minOrderQty ?? null, leadTimeMinDays: p?.leadTimeMinDays ?? null, leadTimeMaxDays: p?.leadTimeMaxDays ?? null,
         capabilities: (p?.capabilities ?? []) as Capability[], categories: s?.categories ?? [], productCount: s?.products ?? 0, ratingAvg: s?.reviews ? s.stars / s.reviews : 0, ratingCount: s?.reviews ?? 0,
-        responseMinutes: response.get(o.id) ?? null, previewImages: previews.filter((i) => i.orgId === o.id).map((i) => i.url),
+        responseMinutes: response.get(o.id) ?? null, previewImages: [...new Set(previews.filter((i) => i.orgId === o.id).map((i) => i.url))],
       }];
     }));
   }

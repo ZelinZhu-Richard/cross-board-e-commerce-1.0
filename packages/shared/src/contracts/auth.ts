@@ -88,7 +88,7 @@ export interface PublicConfig {
 export const inviteSchema = z.object({ role: z.enum(['MANAGER', 'AGENT']) });
 export type InviteInput = z.input<typeof inviteSchema>;
 export interface InviteCreated { token: string; expiresAt: string }
-export interface PendingInvite { id: string; role: MemberRole; createdBy: string; expiresAt: string }
+export interface PendingInvite { id: string; role: MemberRole; createdBy: string; /** Whether the person asking may withdraw it. */ mayRevoke: boolean; expiresAt: string }
 export interface InvitePreview { orgName: string; orgType: OrgType; role: MemberRole }
 export interface TeamMember { membershipId: string; userId: string; name: string; email: string; role: MemberRole; joinedAt: string }
 export const updateTeamMemberSchema = z.object({ role: z.enum(['MANAGER', 'AGENT']) });

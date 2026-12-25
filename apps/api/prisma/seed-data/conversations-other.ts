@@ -3,6 +3,7 @@ import type { ConversationSeed, RfqSeed } from './types.js';
 export const SNEAKER_RFQ: RfqSeed = {
   key: 'court-sneakers', from: 'nora', at: [5, '19:00'], closesInDays: 9, locale: 'en',
   title: 'Low-top court sneakers for spring, 600 pairs',
+  titleTr: '春季低帮休闲板鞋，600双',
   details: 'White and taupe low-top with an orange heel tab and our one-colour logo on the tongue. We do not own a sole mould and would rather use one you already have. Please quote 600 pairs with your lead time, and tell us the price of one sample pair.',
   detailsTr: '白色拼灰褐色低帮鞋，后跟片橙色，鞋舌印我们的单色logo。我们没有大底模具，希望直接用您现有的大底。请按600双报价并注明交期，另外告诉我们一双样品鞋的价格。',
   fields: {

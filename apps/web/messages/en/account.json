@@ -1,1 +1,268 @@
-{}
+{
+  "photo": "See {category} on the marketplace",
+  "password": {
+    "show": "Show password",
+    "hide": "Hide password"
+  },
+  "fields": {
+    "name": "Your name",
+    "email": "Email",
+    "password": "Password",
+    "companyName": "Company name",
+    "country": "Country or region",
+    "chooseCountry": "Choose one"
+  },
+  "wrong": {
+    "accountType": "Choose whether you want to buy or sell.",
+    "name": "Enter your name.",
+    "email": "Enter a full email address, such as li@company.com.",
+    "password": "Use at least 10 characters.",
+    "passwordMissing": "Enter your password.",
+    "companyName": "Enter your company name.",
+    "country": "Choose a country or region.",
+    "current": "This is not your current password.",
+    "next": "Use at least 10 characters.",
+    "recipient": "Enter the name of the person who receives the goods.",
+    "phone": "Enter a phone number the courier can call.",
+    "line1": "Enter the street address.",
+    "city": "Enter the city.",
+    "postalCode": "Enter the postal code.",
+    "taken": "An account with this email already exists.",
+    "tooLong": "This is too long. Shorten it a little."
+  },
+  "login": {
+    "title": "Sign in",
+    "toContinue": "Sign in to continue to the page you asked for.",
+    "new": "New to {brand}? <link>Create an account</link>",
+    "submit": "Sign in",
+    "forgot": "Forgot your password?",
+    "forgotBody": "This site cannot reset a password by email yet. Ask the person who runs it for help.",
+    "demoTitle": "Or look around with an example account",
+    "demoBody": "These accounts are shared. Everyone who opens one sees what others did in it, so leave out anything real.",
+    "demo": {
+      "buyer": "Example buyer",
+      "supplier": "Example supplier",
+      "admin": "Example administrator"
+    }
+  },
+  "register": {
+    "title": "Create your account",
+    "have": "Already have an account? <link>Sign in</link>",
+    "type": "What brings you here?",
+    "typeHint": "One account does one or the other, and this cannot be changed later.",
+    "buyer": "I want to buy",
+    "buyerBody": "Order one piece or thousands, and have designs made.",
+    "supplier": "I want to sell",
+    "supplierBody": "Open a storefront, answer buyers and send quotes.",
+    "companyBuyerHint": "Suppliers see this name. Leave it empty to use your own.",
+    "companySupplierHint": "Shown on your storefront. Use the name on your business licence if you plan to get verified.",
+    "emailHint": "You sign in with this address. We do not send a confirmation email yet, so check the spelling.",
+    "passwordHint": "At least 10 characters. Keep it safe: it cannot be reset by email yet.",
+    "submit": "Create account",
+    "terms": "By creating an account you accept the <terms>terms</terms> and the <privacy>privacy policy</privacy>.",
+    "taken": "Sign in with this email instead"
+  },
+  "invite": {
+    "title": "Join a company",
+    "heading": "Join {company}",
+    "body": "You have been invited to work in this company on {brand}.",
+    "role": "Your role",
+    "kind": "Company type",
+    "kinds": {
+      "BUYER": "Buyer",
+      "SUPPLIER": "Supplier"
+    },
+    "submit": "Create account and join",
+    "newOnly": "An invite always creates a new account. If you already use {brand} for another company, enter a different email here.",
+    "invalidTitle": "This invite link does not work",
+    "invalidBody": "Each link works once and for 7 days, and the company can withdraw it. Ask the person who sent it for a new one.",
+    "signedInTitle": "You are signed in as {name}",
+    "signedInBody": "This link is for someone who will join {company} in this role: {role}. It creates a new account, because an account belongs to one company only.",
+    "signedInSame": "You already belong to this company.",
+    "signedInNext": "To use the link yourself, sign out first, then register with a different email address.",
+    "signOut": "Sign out and continue",
+    "stay": "Stay signed in"
+  },
+  "roles": {
+    "SUPPLIER": {
+      "OWNER": "Owner",
+      "MANAGER": "Manager",
+      "AGENT": "Sales agent"
+    },
+    "BUYER": {
+      "OWNER": "Owner",
+      "MANAGER": "Manager",
+      "AGENT": "Purchaser"
+    }
+  },
+  "roleHelp": {
+    "SUPPLIER": {
+      "OWNER": "Does everything a manager does, invites managers, changes roles and removes people.",
+      "MANAGER": "Does everything a sales agent does, edits the storefront and company name, asks for verification and invites sales agents.",
+      "AGENT": "Answers buyers, sends quotes, and handles products and orders."
+    },
+    "BUYER": {
+      "OWNER": "Does everything a manager does, invites managers, changes roles and removes people.",
+      "MANAGER": "Does everything a purchaser does, changes the company name and invites purchasers.",
+      "AGENT": "Talks to suppliers, accepts quotes, places orders and pays."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": "Settings sections",
+    "demo": "This is a shared example account. Names, the password and the team stay as they are; language, currency and addresses can be changed.",
+    "profile": {
+      "title": "Your profile",
+      "nameHint": "The people you chat with see this name.",
+      "emailHint": "You sign in with this address. It cannot be changed here yet.",
+      "languageHint": "Used for the site and for the translations you see.",
+      "currencyHint": "Prices set in another currency get an estimate in this one."
+    },
+    "company": {
+      "title": "Company",
+      "hintBuyer": "Suppliers see this name in the chat and on orders.",
+      "nameEn": "Company name in English",
+      "nameZh": "Company name in Chinese",
+      "hintSupplier": "Buyers see the name in their own language. If you give only one, everyone sees that one.",
+      "agentOnly": "Only the owner and managers can change the company name.",
+      "status": {
+        "UNVERIFIED": "Not verified yet",
+        "PENDING": "Verification in progress",
+        "VERIFIED": "Verified under this name",
+        "REJECTED": "Verification turned down"
+      },
+      "storefront": "Edit storefront",
+      "warn": "The verified badge belongs to the name that was checked. If you change the name, the badge comes off until the new one has been checked.",
+      "confirmTitle": "Change a verified name?",
+      "confirmBody": "The verified badge disappears from your storefront and products at once. It comes back when the new name has passed the check.",
+      "confirm": "Change name",
+      "savedRecheck": "Name changed. It is now waiting for a new check."
+    },
+    "password": {
+      "title": "Password",
+      "body": "Every other device is signed out when you change it. This one stays signed in.",
+      "current": "Current password",
+      "next": "New password",
+      "nextHint": "At least 10 characters.",
+      "submit": "Change password",
+      "done": "Password changed. Other devices are signed out.",
+      "forgot": "If you no longer know the current one, ask the person who runs this site. It cannot be reset by email yet.",
+      "demo": "Example accounts have no password."
+    },
+    "addresses": {
+      "title": "Delivery addresses",
+      "body": "Only you see these. Pick one when you order.",
+      "empty": "No addresses saved yet.",
+      "add": "Add address",
+      "editTitle": "Edit address",
+      "isDefault": "Default",
+      "makeDefault": "Make default",
+      "defaultLabel": "Use this address by default",
+      "label": "Name for this address",
+      "labelExample": "Warehouse",
+      "recipient": "Recipient",
+      "phone": "Phone",
+      "phoneHint": "With country code, like +1 213 555 0142.",
+      "line1": "Street address",
+      "line2": "Building, floor or unit",
+      "city": "City",
+      "region": "State or province",
+      "postalCode": "Postal code",
+      "save": "Save address",
+      "saved": "Address saved",
+      "editOne": "Edit address: {name}",
+      "removeOne": "Remove address: {name}",
+      "removeTitle": "Remove this address?",
+      "removeBody": "Orders you have already placed keep their address.",
+      "removed": "Address removed"
+    },
+    "team": {
+      "title": "Team",
+      "body": "Everyone here works from the same chats, quotes and orders.",
+      "person": "Person",
+      "role": "Role",
+      "joined": "Joined",
+      "you": "you",
+      "roleOf": "Role of {name}",
+      "roleSaved": "{name} is now: {role}",
+      "removeOne": "Remove {name}",
+      "removeTitle": "Remove {name} from the company?",
+      "removeBody": "They lose access to chats, quotes and orders at once. What they wrote stays, and invite links they made stop working.",
+      "removed": "{name} was removed",
+      "inviteTitle": "Invite someone",
+      "inviteBody": "Create a link and send it yourself. It works once, for 7 days.",
+      "inviteRole": "Role for the new person",
+      "create": "Create invite link",
+      "link": "Invite link",
+      "linkOnce": "Copy it now. For safety it is not shown again. Valid until <time></time>.",
+      "copyFailed": "Copying is blocked here. The link is selected, so copy it with your keyboard.",
+      "pending": "Links not used yet",
+      "pendingRow": "{role}, made by {name}",
+      "validUntil": "Valid until",
+      "revoke": "Withdraw",
+      "revokeOne": "Withdraw the link for {role}, made by {name}",
+      "revokeTitle": "Withdraw this link?",
+      "revokeBody": "Nobody can join with it any more. You can always make a new one.",
+      "revoked": "Link withdrawn",
+      "agentNote": "The owner and managers can invite people.",
+      "demoNote": "Example companies cannot invite people.",
+      "roles": "What each role can do"
+    },
+    "noCompany": "This account does not belong to a company, so there is no company name or team here. Without one you cannot chat or order."
+  },
+  "notifications": {
+    "title": "Notifications",
+    "unread": "New",
+    "read": "Earlier",
+    "markRead": "Mark as read",
+    "markReadOne": "Mark as read: {text}",
+    "markAll": "Mark all as read",
+    "allRead": "Everything is marked as read",
+    "arrived": "New notification: {text}",
+    "isNew": "New:",
+    "emptyTitle": "Nothing here yet",
+    "emptyBuyer": "Answers from suppliers, quotes and order progress show up here.",
+    "emptySupplier": "Messages from buyers, quote requests and orders show up here.",
+    "browse": "Browse the marketplace",
+    "storefront": "Open your storefront",
+    "limit": "Only the latest {count} are shown.",
+    "reason": "Reason: {reason}",
+    "text": {
+      "NEW_MESSAGE": "{from} wrote to you",
+      "NEW_CONVERSATION": "{from} started a conversation with you",
+      "RFQ_RECEIVED": "{from} asks you for a quote",
+      "QUOTE_RECEIVED": "{from} made an offer on quote {number}",
+      "QUOTE_ACCEPTED": "{from} accepted quote {number}",
+      "QUOTE_DECLINED": "{from} declined quote {number}",
+      "DESIGN_READY": "The AI concept for “{title}”, version {version}, is ready",
+      "DESIGN_APPROVED": "The other side approved “{title}”, version {version}",
+      "ORDER_PLACED": "{from} placed order {number}",
+      "ADDRESS": "The buyer changed the delivery address of order {number}",
+      "PAYMENT_MADE": "The buyer paid {amount} for order {number} (simulated)",
+      "VERIFIED": "Your company is now verified",
+      "REJECTED": "Your company did not pass verification",
+      "PRODUCT_BLOCKED": "“{title}” was taken off the marketplace",
+      "OTHER": "There is an update for you."
+    },
+    "payment": {
+      "FULL": "Full payment",
+      "DEPOSIT": "Deposit",
+      "BEFORE_SHIPMENT": "Payment before shipping",
+      "BALANCE": "Balance"
+    },
+    "stage": {
+      "PLACED": "Order {number} was placed",
+      "PAID": "Order {number} is paid (simulated)",
+      "DESIGN_APPROVED": "Order {number}: the design is approved",
+      "SAMPLE_PRODUCTION": "Order {number}: the sample is being made",
+      "SAMPLE_APPROVED": "Order {number}: the sample is approved",
+      "PRODUCTION": "Order {number} is in production",
+      "INSPECTION": "Order {number} is being inspected",
+      "PACKING": "Order {number} is being packed",
+      "SHIPPED": "Order {number} has shipped",
+      "DELIVERED": "Order {number} was received",
+      "CANCELLED": "Order {number} was cancelled",
+      "REFUNDED": "Order {number} was refunded (simulated)"
+    }
+  }
+}

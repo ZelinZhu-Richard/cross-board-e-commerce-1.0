@@ -63,7 +63,7 @@ export class TeamController {
     requireRole(actor, 'OWNER', 'MANAGER');
     const rows = await this.prisma.invite.findMany({ where: { orgId: actor.org.id, acceptedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
     const names = new Map((await this.prisma.user.findMany({ where: { id: { in: rows.map((r) => r.createdBy) } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
-    return rows.map((r) => ({ id: r.id, role: r.role, createdBy: names.get(r.createdBy) ?? '', expiresAt: r.expiresAt.toISOString() }));
+    return rows.map((r) => ({ id: r.id, role: r.role, createdBy: names.get(r.createdBy) ?? '', mayRevoke: actor.org.role === 'OWNER' || r.createdBy === actor.userId, expiresAt: r.expiresAt.toISOString() }));
   }
   @Delete('invites/:id') @UseGuards(OrgGuard)
   async revoke(@Me() actor: OrgActor, @Param('id') id: string) {

@@ -54,7 +54,7 @@ export interface ConversationSeed {
   unread?: Record<string, number>;
   entries: ThreadEntry[];
 }
-export interface RfqSeed { key: string; from: string; title: string; details: string; locale: 'en' | 'zh'; fields: SpecFields; detailsTr: string; fieldsTr: Partial<Record<keyof SpecFields, string>>; at: When; closesInDays: number }
+export interface RfqSeed { key: string; from: string; title: string; titleTr: string; details: string; locale: 'en' | 'zh'; fields: SpecFields; detailsTr: string; fieldsTr: Partial<Record<keyof SpecFields, string>>; at: When; closesInDays: number }
 
 export interface OrderSeed {
   key: string; kind: OrderKind; by: string; supplier: string; placedAt: When;

@@ -10,11 +10,14 @@ import { ErrorState, Skeleton, useToast } from '@/components/ui/feedback';
 import { formatTime, Time } from '@/components/ui/time';
 import { useMe } from '@/components/shell/preferences';
 import type { DealTab } from '../deals/deal-panel';
+import { ReportButton } from '@/components/product/report-button';
 import { Card, Files } from './cards';
 import { MessageBody } from './message-body';
 import type { Thread } from './use-thread';
 
 const NEAR_BOTTOM = 120;
+
+const tool = 'grid size-10 shrink-0 place-items-center rounded-md text-steel opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-navy-tint pointer-coarse:opacity-100';
 
 function SystemLine({ m }: { m: MessageView }) {
   const t = useTranslations('chat.system');
@@ -137,7 +140,8 @@ export function ThreadView({ thread, conversation: c, showBoth, jumpTo, onReply,
                           </div>
                         )}
                       </div>
-                      {m.text && <button onClick={() => onReply(m)} aria-label={t('reply')} title={t('reply')} className="grid size-10 shrink-0 place-items-center rounded-md text-steel opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-navy-tint pointer-coarse:opacity-100"><Reply className="size-4" aria-hidden /></button>}
+                      {m.text && <button onClick={() => onReply(m)} aria-label={t('reply')} title={t('reply')} className={tool}><Reply className="size-4" aria-hidden /></button>}
+                      {!mine && <ReportButton type="MESSAGE" id={m.id} className={tool} />}
                     </div>
                     {lastOfMine && !pending.length && <p className="mt-1 flex items-center gap-1 text-xs text-steel">{otherRead >= m.seq ? <><CheckCheck className="size-3.5 text-navy" aria-hidden />{t('read')}</> : <><Check className="size-3.5" aria-hidden />{t('sent')}</>}</p>}
                   </article>

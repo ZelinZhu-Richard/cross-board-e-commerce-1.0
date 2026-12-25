@@ -9,10 +9,11 @@ import { Button } from './button';
 export const Skeleton = ({ className }: { className?: string }) => <div aria-hidden className={cn('animate-pulse rounded-md bg-navy-tint', className)} />;
 
 /** Says what belongs here and offers the way to fill it. */
-export function EmptyState({ title, body, action, className }: { title: string; body?: string; action?: ReactNode; className?: string }) {
+/** `heading` when this is all the page has to say. */
+export function EmptyState({ title, body, action, className, heading }: { heading?: boolean; title: string; body?: string; action?: ReactNode; className?: string }) {
   return (
     <div className={cn('flex flex-col items-start gap-3 rounded-lg bg-mist px-6 py-10 md:px-10', className)}>
-      <p className="text-lg font-semibold">{title}</p>
+      {heading ? <h1 className="text-2xl font-semibold">{title}</h1> : <p className="text-lg font-semibold">{title}</p>}
       {body && <p className="max-w-prose text-steel">{body}</p>}
       {action}
     </div>

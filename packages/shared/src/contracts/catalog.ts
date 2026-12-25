@@ -84,6 +84,7 @@ export interface SupplierRef {
   country: string;
   city: string | null;
   verified: boolean;
+  isDemo: boolean;
 }
 
 export interface ProductCard {

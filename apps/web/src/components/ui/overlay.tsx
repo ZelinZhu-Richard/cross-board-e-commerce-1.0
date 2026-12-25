@@ -1,5 +1,5 @@
 'use client';
-import { type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Dialog as D } from 'radix-ui';
 import { useTranslations } from 'next-intl';
@@ -8,8 +8,34 @@ import { IconButton } from './button';
 
 interface OverlayProps { open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: string; children: ReactNode; footer?: ReactNode; className?: string }
 
+/**
+ * Gives the keyboard back to where it was. Our dialogs open by state and have no trigger of their own, so
+ * without this it would start again at the top of the page. When the button that opened it is gone (its row
+ * was removed), the heading of the section takes the focus.
+ */
+function useReturnFocus(open: boolean) {
+  const from = useRef<{ opener: HTMLElement; section: Element | null } | null>(null);
+  useLayoutEffect(() => {
+    const el = document.activeElement;
+    if (open && el instanceof HTMLElement && el !== document.body) from.current = { opener: el, section: el.closest('section') };
+  }, [open]);
+  useEffect(() => {
+    if (open || !from.current) return;
+    const { opener, section } = from.current;
+    from.current = null;
+    const timer = setTimeout(() => {
+      if (document.activeElement && document.activeElement !== document.body) return; // The page already put it somewhere.
+      if (opener.isConnected) return opener.focus();
+      const heading = section?.querySelector<HTMLElement>('h2');
+      if (heading) { heading.tabIndex = -1; heading.focus(); }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [open]);
+}
+
 function Frame({ open, onOpenChange, title, description, children, footer, panel }: Omit<OverlayProps, 'className'> & { panel: string }) {
   const t = useTranslations('common');
+  useReturnFocus(open);
   return (
     <D.Root open={open} onOpenChange={onOpenChange}>
       <D.Portal>

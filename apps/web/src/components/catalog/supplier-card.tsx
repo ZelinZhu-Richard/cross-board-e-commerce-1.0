@@ -1,14 +1,15 @@
 'use client';
-import { useFormatter, useTranslations } from 'next-intl';
-import type { SupplierCard as Supplier } from '@zelo/shared';
+import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { placeText, type Locale, type SupplierCard as Supplier } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/cn';
-import { OrgMark, Rating, T, Verified } from '@/components/ui/misc';
+import { Badge, OrgMark, Rating, T, Verified } from '@/components/ui/misc';
 import { SaveButton } from './save-button';
 
 /** A maker at a glance: who, what they can do, and how fast they answer. */
 export function SupplierCard({ supplier: s, className }: { supplier: Supplier; className?: string }) {
   const t = useTranslations('common');
+  const locale = useLocale() as Locale;
   const format = useFormatter();
   const facts: [string, string][] = [];
   if (s.minOrderQty) facts.push([t('card.minOrder'), format.number(s.minOrderQty)]);
@@ -20,7 +21,7 @@ export function SupplierCard({ supplier: s, className }: { supplier: Supplier; c
         <OrgMark name={s.name} logoUrl={s.logoUrl} />
         <div className="min-w-0 flex-1">
           <h3 className="text-base leading-snug"><Link href={`/suppliers/${s.slug}`} className="after:absolute after:inset-0"><T text={s.names} fallback={s.name} /></Link></h3>
-          <p className="flex flex-wrap items-center gap-x-2 text-xs text-steel"><span>{[s.city, t.has(`countries.${s.country}`) ? t(`countries.${s.country}`) : s.country].filter(Boolean).join(', ')}</span>{s.verified && <Verified />}</p>
+          <p className="flex flex-wrap items-center gap-x-2 text-xs text-steel"><span>{placeText(s.city, t.has(`countries.${s.country}`) ? t(`countries.${s.country}`) : s.country, locale)}</span>{s.verified && <Verified />}{s.isDemo && <Badge>{t('demo')}</Badge>}</p>
         </div>
         <SaveButton kind="suppliers" item={s} className="relative z-10 -mt-1.5 -mr-1.5" />
       </div>

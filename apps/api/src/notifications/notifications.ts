@@ -43,7 +43,9 @@ export class NotificationsController {
   constructor(private readonly prisma: PrismaService) {}
   @Get()
   async list(@Me() actor: Actor) {
-    return (await this.prisma.notification.findMany({ where: { userId: actor.userId }, orderBy: { createdAt: 'desc' }, take: 100 })).map(view);
+    // Unread ones first when choosing which 100 to send, so one that still counts in the bell can always be opened.
+    const rows = await this.prisma.notification.findMany({ where: { userId: actor.userId }, orderBy: [{ readAt: { sort: 'desc', nulls: 'first' } }, { createdAt: 'desc' }], take: 100 });
+    return rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).map(view);
   }
   @Post('read')
   async read(@Me() actor: Actor, @ZBody(readSchema) body: z.output<typeof readSchema>) {

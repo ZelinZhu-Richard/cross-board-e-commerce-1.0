@@ -70,7 +70,7 @@ export class RfqService {
         const productId = product?.orgId === supplierOrgId ? product.id : null;
         const c = await tx.conversation.create({ data: { buyerOrgId: actor.org.id, supplierOrgId, subject: input.title, rfqId: rfq.id, productId } });
         const from = { conversationId: c.id, senderId: actor.userId, senderOrgId: actor.org.id };
-        const card = await this.chat.append(tx, { ...from, clientId: `srv:rfq:${rfq.id}`, kind: 'RFQ', refId: rfq.id });
+        const card = await this.chat.append(tx, { ...from, clientId: `srv:rfq:${rfq.id}`, kind: 'RFQ', refId: rfq.id, text: input.title }, targets.get(supplierOrgId));
         const details = await this.chat.append(tx, { ...from, clientId: `srv:rfq-details:${rfq.id}`, kind: 'TEXT', text: input.details }, targets.get(supplierOrgId));
         if (Object.keys(fields).length) specIds.push((await tx.specRevision.create({ data: { conversationId: c.id, version: 1, fields, locale: input.locale, createdById: actor.userId }, select: { id: true } })).id);
         sent.push({ conversationId: c.id, supplierOrgId, messageIds: [card.id, details.id] });

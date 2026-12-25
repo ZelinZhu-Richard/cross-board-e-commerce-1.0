@@ -1,1 +1,457 @@
-{}
+{
+  "gate": {
+    "supplierTitle": "此页面供采购使用",
+    "supplierBody": "{company} 是供应商账户，没有购物车、结算和收藏功能。如需向其他供应商采购，请另行注册买家账户。",
+    "supplierAction": "查看销售订单",
+    "noCompanyTitle": "需要企业账户",
+    "noCompanyBody": "当前登录的账户没有关联买家企业，因此没有可显示的内容。",
+    "adminTitle": "您当前以管理员身份登录",
+    "adminBody": "管理员账户不参与买卖。您可以前往平台管理，或查看全部订单。",
+    "adminAction": "进入平台管理",
+    "ordersAction": "查看全部订单",
+    "home": "去逛市场"
+  },
+  "kinds": {
+    "RETAIL": "零售",
+    "SAMPLE": "样品",
+    "WHOLESALE": "批发"
+  },
+  "statuses": {
+    "AWAITING_PAYMENT": "待付款",
+    "IN_PROGRESS": "进行中",
+    "SHIPPED": "已发货",
+    "DELIVERED": "已签收",
+    "CANCELLED": "已取消"
+  },
+  "cart": {
+    "title": "购物车",
+    "lines": "{count, number} 项商品，来自 {suppliers, number} 家供应商",
+    "emptyTitle": "购物车是空的",
+    "emptyBody": "零售、批发和样品都可以加入购物车。来图定制请先与供应商沟通。",
+    "browse": "去逛市场",
+    "seeOrders": "查看我的订单",
+    "ask": "咨询供应商",
+    "priceKind": {
+      "RETAIL": "零售价",
+      "WHOLESALE": "批发价",
+      "SAMPLE": "样品"
+    },
+    "wholesaleFrom": "购买 {count, number} 件及以上？查看阶梯价。",
+    "each": "/件",
+    "quantityOf": "{title} 的数量",
+    "less": "{title} 减少一件",
+    "more": "{title} 增加一件",
+    "removeLine": "移除 {title}",
+    "removed": "已从购物车移除",
+    "badQuantity": "请输入不小于 1 的整数。",
+    "sampleLimit": "每款样品最多 {count} 件。",
+    "tooMany": "数量过大。",
+    "notSaved": "该数量尚未保存。",
+    "issues": {
+      "belowMoq": "{count, number} 件起订，同一商品的不同颜色和尺码合并计算。",
+      "raise": "改为 {count, number} 件",
+      "outOfStock": "库存仅剩 {count, number} 件。",
+      "lower": "改为 {count, number} 件",
+      "soldOut": "已售罄。请移除，或咨询供应商何时补货。",
+      "unavailable": "该商品已下架，请移除后继续。",
+      "similar": "查看该供应商的其他商品"
+    },
+    "goods": "货款",
+    "shipping": "运费",
+    "shippingFree": "包邮",
+    "shippingAgreed": "与供应商商定",
+    "wholesaleShipping": "合计不含批发商品的运费，需与供应商另行商定。",
+    "total": "合计",
+    "updating": "正在更新合计",
+    "summary": "订单汇总",
+    "perSupplier": "每家供应商单独生成订单，分别付款和发货。",
+    "needsFixing": "需处理",
+    "blockedSome": "有 {count, number} 笔订单需先处理标出的商品才能下单，其余可先结算。",
+    "blockedAll": "请先处理标出的商品。",
+    "checkout": "去结算",
+    "simulated": "付款为模拟，无需银行卡，也不会扣款。"
+  },
+  "address": {
+    "fields": {
+      "label": "地址名称",
+      "country": "国家或地区",
+      "recipient": "收货人",
+      "phone": "电话",
+      "line1": "详细地址",
+      "line2": "楼栋、单元、门牌号",
+      "city": "城市",
+      "region": "省/州",
+      "postalCode": "邮政编码"
+    },
+    "labelHint": "例如“仓库”，仅您可见。",
+    "phoneHint": "承运商可能会拨打此号码。",
+    "chooseCountry": "请选择",
+    "errors": {
+      "required": "请填写此项。",
+      "short": "内容过短，请检查。",
+      "long": "内容过长。"
+    },
+    "default": "默认",
+    "new": "使用新地址",
+    "save": "保存此地址，方便下次使用"
+  },
+  "checkout": {
+    "title": "结算",
+    "backToCart": "返回购物车",
+    "shipTo": "收货地址",
+    "saved": "已保存的地址",
+    "yourOrder": "本次订单（{count, number} 笔）",
+    "include": "本次下单",
+    "includeName": "本次向{name}下单",
+    "leftInCart": "保留在购物车",
+    "blocked": "暂时无法下单",
+    "blockedBody": "其中有商品缺货、未达起订量或已下架。处理之前会一直保留在购物车中。",
+    "fix": "去购物车处理",
+    "summary": "应付金额",
+    "nothing": "请至少选择一笔订单。",
+    "simulatedTitle": "付款为模拟",
+    "simulatedBody": "当前为测试版本：不会要求填写银行卡，不会产生资金往来，也不会实际发货。下单后，请在订单页面登记模拟付款。",
+    "place": "提交订单（{count, number} 笔）",
+    "placing": "正在提交订单",
+    "placedOne": "订单已提交",
+    "placedMany": "已提交 {count} 笔订单，请分别付款。",
+    "changedTitle": "提交前金额发生了变化",
+    "changedBody": "订单尚未提交。请核对新的金额，确认无误后重新提交。",
+    "changedRow": "{name}：原为 {before}，现为 {after}",
+    "stockTitle": "购物车中有商品已无法购买",
+    "stockBody": "订单尚未提交。受影响的供应商已在下方标出，您可以去购物车处理，或先提交其余订单。",
+    "networkTitle": "未能确认订单是否提交成功",
+    "networkBody": "网络中断。请再次点击提交：即使上次已成功，也不会重复下单。",
+    "fixAddress": "请检查标出的地址信息。",
+    "was": "原为 {price}"
+  },
+  "orders": {
+    "title": "我的订单",
+    "sellingTitle": "销售订单",
+    "allTitle": "全部订单",
+    "count": "共 {count, number} 笔订单",
+    "filter": "订单状态",
+    "columns": {
+      "order": "订单",
+      "supplier": "供应商",
+      "buyer": "买家",
+      "status": "状态",
+      "placed": "下单日期",
+      "total": "金额"
+    },
+    "more": "另有 {count, number} 项",
+    "emptyTitle": "还没有订单",
+    "emptyBuying": "从购物车提交的订单，以及在聊天中接受的报价，都会显示在这里。",
+    "emptySelling": "买家下单或接受您的报价后，订单会显示在这里。",
+    "emptyFilter": "没有该状态的订单",
+    "showAll": "显示全部订单",
+    "payNext": "等待您付款",
+    "confirmNext": "收货后请确认"
+  },
+  "steps": {
+    "PLACED": {
+      "done": "已下单",
+      "next": "下单"
+    },
+    "PAID": {
+      "done": "已付款（模拟）",
+      "next": "首笔付款"
+    },
+    "DESIGN_APPROVED": {
+      "done": "设计稿已确认投产",
+      "next": "确认设计稿"
+    },
+    "SAMPLE_PRODUCTION": {
+      "done": "开始打样",
+      "next": "打样"
+    },
+    "SAMPLE_APPROVED": {
+      "done": "样品已确认",
+      "next": "确认样品"
+    },
+    "PRODUCTION": {
+      "done": "大货投产",
+      "next": "大货生产"
+    },
+    "INSPECTION": {
+      "done": "开始质检",
+      "next": "质检"
+    },
+    "PACKING": {
+      "done": "开始包装",
+      "next": "包装"
+    },
+    "SHIPPED": {
+      "done": "已发货",
+      "next": "发货"
+    },
+    "DELIVERED": {
+      "done": "已签收",
+      "next": "确认收货"
+    },
+    "CANCELLED": {
+      "done": "订单已取消",
+      "next": "订单已取消"
+    },
+    "REFUNDED": {
+      "done": "已退款（模拟）",
+      "next": "已退款（模拟）"
+    }
+  },
+  "payments": {
+    "title": "付款",
+    "labels": {
+      "FULL": "全款",
+      "DEPOSIT": "定金",
+      "BEFORE_SHIPMENT": "发货前付款",
+      "BALANCE": "尾款"
+    },
+    "status": {
+      "DUE": "待付",
+      "PAID": "已付",
+      "REFUNDED": "已退款",
+      "VOID": "已关闭"
+    },
+    "simulated": "模拟",
+    "simulatedNote": "此处的付款均为模拟，不产生资金往来。",
+    "pay": "支付 {amount}（模拟）",
+    "payNow": "立即付款（模拟）",
+    "confirmTitle": "确认登记这笔付款？",
+    "confirmBody": "这是模拟付款，不会扣款，也没有资金往来，但订单会按已付款继续推进。",
+    "done": "模拟付款已登记",
+    "earlierFirst": "请先支付前一笔款项。"
+  },
+  "order": {
+    "back": "全部订单",
+    "number": "订单 {number}",
+    "placedOn": "下单日期",
+    "fromQuote": "来自报价单 {number}",
+    "supplier": "供应商",
+    "buyer": "买家",
+    "openChat": "打开会话",
+    "askSupplier": "咨询供应商",
+    "again": "再次购买",
+    "againDone": "已按当前价格加入购物车",
+    "againGone": "该订单中的商品均已下架。",
+    "noChatYet": "买家尚未就此订单发起会话。",
+    "progress": "订单进度",
+    "by": "操作人：{name}",
+    "whoBuyer": "由买家操作",
+    "whoSupplier": "由供应商操作",
+    "whoYou": "由您操作",
+    "ifDesign": "仅适用于附有设计稿的订单",
+    "readyAround": "计划 {date} 前后完工（自首笔付款起 {days, number} 天）。",
+    "leadTime": "生产周期为首笔付款后 {days, number} 天。",
+    "copyTracking": "复制运单号",
+    "items": "商品明细",
+    "columns": {
+      "item": "商品",
+      "quantity": "数量",
+      "unit": "单价",
+      "total": "金额"
+    },
+    "agreed": "约定的要求",
+    "agreedBody": "以下为订单生成时双方确认的内容。",
+    "design": "已确认的设计稿",
+    "goods": "货款",
+    "shipping": "运费",
+    "notIncluded": "不含",
+    "total": "订单总额",
+    "feeKinds": {
+      "MOLD": "模具费",
+      "SAMPLE": "打样费",
+      "PACKAGING": "包装费",
+      "CUSTOM": "其他费用"
+    },
+    "deliverTo": "收货地址",
+    "noAddressBuyer": "尚未填写收货地址，填写后供应商才能发货。",
+    "noAddressSupplier": "买家尚未填写收货地址，填写后您即可发货。",
+    "noAddressAdmin": "买家尚未填写收货地址。",
+    "addAddress": "添加地址",
+    "changeAddress": "修改地址",
+    "addressTitle": "收货地址",
+    "addressSaved": "地址已保存",
+    "saveAddress": "使用此地址",
+    "cancel": "取消订单",
+    "cancelTitle": "确认取消此订单？",
+    "cancelBuyer": "取消原因会告知供应商。已付款项将标记为已退款；与付款一样，退款也是模拟的。",
+    "cancelSupplier": "取消原因会告知买家。已付款项将标记为已退款；与付款一样，退款也是模拟的。",
+    "reason": "取消原因",
+    "reasonShort": "请简要说明原因，便于对方了解情况。",
+    "keep": "保留订单",
+    "cancelDone": "订单已取消",
+    "cancelledBecause": "原因：{reason}",
+    "adminView": "您正以管理员身份查看此订单。只有买卖双方可以操作，其会话、订单要求和设计稿不对管理员开放。"
+  },
+  "move": {
+    "mine": {
+      "PAY": "{label}待支付",
+      "ADDRESS": "请填写收货地址",
+      "DESIGN_APPROVED": "请确认设计稿投产",
+      "SAMPLE_PRODUCTION": "可以开始打样",
+      "SAMPLE_APPROVED": "请确认样品",
+      "PRODUCTION": "可以开始大货生产",
+      "INSPECTION": "可以开始质检",
+      "PACKING": "可以开始包装",
+      "SHIPPED": "可以发货",
+      "DELIVERED": "请确认收货"
+    },
+    "other": {
+      "PAY": "等待{name}支付首笔款项",
+      "PAY_LATER": "等待{name}付款，付清后才能发货",
+      "BALANCE": "{name}还有尾款未付",
+      "ADDRESS": "等待{name}填写收货地址，填写后才能发货",
+      "DESIGN_APPROVED": "等待{name}确认设计稿",
+      "SAMPLE_PRODUCTION": "等待{name}打样",
+      "SAMPLE_APPROVED": "{name}正在确认样品",
+      "PRODUCTION": "等待{name}开始大货生产",
+      "INSPECTION": "{name}正在生产，完工后质检",
+      "PACKING": "接下来由{name}包装",
+      "SHIPPED": "接下来由{name}发货",
+      "DELIVERED": "运输途中，等待{name}确认收货"
+    },
+    "designUnknown": "已付款，下一步为确认设计稿或打样。",
+    "body": {
+      "PAY": "付款登记后，供应商即开始备货。",
+      "PAY_LATER": "付款登记后即可发货。",
+      "BALANCE": "货物已签收，这是最后一笔款项。",
+      "ADDRESS": "供应商已准备发货，需要您提供收货地址。",
+      "DESIGN_APPROVED": "请再核对一遍下方的设计稿，供应商将严格按图生产。",
+      "SAMPLE_PRODUCTION": "买家会看到已开始打样。如无需打样，可说明原因后直接投产。",
+      "SAMPLE_PRODUCTION_ONLY": "买家会看到已开始打样。",
+      "SAMPLE_APPROVED": "可以在会话中索取照片，或等收到实物后再确认。大货以您确认的样品为准，投产后订单不能取消。",
+      "PRODUCTION": "买家已确认样品。投产后订单不能取消。",
+      "INSPECTION": "请在完工后操作。附上简短的检验说明，买家会更放心。",
+      "PACKING": "买家会看到货物正在包装。",
+      "SHIPPED": "请准备好承运商和运单号。",
+      "DELIVERED": "请先验货再确认。确认后订单完成，您可以评价商品。"
+    },
+    "act": {
+      "ADDRESS": "添加地址",
+      "DESIGN_APPROVED": "确认设计稿",
+      "SAMPLE_PRODUCTION": "开始打样",
+      "SAMPLE_APPROVED": "确认样品",
+      "PRODUCTION": "开始生产",
+      "INSPECTION": "开始质检",
+      "PACKING": "开始包装",
+      "SHIPPED": "填写发货信息",
+      "DELIVERED": "确认收货"
+    },
+    "skipSample": "免打样",
+    "skipTitle": "不打样，直接投产？",
+    "skipBody": "买家会看到您填写的原因。生产随即开始，订单不能再取消。",
+    "skipReason": "免打样原因",
+    "skipExample": "买家已在上一单确认过样品。",
+    "skipRequired": "请说明为何无需打样。",
+    "note": "给对方的备注",
+    "noteHint": "按原文显示在订单进度中，不会自动翻译。",
+    "carrier": "承运商",
+    "carrierExample": "顺丰速运",
+    "trackingNumber": "运单号",
+    "required": "请填写此项。",
+    "shipConfirm": "确认发货",
+    "deliverTitle": "货物都收到了吗？",
+    "done": "订单已更新",
+    "doneTitle": "订单已完成",
+    "doneBuyer": "已签收，款项已付清。",
+    "doneBuyerReview": "已签收，款项已付清。欢迎评价商品，供其他买家参考。",
+    "doneSupplier": "已签收，款项已付清。",
+    "cancelledTitle": "此订单已取消",
+    "outdated": "打开窗口后订单状态已变化，请关闭窗口重新查看。"
+  },
+  "review": {
+    "write": "写评价",
+    "done": "已评价",
+    "title": "评价商品",
+    "public": "其他买家会看到您的评价和部分姓名，评价会翻译给另一种语言的读者。",
+    "rating": "评分",
+    "stars": "{count} 星",
+    "words": {
+      "1": "差",
+      "2": "一般",
+      "3": "尚可",
+      "4": "好",
+      "5": "很好"
+    },
+    "body": "有哪些信息值得其他买家了解？",
+    "example": "走线均匀，帆布厚实，颜色与图片一致。",
+    "needRating": "请选择评分。",
+    "needBody": "请写几句评价。",
+    "send": "发布评价",
+    "sent": "感谢您的评价，已显示在商品页。",
+    "already": "贵公司已有同事评价过此订单中的该商品。"
+  },
+  "saved": {
+    "title": "收藏",
+    "products": "商品",
+    "suppliers": "供应商",
+    "emptyTitle": "还没有收藏",
+    "emptyBody": "点击商品或供应商上的心形图标即可收藏，方便日后查找。",
+    "noProducts": "还没有收藏商品，点击商品上的心形图标即可收藏。",
+    "noSuppliers": "还没有收藏供应商，点击供应商上的心形图标即可收藏。",
+    "browse": "浏览商品",
+    "browseSuppliers": "查找供应商"
+  },
+  "dashboard": {
+    "title": "工作台",
+    "waiting": "{count, number} 项待您处理",
+    "clear": "目前没有待办事项",
+    "clearBody": "待答复的报价、待付款项和待确认的收货会显示在这里。",
+    "need": {
+      "QUOTE": "答复{name}的报价",
+      "PAY": "向{name}付款",
+      "ADDRESS": "为{name}的订单填写收货地址",
+      "DESIGN_APPROVED": "确认{name}订单的设计稿",
+      "SAMPLE_APPROVED": "确认{name}的样品",
+      "DELIVERED": "确认收到{name}的货物"
+    },
+    "quoteLine": "报价单 {number}，有效期至 <when></when>",
+    "act": {
+      "QUOTE": "查看报价",
+      "PAY": "付款（模拟）",
+      "ADDRESS": "填写地址",
+      "DESIGN_APPROVED": "查看设计稿",
+      "SAMPLE_APPROVED": "去确认",
+      "DELIVERED": "确认收货"
+    },
+    "active": "进行中的订单",
+    "noActive": "暂无进行中的订单",
+    "noActiveBody": "从购物车或报价单生成的订单，在签收之前都会显示在这里。",
+    "allOrders": "全部订单",
+    "stepOf": "第 {step} 步，共 {steps} 步",
+    "spend": "每月付款",
+    "spendNote": "近六个月，以 {currency} 计，不含已退款项。其他货币按参考汇率折算。",
+    "spend30": "近 30 天共 {amount}",
+    "spendTable": "以表格显示",
+    "month": "月份",
+    "paid": "已付金额",
+    "noSpend": "您的付款会按月汇总在这里。",
+    "requests": "进行中的询价",
+    "requestsEmpty": "暂无进行中的询价。填写一次需求，即可请多家供应商报价。",
+    "newRequest": "发布询价",
+    "allRequests": "全部询价单",
+    "quotesIn": "已询 {suppliers, number} 家供应商，收到 {quotes, number} 份报价",
+    "best": "最低总价",
+    "designs": "设计稿",
+    "designsEmpty": "还没有设计稿，可在与供应商的会话中新建。",
+    "allDesigns": "全部设计稿",
+    "chats": "最近会话",
+    "chatsEmpty": "还没有会话。打开任一商品即可咨询供应商。",
+    "allChats": "全部消息",
+    "unread": "{count} 条未读消息",
+    "noText": {
+      "FILE": "附件",
+      "PRODUCT": "商品",
+      "RFQ": "询价",
+      "SPEC": "要求已更新",
+      "QUOTE": "报价",
+      "SAMPLE_REQUEST": "索样申请",
+      "DESIGN": "设计稿",
+      "ORDER": "订单",
+      "SYSTEM": "进度更新",
+      "TEXT": "消息"
+    },
+    "startTitle": "从一件商品或一个问题开始",
+    "startBody": "可以先买一件，也可以把同一需求发给多家供应商比价。您发起的所有事项都会显示在这里。"
+  }
+}

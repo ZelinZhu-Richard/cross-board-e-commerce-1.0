@@ -122,7 +122,8 @@ export class AuthService {
       await this.prisma.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT "orgId" FROM "SupplierProfile" WHERE "orgId" = ${orgId} FOR UPDATE`;
         const org = await tx.organization.findUniqueOrThrow({ where: { id: orgId } });
-        const names = { ...text(org.names), [actor.locale]: companyName };
+        // A supplier keeps a name per language. A buyer has one name, so an old one in the other language must not linger.
+        const names = { ...(org.type === 'SUPPLIER' ? text(org.names) : {}), [actor.locale]: companyName };
         if (org.name === companyName && text(org.names)[actor.locale] === companyName) return;
         await tx.organization.update({ where: { id: orgId }, data: { name: companyName, names } });
         // The badge was given to a name that was checked. A new name has to be checked again.

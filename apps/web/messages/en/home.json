@@ -1,1 +1,100 @@
-{}
+{
+  "visitor": {
+    "title": "Talk to the factory in your own language",
+    "body": "Buy bags, hats, shirts and shoes one at a time, by the thousand, or made to your design. You write in English, the factory reads Chinese, and every quantity, price and date is checked in both.",
+    "browse": "Browse products",
+    "request": "Request quotes",
+    "sell": "Sell on {brand}"
+  },
+  "buyer": {
+    "title": "Hello, {name}",
+    "body": "No new messages. Pick up where you left off, or ask suppliers for a price.",
+    "unread": "{count, plural, one {You have # unread message.} other {You have # unread messages.}}",
+    "messages": "Open messages",
+    "request": "Request quotes"
+  },
+  "supplier": {
+    "body": "This is what buyers are waiting for. They write in their language, you read and answer in yours.",
+    "bodyNew": "List your first product so buyers can find you. You can write it in one language and check the translation before it goes live.",
+    "products": "Manage products",
+    "addFirst": "Add your first product",
+    "storefront": "See your storefront",
+    "dashboard": "Dashboard",
+    "work": {
+      "reply": "{count, plural, =0 {No buyer is waiting for a reply} one {buyer is waiting for your reply} other {buyers are waiting for your reply}}",
+      "quotes": "{count, plural, =0 {No open quotes} one {quote is still open} other {quotes are still open}}",
+      "orders": "{count, plural, =0 {No orders in progress} one {order in progress} other {orders in progress}}",
+      "stock": "{count, plural, one {item is running low} other {items are running low}}"
+    },
+    "left": "{count, plural, =0 {sold out} other {# left}}",
+    "noOverview": "Your work list could not be loaded. Open the dashboard to see it.",
+    "newest": "New on the marketplace",
+    "newestBody": "What other suppliers listed most recently, at trade prices.",
+    "newestAll": "See all new products",
+    "others": "Other suppliers here",
+    "othersBody": "See how they present their work to buyers."
+  },
+  "exchange": {
+    "title": "One conversation, two languages, the same figures",
+    "titleSupplier": "You and the buyer, each in your own language",
+    "example": "Example",
+    "buyer": "Maya",
+    "supplier": "Lin Wei",
+    "languages": { "en": "English", "zh": "Chinese" },
+    "wrote": "{name} wrote in {language}",
+    "read": "{name} reads in {language}",
+    "twin": "In {language}: {figure}",
+    "ask": "Ask about this cap",
+    "quote": "The quote they both see",
+    "quantity": "Quantity",
+    "each": "Each",
+    "total": "Total",
+    "production": "Production",
+    "honest": "Maya and Lin Wei are invented. The marked figures were matched by the same check that runs on every chat message.",
+    "honestProduct": "Maya and Lin Wei are invented; the cap is listed here by a demo company. The marked figures were matched by the same check that runs on every chat message."
+  },
+  "recent": { "title": "You looked at" },
+  "suggested": {
+    "title": "Suggested for you",
+    "body": "From the categories you looked at or saved.",
+    "bodyNew": "The best rated products so far. This changes as you look around.",
+    "all": "See all products"
+  },
+  "categories": {
+    "title": "What people make here",
+    "count": "{count, number}"
+  },
+  "now": {
+    "title": "In stock, buy one today",
+    "body": "Ready to ship in any quantity, from a single piece.",
+    "all": "See everything in stock"
+  },
+  "bulk": {
+    "title": "Biggest savings in bulk",
+    "body": "The price of each piece falls as the order grows.",
+    "all": "See all bulk prices",
+    "product": "Product",
+    "first": "Price at minimum",
+    "best": "Lowest price"
+  },
+  "custom": {
+    "title": "Have it made to your design",
+    "body": "Say what you want. Suppliers who can make it answer in the chat. You can ask for a sample and a quote before you order anything.",
+    "describe": "What should be made?",
+    "placeholder": "300 canvas totes, natural, with our logo in navy on one side",
+    "send": "Request quotes",
+    "start": "Or start from a product and change it.",
+    "all": "See what can be customized"
+  },
+  "makers": {
+    "title": "Who you would be talking to",
+    "body": "Every supplier has a storefront and can be reached in the chat.",
+    "all": "See all suppliers",
+    "since": "Since {year}"
+  },
+  "sell": {
+    "title": "Do you make bags, hats, shirts or shoes?",
+    "body": "Open a storefront, list your products in Chinese or English, and answer buyers in the language you work in.",
+    "action": "Open a storefront"
+  }
+}

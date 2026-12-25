@@ -47,7 +47,8 @@ export interface FileView { id: string; url: string; name: string; mime: string;
 /** Live content for card messages, joined by the server from the record itself. */
 export type MessageCard =
   | { type: 'PRODUCT'; product: { id: string; slug: string; title: LocalizedText; image: ImageView | null; moq: number } | null }
-  | { type: 'RFQ'; rfq: RfqCardView | null }
+  /** The message text is the title, translated like any other. */
+  | { type: 'RFQ'; rfq: RfqCardView | null; fieldTranslations: SpecView['translations'] }
   | { type: 'SPEC'; spec: SpecView | null; changed: (keyof SpecFields)[] }
   | { type: 'QUOTE'; quote: QuoteView | null; version: number }
   | { type: 'SAMPLE_REQUEST'; productTitle: LocalizedText; quantity: number; note: string | null }

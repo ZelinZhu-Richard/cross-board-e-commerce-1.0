@@ -268,7 +268,13 @@ describe('query counts', () => {
     if (process.env.TEST_LOG) process.stderr.write(`${JSON.stringify(seen)}\n`);
     // An empty page skips loading its relations, so a few statements more is not growth per row.
     for (const [name, [few, lots]] of Object.entries(seen)) expect(lots - few, `${name} ${few} -> ${lots}`).toBeLessThanOrEqual(6);
-    for (const path of ['/admin/products', '/admin/users', '/admin/suppliers', '/admin/reports', '/admin/audit']) expect(await cost(path, admin), path).toBeLessThanOrEqual(9);
+    for (const path of ['/admin/products', '/admin/users', '/admin/suppliers', '/admin/audit']) expect(await cost(path, admin), path).toBeLessThanOrEqual(9);
+    // Each kind of reported thing is one lookup, however many reports there are.
+    const reports = (n: number) => Promise.all(many.slice(0, n).map((p) => light.post('/reports', { targetType: 'PRODUCT', targetId: p.id, reason: 'SPAM' }).expect(201)));
+    await reports(1);
+    const one = await cost('/admin/reports', admin);
+    await reports(many.length);
+    expect(await cost('/admin/reports', admin)).toBeLessThanOrEqual(one);
     expect(await cost('/home', buyer)).toBeLessThanOrEqual(75);
   });
 });

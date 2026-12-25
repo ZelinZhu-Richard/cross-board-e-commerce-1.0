@@ -177,5 +177,5 @@ export interface RfqCardView { id: string; number: string; title: string; detail
 export interface RfqRow extends RfqCardView { createdAt: string; suppliers: number; quotes: number; bestTotal: { amount: number; currency: Currency } | null }
 export interface RfqDetail extends RfqCardView {
   createdAt: string;
-  responses: { conversationId: string; supplier: { id: string; slug: string; name: string; names: LocalizedText; country: string; verified: boolean }; quote: QuoteView | null; replied: boolean }[];
+  responses: { conversationId: string; supplier: { id: string; slug: string; name: string; names: LocalizedText; country: string; verified: boolean; isDemo: boolean }; quote: QuoteView | null; replied: boolean }[];
 }

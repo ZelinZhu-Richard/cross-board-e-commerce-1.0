@@ -119,7 +119,8 @@ function SearchBox({ className }: { className?: string }) {
   const { mode } = usePreferences();
   const router = useRouter();
   const params = useSearchParams();
-  const current = params.get('q') ?? '';
+  const pathname = usePathname();
+  const current = pathname === '/market' ? (params.get('q') ?? '') : '';
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const q = String(new FormData(e.currentTarget).get('q') ?? '').trim();

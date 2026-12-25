@@ -178,10 +178,16 @@ describe('reports', () => {
 
   it('accepts only things the reporter can see', async () => {
     const c = await buyer.post('/conversations', { supplierOrgId: supplier.me.org!.id, clientId: randomUUID(), text: 'Hello' });
-    const messageId = (await buyer.get(`/conversations/${c.body.id}/messages`)).body.items[0].id;
+    const { id: messageId, text } = (await buyer.get(`/conversations/${c.body.id}/messages`)).body.items[0];
     const report = (u: Pick<TestUser, 'post'>, more: object) => u.post('/reports', { targetType: 'MESSAGE', targetId: messageId, reason: 'ABUSE', ...more });
     expect((await report(admin, {})).status).toBe(404);
     expect((await report(supplier, {})).status).toBe(201);
+    // The administrator sees that one message and who wrote it, and no more of the conversation.
+    await supplier.post(`/conversations/${c.body.id}/messages`, { clientId: randomUUID(), text: 'Something said in private' }).expect(201);
+    const all = await admin.get('/admin/reports');
+    expect((all.body as AdminReportRow[]).find((r) => r.targetId === messageId)?.target).toMatchObject({ text, person: buyer.me.name, name: buyer.me.org!.name, slug: null });
+    expect(JSON.stringify(all.body)).not.toContain('Something said in private');
+    expect((await admin.get(`/conversations/${c.body.id}`)).status).toBe(404);
     expect((await report(buyer, { targetType: 'PRODUCT', targetId: (await product('DRAFT')).id })).status).toBe(404);
     expect((await report(buyer, { targetType: 'REVIEW', targetId: 'missing' })).status).toBe(404);
     expect((await report(buyer, { reason: 'BORED' })).status).toBe(400);

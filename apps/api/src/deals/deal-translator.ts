@@ -66,7 +66,7 @@ export class DealTranslator {
   }
 
   private async specs(ids: string[], batch: Batch) {
-    const rows = await this.prisma.specRevision.findMany({ where: { id: { in: ids } }, include: { conversation: { select: { buyerOrgId: true, supplierOrgId: true } } } });
+    const rows = await this.prisma.specRevision.findMany({ where: { id: { in: ids } }, include: { conversation: { select: { buyerOrgId: true, supplierOrgId: true, rfqId: true } } } });
     await Promise.all(rows.map(async (row) => {
       const readers = await this.sideReaders(row.conversation);
       const fields = row.fields as SpecFields;
@@ -86,7 +86,8 @@ export class DealTranslator {
       }));
       if (!added) return;
       await this.prisma.specRevision.update({ where: { id: row.id }, data: { translations } });
-      await this.chat.changed(row.conversationId, [row.id]);
+      // Version 1 may have come with a request, whose card shows the same fields.
+      await this.chat.changed(row.conversationId, [row.id, ...(row.version === 1 && row.conversation.rfqId ? [row.conversation.rfqId] : [])]);
     }));
   }
 

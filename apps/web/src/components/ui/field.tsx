@@ -35,7 +35,7 @@ export function Select({ className, children, ...p }: ComponentProps<'select'>) 
 }
 export function Checkbox({ label, className, ...p }: Omit<ComponentProps<'input'>, 'type'> & { label: ReactNode }) {
   return (
-    <label className={cn('flex min-h-8 cursor-pointer items-center gap-2.5 text-sm', className)}>
+    <label className={cn('flex min-h-10 cursor-pointer items-center gap-2.5 text-sm', className)}>
       <input type="checkbox" className="size-4.5 shrink-0 accent-navy" {...p} />
       <span>{label}</span>
     </label>

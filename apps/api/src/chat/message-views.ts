@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { extractFigures, type Figure, type Locale, type MessageCard, type MessageKind, type MessageView, type SpecFields, type SystemEvent, type TranslationView } from '@zelo/shared';
+import { extractFigures, type Figure, type Locale, type MessageCard, type MessageKind, type MessageView, type SpecFields, type SpecView, type SystemEvent, type TranslationView } from '@zelo/shared';
 import { PrismaService } from '../core/prisma.js';
 import { asLocale, imageView, text, titleOf } from '../core/views.js';
 import { designInclude, designView, quoteInclude, quoteView, rfqCardView, specView, type People } from '../deals/deal-views.js';
@@ -50,6 +50,8 @@ export class MessageViews {
       some(refs('DESIGN'), (ids) => p.designVersion.findMany({ where: { id: { in: ids } }, select: { id: true, design: { include: designInclude } } })),
       some(refs('ORDER'), (ids) => p.order.findMany({ where: { id: { in: ids } }, select: { id: true, number: true, status: true, total: true, currency: true } })),
     ]);
+    // A request's details became version 1 of the details sheet, which is where their translations are.
+    const firstSheets = await some(rows.filter((r) => r.kind === 'RFQ').map((r) => r.conversationId), (ids) => p.specRevision.findMany({ where: { conversationId: { in: ids }, version: 1 }, select: { conversationId: true, translations: true } }));
     const orgIds = [...new Set(rows.flatMap((r) => [r.conversation.buyerOrgId, r.conversation.supplierOrgId]))];
     const { names, orgOf } = await this.people([
       ...specs.map((s) => s.createdById), ...quotes.flatMap((q) => q.revisions.map((r) => r.createdById)), ...versions.flatMap((v) => v.design.versions.map((x) => x.createdById)),
@@ -64,7 +66,7 @@ export class MessageViews {
       switch (r.kind) {
         case 'PRODUCT': { const x = maps.product.get(id); return { type: 'PRODUCT', product: x ? { id: x.id, slug: x.slug, title: titleOf(x.translations), image: imageView(x.images[0]), moq: x.moq } : null }; }
         case 'SAMPLE_REQUEST': { const x = maps.product.get(id); return { type: 'SAMPLE_REQUEST', productTitle: x ? titleOf(x.translations) : text(payload.title), quantity: Number(payload.quantity ?? 1), note: (payload.note as string | undefined) ?? null }; }
-        case 'RFQ': { const x = maps.rfq.get(id); return { type: 'RFQ', rfq: x ? rfqCardView(x) : null }; }
+        case 'RFQ': { const x = maps.rfq.get(id); return { type: 'RFQ', rfq: x ? rfqCardView(x) : null, fieldTranslations: (firstSheets.find((s) => s.conversationId === r.conversationId)?.translations ?? {}) as SpecView['translations'] }; }
         case 'SPEC': { const x = maps.spec.get(id); return { type: 'SPEC', spec: x ? specView(x, names, orgOf) : null, changed: (payload.changed as (keyof SpecFields)[] | undefined) ?? [] }; }
         case 'QUOTE': { const x = maps.quote.get(id); return { type: 'QUOTE', quote: x ? quoteView(x, names) : null, version: Number(payload.version ?? 1) }; }
         case 'DESIGN': {

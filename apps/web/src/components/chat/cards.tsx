@@ -63,7 +63,7 @@ export function Card({ card, message, onOpen }: { card: MessageCard; message: Me
     case 'RFQ': {
       const r = card.rfq;
       if (!r) return <Missing />;
-      return <div className={frame}><div className="flex items-start justify-between gap-3"><p className="font-semibold">{t('rfq')}</p><Badge>{r.number}</Badge></div><p className="mt-1 text-sm">{r.title}</p><SpecRows className="mt-3" fields={r.fields} only={SPEC_FIELDS.filter((f) => f !== 'notes')} />{r.closesAt && <p className="mt-3 text-xs text-steel">{t('answerBy')} <Time value={r.closesAt} /></p>}</div>;
+      return <div className={frame}><div className="flex items-start justify-between gap-3"><p className="font-semibold">{t('rfq')}</p><Badge>{r.number}</Badge></div>{!message.text && <p className="mt-1 text-sm">{r.title}</p>}<SpecRows className="mt-3" fields={r.fields} translations={card.fieldTranslations[locale]} only={SPEC_FIELDS.filter((f) => f !== 'notes')} />{r.closed ? <p className="mt-3 text-sm font-medium">{t('rfqClosed')}</p> : r.closesAt && <p className="mt-3 text-xs text-steel">{t('answerBy')} <Time value={r.closesAt} /></p>}</div>;
     }
     case 'SPEC': {
       const s = card.spec;

@@ -119,7 +119,8 @@
       "SHIPPED": "Shipped",
       "DELIVERED": "Delivered",
       "CANCELLED": "Cancelled"
-    }
+    },
+    "rfqClosed": "The buyer closed this request. It no longer takes quotes."
   },
   "stages": {
     "PLACED": "Order placed",

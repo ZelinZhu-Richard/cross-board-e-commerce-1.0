@@ -30,7 +30,9 @@ export interface AdminProductRow { id: string; slug: string; title: LocalizedTex
 export const blockSchema = z.object({ blocked: z.boolean(), reason: z.string().trim().max(500).optional() });
 export interface AdminUserRow { id: string; name: string; email: string; orgName: string | null; orgType: string | null; disabled: boolean; createdAt: string }
 export const disableSchema = z.object({ disabled: z.boolean() });
-export interface AdminReportRow { id: string; reporter: string; targetType: string; targetId: string; reason: string; detail: string | null; resolved: boolean; createdAt: string }
+/** What a report is about. `text` is the review or the one reported message; `person` wrote it. Null when it is gone. */
+export interface ReportTarget { names: LocalizedText; name: string; slug: string | null; visible: boolean; orgId: string | null; person: string | null; text: string | null }
+export interface AdminReportRow { id: string; reporter: string; targetType: string; targetId: string; target: ReportTarget | null; reason: string; detail: string | null; resolved: boolean; createdAt: string }
 export interface AuditRow { id: string; actor: string | null; action: string; target: string | null; detail: Record<string, unknown>; createdAt: string }
 export const REPORT_REASONS = ['SPAM', 'FRAUD', 'COUNTERFEIT', 'ABUSE', 'OTHER'] as const;
 export const reportSchema = z.object({ targetType: z.enum(['PRODUCT', 'SUPPLIER', 'MESSAGE', 'REVIEW']), targetId: z.string().min(1).max(64), reason: z.enum(REPORT_REASONS), detail: z.string().trim().max(1000).optional() });

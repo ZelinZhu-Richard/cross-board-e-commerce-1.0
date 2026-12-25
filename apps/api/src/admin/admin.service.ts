@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { Injectable, Logger } from '@nestjs/common';
-import { pickText, type AdminProductRow, type AdminReportRow, type AdminSupplierRow, type AdminUserRow, type AuditRow, type decisionSchema, type LocalizedText, type NotificationType, type VerificationStatus } from '@zelo/shared';
+import { pickText, type AdminProductRow, type AdminReportRow, type AdminSupplierRow, type AdminUserRow, type AuditRow, type decisionSchema, type LocalizedText, type NotificationType, type ReportTarget, type VerificationStatus } from '@zelo/shared';
 import type { z } from 'zod';
 import type { Actor } from '../auth/session.js';
 import { cleanQuery } from '../catalog/text-match.js';
@@ -125,8 +125,33 @@ export class AdminService {
   /** Open reports first, newest first within each half. */
   async reports(): Promise<AdminReportRow[]> {
     const rows = await this.prisma.report.findMany({ orderBy: [{ resolvedAt: { sort: 'desc', nulls: 'first' } }, { createdAt: 'desc' }], take: LIST_MAX });
-    const names = await this.names(rows.map((r) => r.reporterId));
-    return rows.map((r) => ({ id: r.id, reporter: names.get(r.reporterId) ?? '', targetType: r.targetType, targetId: r.targetId, reason: r.reason, detail: r.detail, resolved: r.resolvedAt !== null, createdAt: r.createdAt.toISOString() }));
+    const [names, targets] = await Promise.all([this.names(rows.map((r) => r.reporterId)), this.targets(rows)]);
+    return rows.map((r) => ({ id: r.id, target: targets.get(r.targetId) ?? null, reporter: names.get(r.reporterId) ?? '', targetType: r.targetType, targetId: r.targetId, reason: r.reason, detail: r.detail, resolved: r.resolvedAt !== null, createdAt: r.createdAt.toISOString() }));
+  }
+
+  /** Administrators cannot open conversations. The one message a participant chose to report is the exception. */
+  private async targets(rows: { targetType: string; targetId: string }[]): Promise<Map<string, ReportTarget>> {
+    const ids = (type: string) => rows.filter((r) => r.targetType === type).map((r) => r.targetId);
+    const p = this.prisma;
+    const product = { slug: true, status: true, orgId: true, translations: { select: { locale: true, title: true } } } as const;
+    const [products, orgs, reviews, messages] = await Promise.all([
+      p.product.findMany({ where: { id: { in: ids('PRODUCT') } }, select: { id: true, ...product } }),
+      p.organization.findMany({ where: { id: { in: ids('SUPPLIER') } }, select: { id: true, slug: true, name: true, names: true } }),
+      p.review.findMany({ where: { id: { in: ids('REVIEW') } }, select: { id: true, body: true, user: { select: { name: true } }, product: { select: product } } }),
+      p.message.findMany({ where: { id: { in: ids('MESSAGE') } }, select: { id: true, text: true, senderOrgId: true, sender: { select: { name: true } } } }),
+    ]);
+    const senders = new Map((await p.organization.findMany({ where: { id: { in: messages.flatMap((m) => m.senderOrgId ?? []) } }, select: { id: true, type: true, slug: true, name: true, names: true } })).map((o) => [o.id, o]));
+    const ofProduct = (x: Omit<(typeof products)[number], 'id'>) => { const names = titleOf(x.translations); return { names, name: names.en ?? names.zh ?? '', slug: x.slug, visible: x.status === 'PUBLISHED', orgId: x.orgId }; };
+    return new Map<string, ReportTarget>([
+      ...products.map((x) => [x.id, { ...ofProduct(x), person: null, text: null }] as const),
+      ...orgs.map((o) => [o.id, { names: text(o.names), name: o.name, slug: o.slug, visible: true, orgId: o.id, person: null, text: null }] as const),
+      ...reviews.map((r) => [r.id, { ...ofProduct(r.product), person: r.user.name, text: r.body }] as const),
+      ...messages.map((m) => {
+        const o = senders.get(m.senderOrgId ?? '');
+        const supplier = o?.type === 'SUPPLIER';
+        return [m.id, { names: text(o?.names), name: o?.name ?? '', slug: supplier ? o.slug : null, visible: supplier, orgId: supplier ? o.id : null, person: m.sender?.name ?? null, text: m.text }] as const;
+      }),
+    ]);
   }
 
   async resolve(actor: Actor, id: string) {

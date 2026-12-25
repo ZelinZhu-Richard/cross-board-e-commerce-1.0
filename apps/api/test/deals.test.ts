@@ -307,10 +307,14 @@ describe('rfqs', () => {
     const thread = await messages(supplier, id);
     expect(thread.map((m) => m.kind)).toEqual(['RFQ', 'TEXT']);
     expect(thread[0]!.card).toMatchObject({ type: 'RFQ', rfq: { number: r.number, title: r.title, closed: false } });
+    expect(thread[0]!.text).toBe(r.title);
     expect(thread[1]!.text).toBe('We need 1500 canvas totes with a printed logo');
     await until(async () => (await messages(supplier, id))[1]!.translations.zh?.status === 'DONE');
     const detail = await until(async () => { const d = (await supplier.get(`/conversations/${id}`)).body as ConversationDetail; return d.spec?.translations.zh?.product ? d : null; });
     expect(detail.spec).toMatchObject({ version: 1, fields: { product: 'Canvas tote', quantity: 1500 } });
+    // The request card is readable too: its title and its fields arrive in the supplier's language.
+    const asked = await until(async () => { const m = (await messages(supplier, id))[0]!; return m.translations.zh?.status === 'DONE' && m.card?.type === 'RFQ' && m.card.fieldTranslations.zh?.product ? m : null; });
+    expect(asked.text).toBe(r.title);
     expect(await notified(supplier, 'RFQ_RECEIVED', `/messages/${id}`)).toBe(1);
 
     // Nothing a supplier can read names another recipient, not even a language only the other one uses.
