@@ -1,5 +1,5 @@
 import { Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
-import { acceptQuoteSchema, quoteBodySchema, quoteDecisionSchema, quoteRevisionSchema, rfqSchema, saveSpecSchema } from '@zelo/shared';
+import { quoteInputSchema, quoteDecisionSchema, quoteRevisionSchema, rfqSchema, saveSpecSchema } from '@zelo/shared';
 import type { z } from 'zod';
 import { Me, Only, type OrgActor } from '../auth/session.js';
 import { Key } from '../core/key.pipe.js';
@@ -22,11 +22,11 @@ export class DealsController {
   specHistory(@Me() actor: OrgActor, @Param('id', Key) id: string) { return this.specs.history(actor, id); }
 
   @Post('conversations/:id/quotes')
-  quote(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(quoteBodySchema) body: z.output<typeof quoteBodySchema>) { return this.quotes.create(actor, id, body); }
+  quote(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(quoteInputSchema) body: z.output<typeof quoteInputSchema>) { return this.quotes.create(actor, id, body); }
   @Post('quotes/:id/revisions')
   revise(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(quoteRevisionSchema) body: z.output<typeof quoteRevisionSchema>) { return this.quotes.revise(actor, id, body); }
   @Post('quotes/:id/accept')
-  accept(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(acceptQuoteSchema) body: z.output<typeof acceptQuoteSchema>) { return this.quotes.accept(actor, id, body.version, body.specVersion); }
+  accept(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(quoteDecisionSchema) body: Decision) { return this.quotes.accept(actor, id, body.version); }
   @Post('quotes/:id/decline')
   decline(@Me() actor: OrgActor, @Param('id', Key) id: string, @ZBody(quoteDecisionSchema) body: Decision) { return this.quotes.decline(actor, id, body.version); }
   @Post('quotes/:id/withdraw')

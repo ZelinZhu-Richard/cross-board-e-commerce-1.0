@@ -69,7 +69,8 @@
     "tooMany": "每条消息最多 {count} 个文件。",
     "replyingTo": "回复 {name}",
     "cancelReply": "取消回复",
-    "length": "{count} / {max} 字"
+    "length": "{count} / {max} 字",
+    "queued": "文件上传完成后自动发送。"
   },
   "translation": {
     "originalIn": "原文（{language}）",
@@ -147,5 +148,7 @@
     "ORDER_CANCELLED": "订单 {number} 已取消",
     "MEMBER_JOINED": "{name} 加入了会话"
   },
-  "waiting": "等待网络恢复，恢复后自动发送"
+  "waiting": "等待网络恢复，恢复后自动发送",
+  "blank": "先打个招呼吧，尺寸、材料、价格都可以聊。您用中文写，对方看到的是英文；对方的回复也会翻译成中文。",
+  "blankSame": "先打个招呼吧，尺寸、材料、价格都可以聊。"
 }

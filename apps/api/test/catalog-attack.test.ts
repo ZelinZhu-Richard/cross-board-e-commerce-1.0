@@ -143,11 +143,11 @@ describe('hostile input', () => {
       const res = await Promise.all([
         supplier.post('/manage/products', { ...p.body, sku: bad }), supplier.put(`/manage/products/${p.id}`, { ...p.body, tags: [bad] }), supplier.post('/manage/verification', { licenseNumber: bad }),
         buyer.post('/reports', { targetType: 'PRODUCT', targetId: p.id, reason: 'OTHER', detail: bad }), buyer.post('/reports', { targetType: 'PRODUCT', targetId: bad, reason: 'OTHER' }),
-        admin.post(`/admin/products/${p.id}/block`, { blocked: true, reason: bad }), admin.post(`/admin/suppliers/${rival.me.org!.id}/decision`, { status: 'REJECTED', note: bad }),
+        admin.post(`/admin/products/${p.id}/block`, { blocked: true, reason: bad }), admin.post(`/admin/suppliers/${rival.me.org!.id}/decision`, { status: 'REJECTED', note: bad, seen: { name: 'x', names: {}, licenseNumber: null } }),
       ]);
       expect(res.map((r) => r.status), bad).toEqual(Array(7).fill(400));
     }
-    const paths = await Promise.all([admin.post('/admin/products/%00/block', { blocked: true }), admin.post('/admin/users/%00/disable', { disabled: true }), admin.post('/admin/reports/%00/resolve'), admin.post('/admin/suppliers/%00/decision', { status: 'VERIFIED' })]);
+    const paths = await Promise.all([admin.post('/admin/products/%00/block', { blocked: true }), admin.post('/admin/users/%00/disable', { disabled: true }), admin.post('/admin/reports/%00/resolve'), admin.post('/admin/suppliers/%00/decision', { status: 'VERIFIED', seen: { name: 'x', names: {}, licenseNumber: null } })]);
     expect(paths.map((r) => r.status)).toEqual([404, 404, 404, 404]);
     for (const list of ['products', 'users']) expect((await admin.get(`/admin/${list}?q=%00`)).status).toBe(200);
     // Sent by hand, because the test client cannot write anything this deep either.

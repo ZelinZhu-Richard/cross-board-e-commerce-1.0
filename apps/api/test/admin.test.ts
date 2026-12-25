@@ -56,7 +56,12 @@ describe('access', () => {
 });
 
 describe('supplier verification', () => {
-  const decide = (orgId: string, body: object) => admin.post(`/admin/suppliers/${orgId}/decision`, body);
+  /** Decides about what is stored now, unless the test says the administrator saw something else. */
+  const seenNow = async (orgId: string) => {
+    const o = await t.prisma.organization.findUnique({ where: { id: orgId }, include: { supplier: true } });
+    return { name: o?.name ?? '', names: (o?.names ?? {}) as Record<string, string>, licenseNumber: o?.supplier?.licenseNumber ?? null };
+  };
+  const decide = async (orgId: string, body: object) => admin.post(`/admin/suppliers/${orgId}/decision`, { seen: await seenNow(orgId), ...body });
 
   it('decides once, audits and tells the supplier', async () => {
     const orgId = supplier.me.org!.id;
@@ -68,21 +73,25 @@ describe('supplier verification', () => {
     expect(await auditOf('supplier.decision', orgId)).toMatchObject([{ actorId: admin.me.id, detail: { from: 'PENDING', to: 'VERIFIED' } }]);
     expect(await noticesOf(supplier, 'VERIFICATION_RESULT')).toMatchObject([{ params: { status: 'VERIFIED', note: 'Checked' } }]);
     // A later rejection withdraws the badge.
-    await decide(orgId, { status: 'REJECTED', note: 'Licence expired' }).expect(201);
+    expect((await decide(orgId, { status: 'REJECTED', note: 'Licence expired' })).status).toBe(201);
     expect(await t.prisma.supplierProfile.findUnique({ where: { orgId } })).toMatchObject({ status: 'REJECTED', verifiedAt: null });
     expect((await admin.get('/admin/suppliers?status=PENDING')).body).toEqual([]);
   });
 
-  it('stops a decision about details that changed since the administrator looked', async () => {
+  it('stops a decision about a number or a name, in any language, that changed since the administrator looked', async () => {
     const other = await t.user('SUPPLIER');
     const orgId = other.me.org!.id;
     await t.prisma.supplierProfile.update({ where: { orgId }, data: { status: 'PENDING', licenseNumber: 'OLD-12345' } });
-    const seen = { name: other.me.org!.name, licenseNumber: 'OLD-12345' };
+    const first = await seenNow(orgId);
     await other.post('/manage/verification', { licenseNumber: 'NEW-12345' });
-    expect((await decide(orgId, { status: 'VERIFIED', seen })).body.code).toBe('CONFLICT');
+    expect((await decide(orgId, { status: 'VERIFIED', seen: first })).body.code).toBe('CONFLICT');
+    const second = await seenNow(orgId);
+    await t.prisma.organization.update({ where: { id: orgId }, data: { names: { ...second.names, zh: '某知名品牌' } } });
+    expect((await decide(orgId, { status: 'VERIFIED', seen: second })).body.code).toBe('CONFLICT');
+    expect((await admin.post(`/admin/suppliers/${orgId}/decision`, { status: 'VERIFIED' })).status).toBe(400);
     expect(await t.prisma.supplierProfile.findUnique({ where: { orgId } })).toMatchObject({ status: 'PENDING' });
-    await decide(orgId, { status: 'VERIFIED', seen: { ...seen, licenseNumber: 'NEW-12345' } }).expect(201);
-    await decide(orgId, { status: 'REJECTED' }).expect(201);
+    expect((await decide(orgId, { status: 'VERIFIED' })).status).toBe(201);
+    expect((await decide(orgId, { status: 'REJECTED' })).status).toBe(201);
   });
 
   it('refuses unknown companies, buyers and bad input', async () => {

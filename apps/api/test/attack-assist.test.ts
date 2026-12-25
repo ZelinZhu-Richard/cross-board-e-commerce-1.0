@@ -50,7 +50,7 @@ describe('summary', () => {
   it('may repeat what the sheet and the offers say', async () => {
     const { id, factory } = await talk(['buyer', 'Please quote']);
     await buyer.put(`/conversations/${id}/spec`, { baseVersion: 0, locale: 'en', fields: { quantity: 800, targetPrice: { amount: 390, currency: 'USD' }, deliverBy: '2028-05-20' } }).expect(200);
-    await factory.post(`/conversations/${id}/quotes`, { currency: 'USD', items: [{ description: 'Tote', quantity: 800, unitPrice: 425 }], incoterm: 'FOB', leadTimeDays: 28, validUntil: '2028-01-31T00:00:00.000Z', milestones: [{ label: 'DEPOSIT', percent: 40 }, { label: 'BALANCE', percent: 60 }] }).expect(201);
+    await factory.post(`/conversations/${id}/quotes`, { currency: 'USD', items: [{ description: 'Tote', quantity: 800, unitPrice: 425 }], incoterm: 'FOB', leadTimeDays: 28, specVersion: 1, validUntil: '2028-01-31T00:00:00.000Z', milestones: [{ label: 'DEPOSIT', percent: 40 }, { label: 'BALANCE', percent: 60 }] }).expect(201);
     const summary = 'The buyer hopes for $3.90 for 800 pcs by May 20, 2028. The offer is $4.25, $3,400.00 in total, 28 days, 40% deposit, valid until January 31, 2028.';
     t.ai.next('assist_summarize', { ...emptySummary, summary });
     expect((await ask(buyer, id, 'SUMMARIZE').expect(200)).body.summary).toBe(summary);
@@ -114,7 +114,7 @@ describe('a message written to blind or steer the assistant', () => {
 
   it('cannot push the open offer out of sight by filling the sheet', async () => {
     const { id, factory } = await talk(['buyer', 'Please quote']);
-    await factory.post(`/conversations/${id}/quotes`, { currency: 'USD', items: [{ description: 'Tote', quantity: 800, unitPrice: 425 }], incoterm: 'FOB', leadTimeDays: 28, validUntil: '2028-01-31T00:00:00.000Z', milestones: [{ label: 'FULL', percent: 100 }] }).expect(201);
+    await factory.post(`/conversations/${id}/quotes`, { currency: 'USD', items: [{ description: 'Tote', quantity: 800, unitPrice: 425 }], incoterm: 'FOB', leadTimeDays: 28, specVersion: 0, validUntil: '2028-01-31T00:00:00.000Z', milestones: [{ label: 'FULL', percent: 100 }] }).expect(201);
     await factory.put(`/conversations/${id}/spec`, { baseVersion: 0, locale: 'en', fields: { product: 'Tote', notes: '<'.repeat(2000), logo: '<'.repeat(500) } }).expect(200);
     t.ai.next('assist_summarize', emptySummary);
     await ask(buyer, id, 'SUMMARIZE').expect(200);

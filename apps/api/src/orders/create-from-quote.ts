@@ -1,6 +1,5 @@
 import { detectLocale, splitByPercent, type LocalizedText, type QuoteBody } from '@zelo/shared';
 import type { OrgActor } from '../auth/session.js';
-import { AppError } from '../core/errors.js';
 import { reference } from '../core/ids.js';
 import type { Tx } from '../core/prisma.js';
 import { titleOf } from '../core/views.js';
@@ -20,10 +19,10 @@ function lineTitle(item: Item, product: LocalizedText | null, lines: number): Lo
  * Turns an accepted offer into a wholesale order. Runs inside the caller's transaction, which must hold
  * the lock on the quote: the quote closes and the order appears together, or neither does.
  */
-export async function createOrderFromQuote(tx: Tx, input: { quoteId: string; revision: QuoteRevision; conversation: Conversation; actor: OrgActor; specVersion?: number }): Promise<Order> {
+export async function createOrderFromQuote(tx: Tx, input: { quoteId: string; revision: QuoteRevision; conversation: Conversation; actor: OrgActor }): Promise<Order> {
   const { quoteId, revision: r, conversation: c, actor } = input;
-  const spec = await tx.specRevision.findFirst({ where: { conversationId: c.id }, orderBy: { version: 'desc' } });
-  if (input.specVersion !== undefined && input.specVersion !== (spec?.version ?? 0)) throw new AppError('CONFLICT', 'The details sheet changed');
+  // The sheet the offer was made on, not the newest one: neither side can change the order after the price is agreed.
+  const spec = r.specVersion ? await tx.specRevision.findUniqueOrThrow({ where: { conversationId_version: { conversationId: c.id, version: r.specVersion } } }) : null;
   const designVersionId = await agreedVersionId(tx, c.id);
   const product = c.productId
     ? await tx.product.findUnique({ where: { id: c.productId }, select: { id: true, translations: { select: { locale: true, title: true } }, images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } } } })

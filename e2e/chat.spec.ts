@@ -40,6 +40,17 @@ test('attachments reach the other side and nobody else', async ({ browser }) => 
   await buyer.page.locator('input[type=file]').first().setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG });
   await expect(buyer.page.getByRole('button', { name: 'Remove logo.png' })).toBeVisible();
   await say(buyer, 'Our logo');
+  await expect(log(supplier).getByText('Our logo', { exact: false }).first()).toBeVisible();
+  // Enter while the file is still on its way: the message waits for it and then goes by itself, once.
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await buyer.page.route('**/files', async (route) => { await held; await route.continue(); });
+  await buyer.page.locator('input[type=file]').first().setInputFiles({ name: 'back.png', mimeType: 'image/png', buffer: PNG });
+  await say(buyer, 'And the back');
+  await expect(buyer.page.getByText('Sends as soon as the file is ready.')).toBeVisible();
+  release();
+  await expect(log(supplier).getByRole('img', { name: /back/ })).toHaveCount(1);
+  await expect(buyer.page.getByRole('textbox', { name: 'Message', exact: true })).toHaveValue('');
   const picture = log(supplier).getByRole('img', { name: /logo/ }).first();
   await expect(picture).toBeVisible();
   const url = (await picture.getAttribute('src'))!;

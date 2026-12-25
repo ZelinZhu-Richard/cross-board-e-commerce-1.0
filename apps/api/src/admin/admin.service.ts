@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { Injectable, Logger } from '@nestjs/common';
 import { pickText, type AdminProductRow, type AdminReportRow, type AdminSupplierRow, type AdminUserRow, type AuditRow, type decisionSchema, type LocalizedText, type NotificationType, type VerificationStatus } from '@zelo/shared';
 import type { z } from 'zod';
@@ -47,12 +48,13 @@ export class AdminService {
     const changed = await this.prisma.$transaction(async (tx) => {
       // Waits for a supplier who is saving at this moment, so the comparison below is with what is really stored.
       await tx.$queryRaw`SELECT "orgId" FROM "SupplierProfile" WHERE "orgId" = ${orgId} FOR UPDATE`;
-      const profile = await tx.supplierProfile.findUnique({ where: { orgId }, include: { org: { select: { name: true } } } });
+      const profile = await tx.supplierProfile.findUnique({ where: { orgId }, include: { org: { select: { name: true, names: true } } } });
       if (!profile) throw notFound();
-      if (seen && (seen.name !== profile.org.name || seen.licenseNumber !== profile.licenseNumber)) throw new AppError('CONFLICT', 'The supplier changed these details');
+      const names = text(profile.org.names);
+      if (seen.name !== profile.org.name || !isDeepStrictEqual(seen.names, names) || seen.licenseNumber !== profile.licenseNumber) throw new AppError('CONFLICT', 'The supplier changed these details');
       if (profile.status === 'UNVERIFIED') throw new AppError('CONFLICT', 'This supplier has not asked for verification');
       const r = await tx.supplierProfile.updateMany({ where: { orgId, status: { not: status } }, data: { status, statusNote: note || null, verifiedAt: status === 'VERIFIED' ? new Date() : null } });
-      if (r.count) await this.audit.write(actor.userId, 'supplier.decision', orgId, { from: profile.status, to: status, note: note || null, name: profile.org.name, licenseNumber: profile.licenseNumber }, tx);
+      if (r.count) await this.audit.write(actor.userId, 'supplier.decision', orgId, { from: profile.status, to: status, note: note || null, name: profile.org.name, names, licenseNumber: profile.licenseNumber }, tx);
       return r.count > 0;
     });
     if (changed) await this.tellSupplier(orgId, 'VERIFICATION_RESULT', () => ({ status, note: note ?? '' }), '/selling/storefront');

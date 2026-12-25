@@ -1,0 +1,15 @@
+**/node_modules
+**/.next
+**/dist
+**/.env
+**/.env.*
+.git
+.claude
+storage
+**/.storage
+.test-artifacts
+test-results
+e2e
+docs
+apps/api/src/generated
+*.log

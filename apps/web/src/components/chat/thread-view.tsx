@@ -110,6 +110,7 @@ export function ThreadView({ thread, conversation: c, showBoth, jumpTo, onReply,
     <div className="relative min-h-0 flex-1">
       <div ref={box} onScroll={onScroll} className="h-full overflow-y-auto overscroll-contain px-4 [overflow-anchor:none] md:px-6" tabIndex={0} role="log" aria-label={t('history')} aria-live="polite">
         <div className="mx-auto flex max-w-3xl flex-col py-6">
+          {!messages.length && !pending.length && <p className="mx-auto max-w-md py-16 text-center text-steel">{t(otherLocale === locale ? 'blankSame' : 'blank')}</p>}
           {messages.map((m, i) => {
             const mine = m.senderOrgId === myOrg;
             const prev = messages[i - 1];

@@ -2,12 +2,13 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { CURRENCIES, FEE_KINDS, INCOTERMS, formatMoney, quoteTotals, type Currency, type Locale, type QuoteDraft, type QuoteInput, type QuoteView } from '@zelo/shared';
+import { CURRENCIES, FEE_KINDS, INCOTERMS, formatMoney, quoteTotals, type Currency, type Locale, type QuoteDraft, type QuoteInput, type QuoteView, type SpecView } from '@zelo/shared';
 import { ApiFailure, api, newId } from '@/lib/api';
 import { dayFromNow, dayOf, endOfDay, fromMinor, toCount, toMinor } from '@/lib/parse';
 import { Button, IconButton } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { useToast } from '@/components/ui/feedback';
+import { SpecRows } from './spec-rows';
 
 type Steps = QuoteInput['milestones'];
 const TERMS: Record<string, Steps> = {
@@ -19,7 +20,7 @@ const line = (i?: { description?: string; quantity?: number; unitPrice?: number 
 const fee = (f?: { kind: (typeof FEE_KINDS)[number]; label?: string; amount: number }) => ({ key: newId(), kind: f?.kind ?? ('SAMPLE' as (typeof FEE_KINDS)[number]), label: f?.label ?? '', amount: fromMinor(f?.amount) });
 
 /** One form for a first quote and for a counteroffer. The total is worked out as you type and again by the server. */
-export function QuoteForm({ start, target, onDone, onCancel, onStale }: { start: QuoteDraft; target: { conversationId: string } | { quoteId: string; baseVersion: number }; onDone: (q: QuoteView) => void; onCancel: () => void; onStale: () => void }) {
+export function QuoteForm({ start, spec, target, onDone, onCancel, onStale, onMoved }: { start: QuoteDraft; spec: SpecView | null; target: { conversationId: string } | { quoteId: string; baseVersion: number }; onDone: (q: QuoteView) => void; onCancel: () => void; onStale: () => void; onMoved: () => void }) {
   const t = useTranslations('deals.quote');
   const c = useTranslations('common');
   const locale = useLocale() as Locale;
@@ -30,6 +31,9 @@ export function QuoteForm({ start, target, onDone, onCancel, onStale }: { start:
   const [shipping, setShipping] = useState(fromMinor(start.shippingCost || undefined));
   const startTerm = Object.entries(TERMS).find(([, v]) => JSON.stringify(v) === JSON.stringify(start.milestones))?.[0];
   const [term, setTerm] = useState(startTerm ?? (start.milestones ? 'same' : 'd30'));
+  // The offer is made on one version of the details sheet: the one its author has read.
+  const [read, setRead] = useState(spec?.version ?? 0);
+  const moved = (spec?.version ?? 0) !== read;
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -53,7 +57,7 @@ export function QuoteForm({ start, target, onDone, onCancel, onStale }: { start:
     const body: QuoteInput = {
       currency, items: parsed.items.map((i) => ({ description: i.description, quantity: i.quantity!, unitPrice: i.unitPrice! })), fees: parsed.fees.map((f) => ({ ...f, amount: f.amount! })), shippingCost: parsed.shipping!,
       incoterm: data.get('incoterm') as QuoteInput['incoterm'], incotermPlace: place || undefined, leadTimeDays: Number(data.get('lead')), validUntil: endOfDay(String(data.get('valid'))),
-      milestones: term === 'same' ? start.milestones! : TERMS[term]!, note: note || undefined, noteLocale: note ? locale : undefined,
+      milestones: term === 'same' ? start.milestones! : TERMS[term]!, note: note || undefined, noteLocale: note ? locale : undefined, specVersion: read,
     };
     setBusy(true);
     try {
@@ -63,11 +67,15 @@ export function QuoteForm({ start, target, onDone, onCancel, onStale }: { start:
     } catch (err) {
       toast.fail(err);
       if (err instanceof ApiFailure && ['QUOTE_CHANGED', 'QUOTE_CLOSED', 'QUOTE_EXPIRED'].includes(err.code)) onStale();
+      else if (err instanceof ApiFailure && err.code === 'CONFLICT') onMoved();
     } finally { setBusy(false); }
   };
 
   return (
     <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-5" noValidate={false}>
+      {spec && (moved
+        ? <div role="alert" className="flex flex-col gap-3 rounded-md bg-alert-tint px-4 py-3 text-sm"><p className="font-medium text-alert">{t('sheetNew', { n: spec.version })}</p><SpecRows fields={spec.fields} translations={spec.translations[locale]} /><Button size="sm" variant="secondary" className="self-start" onClick={() => setRead(spec.version)}>{t('sheetRead', { n: spec.version })}</Button></div>
+        : <details className="rounded-md bg-mist px-4 py-2 text-sm"><summary className="flex min-h-10 items-center font-medium">{t('onSheet', { n: spec.version })}</summary><SpecRows className="mt-2 mb-2" fields={spec.fields} translations={spec.translations[locale]} /></details>)}
       <Field label={c('currency')} className="w-40"><Select value={currency} onChange={(e) => setCurrency(e.target.value as Currency)}>{CURRENCIES.map((x) => <option key={x}>{x}</option>)}</Select></Field>
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 text-sm font-semibold">{t('items')}</legend>
@@ -103,7 +111,7 @@ export function QuoteForm({ start, target, onDone, onCancel, onStale }: { start:
       <Field label={t('note')} optional={c('optional')} hint={t('noteHint')}><Textarea name="note" maxLength={2000} rows={3} defaultValue={'quoteId' in target ? '' : (start.note ?? '')} /></Field>
       <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-wrap items-center justify-between gap-3 border-t bg-white px-5 py-3">
         <p className="data"><span className="text-sm text-steel">{t('total')}</span> <span className="ml-1 text-lg font-semibold" aria-live="polite">{formatMoney(totals.total, currency, locale)}</span></p>
-        <div className="flex gap-2"><Button variant="quiet" onClick={onCancel}>{c('cancel')}</Button><Button type="submit" busy={busy}>{'quoteId' in target ? t('sendCounter') : t('send')}</Button></div>
+        <div className="flex gap-2"><Button variant="quiet" onClick={onCancel}>{c('cancel')}</Button><Button type="submit" busy={busy} disabled={moved}>{'quoteId' in target ? t('sendCounter') : t('send')}</Button></div>
       </div>
     </form>
   );

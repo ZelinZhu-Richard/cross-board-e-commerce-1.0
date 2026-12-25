@@ -69,7 +69,8 @@
     "tooMany": "Up to {count} files per message.",
     "replyingTo": "Replying to {name}",
     "cancelReply": "Cancel reply",
-    "length": "{count} of {max} characters"
+    "length": "{count} of {max} characters",
+    "queued": "Sends as soon as the file is ready."
   },
   "translation": {
     "originalIn": "Original in {language}",
@@ -147,5 +148,7 @@
     "ORDER_CANCELLED": "Order {number} cancelled",
     "MEMBER_JOINED": "{name} joined the conversation"
   },
-  "waiting": "Waiting for a connection. It goes out by itself."
+  "waiting": "Waiting for a connection. It goes out by itself.",
+  "blank": "Say hello, and ask about sizes, materials or price. Write in English: the other side reads it in Chinese, and you read their replies in English.",
+  "blankSame": "Say hello, and ask about sizes, materials or price."
 }

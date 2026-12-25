@@ -14,7 +14,7 @@ let n = 0;
 const DAY = 86_400_000;
 const inDays = (d: number) => new Date(Date.now() + d * DAY).toISOString();
 const offer = (over: Partial<QuoteInput> = {}): QuoteInput => ({
-  currency: 'USD', items: [{ description: `Tote ${++n}`, quantity: 1000, unitPrice: 455 }], incoterm: 'FOB', leadTimeDays: 30, validUntil: inDays(7), milestones: [{ label: 'DEPOSIT', percent: 30 }, { label: 'BALANCE', percent: 70 }], ...over,
+  currency: 'USD', items: [{ description: `Tote ${++n}`, quantity: 1000, unitPrice: 455 }], incoterm: 'FOB', leadTimeDays: 30, validUntil: inDays(7), specVersion: 0, milestones: [{ label: 'DEPOSIT', percent: 30 }, { label: 'BALANCE', percent: 70 }], ...over,
 });
 const code = (r: { status: number; body: { code?: string } }) => [r.status, r.body.code];
 /** A new conversation every time: through a product nobody has asked about yet. */
@@ -155,8 +155,8 @@ describe('what a supplier can learn about the others', () => {
     const product = await t.prisma.product.create({ data: { slug: 'rival-secret-bag', sku: 'SECRET-SKU', orgId: rival.me.org!.id, categoryId: category.id, status: 'PUBLISHED', translations: { create: [{ locale: 'en', title: 'Rival secret bag', description: '' }] } } });
     const r = (await buyer.post('/rfqs', { title: 'Two suppliers asked', details: 'Quote for canvas totes please', locale: 'en', fields: { product: 'Tote', quantity: 800 }, supplierOrgIds: [supplier.me.org!.id, rival.me.org!.id], productId: product.id }).expect(201)).body as RfqDetail;
     const of = (u: TestUser) => r.responses.find((x) => x.supplier.id === u.me.org!.id)!.conversationId;
-    const secretQuote = await quote(of(rival), { currency: 'CNY', items: [{ description: 'Rival item words', quantity: 777, unitPrice: 1313 }], note: 'Rival note words' }, rival);
-    const mine = await quote(of(supplier));
+    const secretQuote = await quote(of(rival), { currency: 'CNY', items: [{ description: 'Rival item words', quantity: 777, unitPrice: 1313 }], note: 'Rival note words', specVersion: 1 }, rival);
+    const mine = await quote(of(supplier), { specVersion: 1 });
     await supplier.put(`/conversations/${of(supplier)}/spec`, { baseVersion: 1, locale: 'zh', fields: { product: 'Tote', quantity: 900 } }).expect(200);
     await design(of(rival), 1);
     const accepted = (await buyer.post(`/quotes/${secretQuote.id}/accept`, { version: 1 }).expect(201)).body;

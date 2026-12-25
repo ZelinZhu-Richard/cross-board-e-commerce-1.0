@@ -1,6 +1,6 @@
 'use client';
 import { Fragment, useEffect, useRef, useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
 import type { ConversationDetail, Locale, QuoteDraft, QuoteRevisionView, QuoteView, SpecView } from '@zelo/shared';
 import { splitByPercent } from '@zelo/shared';
@@ -8,7 +8,7 @@ import { Link } from '@/i18n/routing';
 import { ApiFailure, api } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
-import { EmptyState, useToast } from '@/components/ui/feedback';
+import { EmptyState, ErrorState, useToast } from '@/components/ui/feedback';
 import { Money } from '@/components/ui/money';
 import { Dialog } from '@/components/ui/overlay';
 import { Time } from '@/components/ui/time';
@@ -63,25 +63,26 @@ function OneQuote({ quote: q, spec, side, highlighted, onChanged }: { quote: Quo
   const locale = useLocale() as Locale;
   const toast = useToast();
   // The offer as it was when the dialog opened. A person only ever decides on what they are looking at.
-  const [asked, setAsked] = useState<{ what: 'accept' | 'counter' | 'decline' | 'withdraw'; offer: QuoteRevisionView; spec: SpecView | null } | null>(null);
+  const [asked, setAsked] = useState<{ what: 'accept' | 'counter' | 'decline' | 'withdraw'; offer: QuoteRevisionView } | null>(null);
   const ask = asked?.what ?? null;
   const [busy, setBusy] = useState(false);
   const [history, setHistory] = useState(false);
   const box = useRef<HTMLElement>(null);
   useEffect(() => { if (highlighted) box.current?.scrollIntoView({ block: 'start' }); }, [highlighted]);
   const latest = q.revisions[0]!;
-  const setAsk = (what: NonNullable<typeof asked>['what'] | null) => setAsked(what && { what, offer: latest, spec });
+  const setAsk = (what: NonNullable<typeof asked>['what'] | null) => setAsked(what && { what, offer: latest });
   const shown = asked?.offer ?? latest;
   const outdated = shown.version !== latest.version || q.status !== 'OPEN';
-  // The sheet becomes part of the order, so it may not change behind the question either.
-  const sheet = asked?.spec ?? null;
-  const sheetMoved = ask === 'accept' && (sheet?.version ?? 0) !== (spec?.version ?? 0);
+  // The order takes the sheet the offer was made on, which may be older than the newest one.
+  const older = shown.specVersion > 0 && shown.specVersion !== spec?.version;
+  const sheets = useQuery({ queryKey: ['conversation', q.conversationId, 'spec-history', spec?.version ?? 0], queryFn: ({ signal }) => api.get<SpecView[]>(`/conversations/${q.conversationId}/spec/history`, signal), enabled: ask === 'accept' && older });
+  const sheet = older ? sheets.data?.find((v) => v.version === shown.specVersion) : spec;
   const mine = latest.proposedBy === side;
   const open = q.status === 'OPEN';
   const decide = async (what: 'accept' | 'decline' | 'withdraw') => {
     setBusy(true);
     try {
-      await api.post(`/quotes/${q.id}/${what}`, { version: shown.version, ...(what === 'accept' ? { specVersion: sheet?.version ?? 0 } : {}) });
+      await api.post(`/quotes/${q.id}/${what}`, { version: shown.version });
       toast.ok(t(`done.${what}`));
       setAsk(null);
     } catch (e) {
@@ -104,11 +105,11 @@ function OneQuote({ quote: q, spec, side, highlighted, onChanged }: { quote: Quo
       </div>
       {history && <ol className="mt-4 flex flex-col gap-6 border-t pt-4">{q.revisions.slice(1).map((r, n) => <li key={r.id}><p className="mb-2 text-xs text-steel">{t('offerBy', { n: r.version, name: r.createdBy.name })} <Time value={r.createdAt} format="full" /></p><OfferDetail r={r} before={q.revisions[n + 2]} /></li>)}</ol>}
 
-      <Dialog open={ask === 'accept'} onOpenChange={(o) => !o && setAsk(null)} title={t('acceptTitle')} description={side === 'BUYER' ? t('acceptBuyer') : t('acceptSupplier')} footer={<><Button variant="quiet" onClick={() => setAsk(null)}>{c('cancel')}</Button><Button busy={busy} disabled={outdated || sheetMoved} onClick={() => void decide('accept')}>{t('acceptConfirm')} <Money amount={shown.total} currency={shown.currency} /></Button></>}>{outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('outdated')}</p>}{sheetMoved && !outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('sheetMoved')}</p>}<OfferDetail r={shown} />{sheet && <details className="mt-4 border-t pt-3"><summary className="min-h-10 text-sm font-medium">{t('withSheet', { n: sheet.version })}</summary><SpecRows className="mt-2" fields={sheet.fields} translations={sheet.translations[locale]} /></details>}</Dialog>
+      <Dialog open={ask === 'accept'} onOpenChange={(o) => !o && setAsk(null)} title={t('acceptTitle')} description={side === 'BUYER' ? t('acceptBuyer') : t('acceptSupplier')} footer={<><Button variant="quiet" onClick={() => setAsk(null)}>{c('cancel')}</Button><Button busy={busy} disabled={outdated || (shown.specVersion > 0 && !sheet)} onClick={() => void decide('accept')}>{t('acceptConfirm')} <Money amount={shown.total} currency={shown.currency} /></Button></>}>{outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('outdated')}</p>}{(spec?.version ?? 0) !== shown.specVersion && !outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{shown.specVersion ? t('sheetMoved', { n: shown.specVersion, latest: spec?.version ?? 0 }) : t('sheetNone')}</p>}<OfferDetail r={shown} />{older && sheets.error && <ErrorState error={sheets.error} onRetry={() => void sheets.refetch()} />}{sheet && shown.specVersion > 0 && <details open className="mt-4 border-t pt-3"><summary className="min-h-10 text-sm font-medium">{t('withSheet', { n: sheet.version })}</summary><SpecRows className="mt-2" fields={sheet.fields} translations={sheet.translations[locale]} /></details>}</Dialog>
       <Dialog open={ask === 'decline' || ask === 'withdraw'} onOpenChange={(o) => !o && setAsk(null)} title={ask === 'withdraw' ? t('withdrawTitle') : t('declineTitle')} footer={<><Button variant="quiet" onClick={() => setAsk(null)}>{c('cancel')}</Button><Button variant="danger" busy={busy} disabled={outdated} onClick={() => void decide(ask === 'withdraw' ? 'withdraw' : 'decline')}>{ask === 'withdraw' ? t('withdraw') : t('decline')}</Button></>}><p>{outdated ? t('outdated') : ask === 'withdraw' ? t('withdrawBody') : t('declineBody')}</p></Dialog>
       <Dialog open={ask === 'counter'} onOpenChange={(o) => !o && setAsk(null)} title={mine ? t('changeTitle') : t('counterTitle')} description={t('counterBody')} className="md:w-[min(94vw,44rem)]">
         {outdated && <p role="alert" className="mb-4 rounded-md bg-alert-tint px-3 py-2 text-sm text-alert">{t('outdated')}</p>}
-        <QuoteForm start={shown} target={{ quoteId: q.id, baseVersion: shown.version }} onCancel={() => setAsk(null)} onStale={() => { setAsk(null); onChanged(); }} onDone={() => { setAsk(null); onChanged(); }} />
+        <QuoteForm start={shown} spec={spec} onMoved={onChanged} target={{ quoteId: q.id, baseVersion: shown.version }} onCancel={() => setAsk(null)} onStale={() => { setAsk(null); onChanged(); }} onDone={() => { setAsk(null); onChanged(); }} />
       </Dialog>
     </section>
   );
@@ -131,7 +132,7 @@ export function QuotePanel({ conversation: c, focusId, draft, onDraftDone }: { c
       {c.quotes.map((q) => <OneQuote key={q.id} quote={q} spec={c.spec} side={c.mySide} highlighted={q.id === focusId} onChanged={refresh} />)}
       {!c.quotes.length && <EmptyState title={t('emptyTitle')} body={supplier ? t('emptySupplier') : t('emptyBuyer')} action={supplier ? <Button onClick={() => setWriting(true)}>{t('new')}</Button> : undefined} className="px-5 py-6 md:px-5" />}
       <Dialog open={writing || !!draft} onOpenChange={(o) => !o && close()} title={t('newTitle')} description={draft ? t('fromChat') : t('newBody')} className="md:w-[min(94vw,44rem)]">
-        <QuoteForm start={start} target={{ conversationId: c.id }} onCancel={close} onStale={() => { close(); refresh(); }} onDone={() => { close(); refresh(); }} />
+        <QuoteForm start={start} spec={c.spec} onMoved={refresh} target={{ conversationId: c.id }} onCancel={close} onStale={() => { close(); refresh(); }} onDone={() => { close(); refresh(); }} />
       </Dialog>
     </div>
   );

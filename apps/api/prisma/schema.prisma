@@ -607,6 +607,8 @@ model QuoteRevision {
   validUntil      DateTime
   /// [{"label": "DEPOSIT", "percent": 30}, {"label": "BALANCE", "percent": 70}]
   milestones      Json
+  /// The details sheet this offer was made on, 0 when there was none. An order copies exactly this version.
+  specVersion     Int      @default(0)
   note            String?
   noteLocale      String?
   noteTranslations Json    @default("{}")

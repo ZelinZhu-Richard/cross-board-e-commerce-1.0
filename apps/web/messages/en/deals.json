@@ -170,8 +170,12 @@
       "withdraw": "Offer withdrawn"
     },
     "outdated": "This offer is no longer the latest one. Close this window and read the new one first.",
-    "sheetMoved": "The details sheet has changed since you opened this window. Close it and read the new version first.",
-    "withSheet": "The order includes details sheet version {n}"
+    "sheetMoved": "The details sheet is now at version {latest}. This offer was made on version {n}, and the order will use version {n}. To agree on the newer details, send a counteroffer.",
+    "withSheet": "The order includes details sheet version {n}",
+    "sheetNone": "This offer was made before there was a details sheet, so the order will not include one. To include it, send a counteroffer.",
+    "sheetNew": "The details sheet changed to version {n} while you were writing. Read it before you send this offer.",
+    "sheetRead": "Make the offer on version {n}",
+    "onSheet": "This offer is for details sheet version {n}"
   },
   "design": {
     "new": "New design",

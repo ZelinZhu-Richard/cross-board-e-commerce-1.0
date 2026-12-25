@@ -19,10 +19,11 @@ import { storableInput } from './storable.js';
 const MAX_TOTAL = 2_000_000_000;
 /** The same offer again within this time is a double click, not a second quote. */
 const REPEAT_MS = 10_000;
+type OfferInput = QuoteBody & { specVersion: number };
 type Decision = 'ACCEPTED' | 'DECLINED' | 'WITHDRAWN';
 
 /** Checks an offer and works out what to store. Totals come from here, never from the client. */
-function offer(actor: OrgActor, raw: QuoteBody) {
+function offer(actor: OrgActor, { specVersion, ...raw }: OfferInput) {
   const b = storableInput(quoteBodySchema, raw);
   const { subtotal, total } = quoteTotals(b);
   if (total > MAX_TOTAL) throw new AppError('VALIDATION', 'The total is too large', { items: 'The total is too large' });
@@ -32,7 +33,7 @@ function offer(actor: OrgActor, raw: QuoteBody) {
   const note = b.note || null;
   return {
     proposedByOrgId: actor.org.id, createdById: actor.userId, currency: b.currency, items: b.items, fees: b.fees, shippingCost: b.shippingCost, incoterm: b.incoterm, incotermPlace: b.incotermPlace || null,
-    leadTimeDays: b.leadTimeDays, validUntil, milestones: b.milestones, note, noteLocale: note ? (detectLocale(note) ?? b.noteLocale ?? null) : null, subtotal, total,
+    leadTimeDays: b.leadTimeDays, validUntil, milestones: b.milestones, note, noteLocale: note ? (detectLocale(note) ?? b.noteLocale ?? null) : null, subtotal, total, specVersion,
   } satisfies Omit<Prisma.QuoteRevisionUncheckedCreateWithoutQuoteInput, 'version'>;
 }
 type Offer = ReturnType<typeof offer>;
@@ -45,7 +46,7 @@ export class QuoteService {
     private readonly views: MessageViews, private readonly notifications: NotificationService, private readonly translator: DealTranslator,
   ) {}
 
-  async create(actor: OrgActor, conversationId: string, body: QuoteBody): Promise<QuoteView> {
+  async create(actor: OrgActor, conversationId: string, body: OfferInput): Promise<QuoteView> {
     const { conversation, side } = await this.access.require(actor, conversationId);
     if (side !== 'SUPPLIER') throw new AppError('FORBIDDEN', 'Only the supplier sends a quote');
     await this.redis.limit('quote', actor.userId, 60, 60);
@@ -55,12 +56,13 @@ export class QuoteService {
       const last = await tx.quote.findFirst({ where: { conversationId, status: 'OPEN', createdAt: { gt: new Date(Date.now() - REPEAT_MS) } }, orderBy: { createdAt: 'desc' }, include: quoteInclude });
       if (last?.currentRevision === 1 && sameOffer(last.revisions[0], data)) return { quote: last, fresh: false };
       if (conversation.rfqId) await this.requireOpenRfq(tx, conversation.rfqId);
+      await this.requireCurrentSheet(tx, conversationId, body.specVersion);
       return { quote: await tx.quote.create({ data: { number: reference('Q'), conversationId, revisions: { create: { ...data, version: 1 } } }, include: quoteInclude }), fresh: true };
     });
     return this.publishOffer(actor, conversation, quote, fresh);
   }
 
-  async revise(actor: OrgActor, id: string, { baseVersion, ...body }: QuoteBody & { baseVersion: number }): Promise<QuoteView> {
+  async revise(actor: OrgActor, id: string, { baseVersion, ...body }: OfferInput & { baseVersion: number }): Promise<QuoteView> {
     const conversation = await this.conversationOf(actor, id);
     await this.redis.limit('quote', actor.userId, 60, 60);
     const data = offer(actor, body);
@@ -69,13 +71,14 @@ export class QuoteService {
       // The same click arriving twice gets the same answer.
       if (now.status === 'OPEN' && now.currentRevision === baseVersion + 1 && sameOffer(now.revisions[0], data)) return { quote: now, fresh: false };
       this.requireCurrent(now, baseVersion);
+      await this.requireCurrentSheet(tx, conversation.id, body.specVersion);
       return { quote: await tx.quote.update({ where: { id }, data: { currentRevision: baseVersion + 1, revisions: { create: { ...data, version: baseVersion + 1 } } }, include: quoteInclude }), fresh: true };
     });
     return this.publishOffer(actor, conversation, quote, fresh);
   }
 
-  async accept(actor: OrgActor, id: string, version: number, specVersion?: number): Promise<{ quote: QuoteView; orderId: string }> {
-    const { conversation, quote, fresh } = await this.decide(actor, id, version, 'ACCEPTED', specVersion);
+  async accept(actor: OrgActor, id: string, version: number): Promise<{ quote: QuoteView; orderId: string }> {
+    const { conversation, quote, fresh } = await this.decide(actor, id, version, 'ACCEPTED');
     const orderId = quote.order!.id;
     // Keys make these safe to repeat, so a second click also repairs a thread that missed its cards.
     await this.announce(actor, quote, 'QUOTE_ACCEPTED');
@@ -106,7 +109,7 @@ export class QuoteService {
   }
 
   /** Close the quote under its row lock. Everyone deciding on one quote passes through here one at a time. */
-  private async decide(actor: OrgActor, id: string, version: number, decision: Decision, specVersion?: number) {
+  private async decide(actor: OrgActor, id: string, version: number, decision: Decision) {
     const conversation = await this.conversationOf(actor, id);
     const result = await this.prisma.$transaction(async (tx) => {
       const quote = await this.lock(tx, id);
@@ -117,7 +120,7 @@ export class QuoteService {
       if (quote.status === decision && latest.version === version && allowed) return { quote, fresh: false };
       this.requireCurrent(quote, version);
       if (!allowed) throw new AppError('NOT_YOUR_TURN', isMine ? 'The other side answers this offer' : 'Only the side that made the offer can withdraw it');
-      if (decision === 'ACCEPTED') await createOrderFromQuote(tx, { quoteId: id, revision: latest, conversation, actor, specVersion });
+      if (decision === 'ACCEPTED') await createOrderFromQuote(tx, { quoteId: id, revision: latest, conversation, actor });
       const accepted = decision === 'ACCEPTED' ? { acceptedRevisionId: latest.id, acceptedById: actor.userId, acceptedAt: new Date() } : {};
       return { quote: await tx.quote.update({ where: { id }, data: { status: decision, ...accepted }, include: quoteInclude }), fresh: true };
     });
@@ -133,6 +136,11 @@ export class QuoteService {
     if (quote.status !== 'OPEN' && quote.status !== 'EXPIRED') throw new AppError('QUOTE_CLOSED', 'This quote is closed');
     if (latest.version !== version) throw new AppError('QUOTE_CHANGED', 'There is a newer offer');
     if (quote.status === 'EXPIRED' || latest.validUntil <= new Date()) throw new AppError('QUOTE_EXPIRED', 'This offer has expired');
+  }
+  /** Nobody makes an offer on details they have not read. */
+  private async requireCurrentSheet(tx: Tx, conversationId: string, seen: number) {
+    const latest = await tx.specRevision.findFirst({ where: { conversationId }, orderBy: { version: 'desc' }, select: { version: true } });
+    if ((latest?.version ?? 0) !== seen) throw new AppError('CONFLICT', 'The details sheet changed');
   }
   /** FOR SHARE makes a quote and the buyer closing the request happen in one order or the other. */
   private async requireOpenRfq(tx: Tx, rfqId: string) {

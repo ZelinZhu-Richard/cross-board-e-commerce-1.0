@@ -105,13 +105,13 @@ export const TOTE: ConversationSeed = {
       tr: '啊，是我理解错了，谢谢您提醒。从确认样品起25天，还是赶得上我们上新。',
     },
     {
-      kind: 'quote', from: 'jamie', at: [27, '02:40'],
-      body: { ...terms, items: item(295), leadTimeDays: 25, note: '吊牌由买方提供。交期25天，从确认产前样当天起算。', noteTr: 'Hangtags supplied by the buyer. Lead time is 25 days, counted from the day the pre-production sample is approved.' },
-    },
-    {
-      kind: 'spec', from: 'jamie', at: [27, '02:50'],
+      kind: 'spec', from: 'jamie', at: [27, '02:40'],
       fields: third,
       tr: { packaging: 'Folded, paper hangtag (supplied by the buyer), no individual plastic bag', notes: 'Lead time is 25 days, counted from the day the pre-production sample is approved.' },
+    },
+    {
+      kind: 'quote', from: 'jamie', at: [27, '02:50'],
+      body: { ...terms, items: item(295), leadTimeDays: 25, note: '吊牌由买方提供。交期25天，从确认产前样当天起算。', noteTr: 'Hangtags supplied by the buyer. Lead time is 25 days, counted from the day the pre-production sample is approved.' },
     },
     { kind: 'accept', from: 'nora', at: [27, '18:00'], order: 'tote' },
     { kind: 'pay', from: 'nora', at: [27, '18:04'], sequence: 1 },

@@ -13,7 +13,7 @@ export type QuoteRow = Prisma.QuoteGetPayload<{ include: typeof quoteInclude }>;
 
 export function quoteView(q: QuoteRow, people: People): QuoteView {
   const revisions = q.revisions.map((r): QuoteRevisionView => ({
-    id: r.id, version: r.version, proposedBy: sideOf(r.proposedByOrgId, q.conversation), createdBy: { id: r.createdById, name: people.get(r.createdById) ?? '' },
+    id: r.id, version: r.version, specVersion: r.specVersion, proposedBy: sideOf(r.proposedByOrgId, q.conversation), createdBy: { id: r.createdById, name: people.get(r.createdById) ?? '' },
     currency: asCurrency(r.currency), items: r.items as unknown as QuoteRevisionView['items'], fees: r.fees as unknown as QuoteRevisionView['fees'], shippingCost: r.shippingCost,
     incoterm: r.incoterm as QuoteRevisionView['incoterm'], incotermPlace: r.incotermPlace ?? undefined, leadTimeDays: r.leadTimeDays, validUntil: r.validUntil.toISOString(),
     milestones: r.milestones as unknown as QuoteRevisionView['milestones'], note: r.note ?? undefined, noteLocale: asLocale(r.noteLocale) ?? undefined, noteTranslations: text(r.noteTranslations),

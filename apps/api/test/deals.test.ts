@@ -12,7 +12,7 @@ const cid = () => `deal-client-${++n}`;
 const inDays = (d: number) => new Date(Date.now() + d * 86_400_000).toISOString();
 const body = (over: Partial<QuoteInput> = {}): QuoteInput => ({
   currency: 'USD', items: [{ description: `Canvas tote ${++n}`, quantity: 1500, unitPrice: 450 }], fees: [{ kind: 'MOLD', label: 'Logo mold', amount: 12_001 }], shippingCost: 30_000,
-  incoterm: 'FOB', incotermPlace: 'Ningbo', leadTimeDays: 30, validUntil: inDays(7), milestones: [{ label: 'DEPOSIT', percent: 30 }, { label: 'BALANCE', percent: 70 }], ...over,
+  incoterm: 'FOB', incotermPlace: 'Ningbo', leadTimeDays: 30, specVersion: 0, validUntil: inDays(7), milestones: [{ label: 'DEPOSIT', percent: 30 }, { label: 'BALANCE', percent: 70 }], ...over,
 });
 const TOTAL = 1500 * 450 + 12_001 + 30_000;
 
@@ -108,14 +108,14 @@ describe('quotes', () => {
   it('goes from offer to counteroffer to exactly one order', async () => {
     const id = await talk();
     await buyer.put(`/conversations/${id}/spec`, { baseVersion: 0, locale: 'en', fields: { product: 'Tote', quantity: 1500 } }).expect(200);
-    const q = await quoted(id, { note: '价格含税，起订量 1500 件' });
+    const q = await quoted(id, { note: '价格含税，起订量 1500 件', specVersion: 1 });
     expect(q).toMatchObject({ status: 'OPEN', waitingFor: 'BUYER', conversationId: id, orderId: null, revisions: [{ version: 1, proposedBy: 'SUPPLIER', subtotal: 675_000, total: TOTAL, noteLocale: 'zh' }] });
     expect(q.number).toMatch(/^Q-[2-9A-Z]{8}$/);
     await until(async () => ((await buyer.get(`/conversations/${id}`)).body as ConversationDetail).quotes[0]!.revisions[0]!.noteTranslations.en?.startsWith('[translated]'));
     expect(await notified(buyer, 'QUOTE_RECEIVED', `/messages/${id}`)).toBe(1);
 
     const counter = await buyer.post(`/quotes/${q.id}/revisions`, {
-      ...body(), baseVersion: 1, items: [{ description: 'Canvas tote', quantity: 2000, unitPrice: 401 }], fees: [], shippingCost: 25_000, leadTimeDays: 25,
+      ...body({ specVersion: 1 }), baseVersion: 1, items: [{ description: 'Canvas tote', quantity: 2000, unitPrice: 401 }], fees: [], shippingCost: 25_000, leadTimeDays: 25,
       milestones: [{ label: 'DEPOSIT', percent: 33 }, { label: 'BEFORE_SHIPMENT', percent: 33 }, { label: 'BALANCE', percent: 34 }], note: 'Can you do this price?',
     });
     expect(counter.status, JSON.stringify(counter.body)).toBe(201);
@@ -139,7 +139,7 @@ describe('quotes', () => {
     expect(thread[4]!.card).toMatchObject({ type: 'ORDER', order: { id: order.id, total: 827_000 } });
     expect(await notified(buyer, 'QUOTE_ACCEPTED', `/messages/${id}`)).toBe(1);
     // A second quote in the same conversation is a new deal.
-    expect((await quoted(id)).status).toBe('OPEN');
+    expect((await quoted(id, { specVersion: 1 })).status).toBe('OPEN');
   });
 
   it('makes one order when both people of a company accept at once', async () => {
@@ -190,20 +190,20 @@ describe('quotes', () => {
     expect(await t.prisma.order.count({ where: { quoteId: q.id } })).toBe(0);
   });
 
-  it('does not take in a details sheet the accepting person has not seen', async () => {
+  it('puts the details sheet the offer was made on into the order, whoever edits it later', async () => {
     const id = await talk();
-    const q = await quoted(id);
-    const sheet = (baseVersion: number, quantity: number) => supplier.put(`/conversations/${id}/spec`, { baseVersion, fields: { quantity }, locale: 'en' });
-    await sheet(0, 1500);
-    await sheet(1, 900);
-    expectCode(await buyer.post(`/quotes/${q.id}/accept`, { version: 1, specVersion: 1 }), 409, 'CONFLICT');
-    expect(await t.prisma.order.count({ where: { conversationId: id } })).toBe(0);
-    const ok = await buyer.post(`/quotes/${q.id}/accept`, { version: 1, specVersion: 2 });
-    expect(ok.status).toBeLessThan(300);
-    expect((await t.prisma.order.findFirstOrThrow({ where: { conversationId: id } })).specSnapshot).toMatchObject({ quantity: 900 });
-    // The same click again still gets its order, even if the sheet moves on afterwards.
-    await sheet(2, 1000);
-    expect((await buyer.post(`/quotes/${q.id}/accept`, { version: 1, specVersion: 2 })).body.orderId).toBe(ok.body.orderId);
+    const sheet = (u: TestUser, baseVersion: number, quantity: number) => u.put(`/conversations/${id}/spec`, { baseVersion, fields: { quantity }, locale: 'en' }).expect(200);
+    await sheet(buyer, 0, 1500);
+    // An offer on a sheet its author has not read is refused, and so is one without the sheet's version.
+    expectCode(await supplier.post(`/conversations/${id}/quotes`, body({ specVersion: 0 })), 409, 'CONFLICT');
+    expectCode(await supplier.post(`/conversations/${id}/quotes`, body({ specVersion: undefined })), 400, 'VALIDATION');
+    const q = await quoted(id, { specVersion: 1 });
+    expect(q.revisions[0]!.specVersion).toBe(1);
+    // The accepting side rewrites the details and accepts the old price for them.
+    await sheet(buyer, 1, 900_000);
+    expectCode(await buyer.post(`/quotes/${q.id}/revisions`, { ...body({ specVersion: 1 }), baseVersion: 1 }), 409, 'CONFLICT');
+    const ok = await buyer.post(`/quotes/${q.id}/accept`, { version: 1 }).expect(201);
+    expect((await t.prisma.order.findUniqueOrThrow({ where: { id: ok.body.orderId } })).specSnapshot).toEqual({ quantity: 1500 });
   });
 
   it('declines and withdraws, repeats safely, and stays closed', async () => {
@@ -324,7 +324,7 @@ describe('rfqs', () => {
 
   it('compares quotes across currencies and shows the original', async () => {
     const r = await send([supplier, second]);
-    const offer = (over: Partial<QuoteInput>) => body({ fees: [], shippingCost: 0, ...over });
+    const offer = (over: Partial<QuoteInput>) => body({ fees: [], shippingCost: 0, specVersion: 1, ...over });
     await supplier.post(`/conversations/${threadOf(r, supplier)}/quotes`, offer({ currency: 'USD', items: [{ description: 'a', quantity: 100, unitPrice: 200 }] })).expect(201);
     const row = async () => ((await buyer.get('/rfqs')).body as RfqRow[]).find((x) => x.id === r.id)!;
     expect(await row()).toMatchObject({ suppliers: 2, quotes: 1, bestTotal: { amount: 20_000, currency: 'USD' } });
@@ -343,7 +343,7 @@ describe('rfqs', () => {
   it('stops new quotes once closed, and closing twice is fine', async () => {
     const r = await send([supplier]);
     const id = threadOf(r, supplier);
-    const open = await quoted(id);
+    const open = await quoted(id, { specVersion: 1 });
     for (let i = 0; i < 2; i++) expect((await buyer.post(`/rfqs/${r.id}/close`)).body.closed).toBe(true);
     expectCode(await supplier.post(`/conversations/${id}/quotes`, body()), 409, 'QUOTE_CLOSED');
     // An offer already made can still be agreed.

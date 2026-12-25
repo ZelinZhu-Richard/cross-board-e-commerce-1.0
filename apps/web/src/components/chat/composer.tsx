@@ -23,6 +23,8 @@ export function Composer({ conversationId, replyTo, onCancelReply, insert, onSen
   const [text, setText] = useState('');
   const [files, setFiles] = useState<Draft[]>([]);
   const [over, setOver] = useState(false);
+  /** Asked to send while a file was still uploading. It goes by itself when the file is ready; typing on takes that back. */
+  const [queued, setQueued] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
   useEffect(() => setText(store.get(conversationId)), [conversationId]);
@@ -53,19 +55,21 @@ export function Composer({ conversationId, replyTo, onCancelReply, insert, onSen
       try {
         const file = await uploadTo(`/conversations/${conversationId}/files`, f);
         setFiles((x) => x.map((d) => (d.key === key ? { ...d, file } : d)));
-      } catch (e) { setFiles((x) => x.filter((d) => d.key !== key)); toast.fail(e); }
+      } catch (e) { setFiles((x) => x.filter((d) => d.key !== key)); setQueued(false); toast.fail(e); }
     }));
   };
   const uploading = files.some((f) => !f.file);
   const ready = (text.trim() || files.length > 0) && !uploading && text.length <= MAX_MESSAGE_LENGTH;
   const send = () => {
+    if (uploading && text.length <= MAX_MESSAGE_LENGTH) { setQueued(true); return; }
     if (!ready) return;
     const sent = files.map((f) => f.file!);
     // The message shows at once in the thread, with its own state and retry, so the box can clear right away.
     onSend({ text: text.trim() || undefined, fileIds: sent.length ? sent.map((f) => f.id) : undefined, replyToId: replyTo?.id }, sent).catch(toast.fail);
-    setText(''); store.set(conversationId, ''); setFiles([]); onCancelReply(); say(false);
+    setText(''); store.set(conversationId, ''); setFiles([]); setQueued(false); onCancelReply(); say(false);
     area.current?.focus();
   };
+  useEffect(() => { if (queued && !uploading) send(); });
   const onKey = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     // Enter also confirms a word in a Chinese keyboard: never send in the middle of that.
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229 && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); send(); }
@@ -81,9 +85,10 @@ export function Composer({ conversationId, replyTo, onCancelReply, insert, onSen
         <div className={`flex items-end gap-1 rounded-lg border p-1 focus-within:border-navy focus-within:outline-2 focus-within:outline-navy ${over ? 'border-navy bg-navy-tint' : 'border-line-strong'}`}>
           <IconButton label={t('attach')} onClick={() => picker.current?.click()}><Paperclip className="size-5" /></IconButton>
           <input ref={picker} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { void add(e.target.files); e.target.value = ''; }} />
-          <textarea ref={area} value={text} rows={1} aria-label={t('label')} placeholder={t('placeholder')} className="h-11 max-h-50 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 outline-none placeholder:text-steel" onChange={(e) => { setText(e.target.value); store.set(conversationId, e.target.value); say(!!e.target.value.trim()); }} onBlur={() => say(false)} onKeyDown={onKey} onPaste={onPaste} />
-          <IconButton label={t('send')} disabled={!ready} className="bg-navy text-white hover:bg-navy-deep disabled:bg-navy-tint disabled:text-steel disabled:opacity-100" onClick={send}><SendHorizontal className="size-5" /></IconButton>
+          <textarea ref={area} value={text} rows={1} aria-label={t('label')} placeholder={t('placeholder')} className="h-11 max-h-50 min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 outline-none placeholder:text-steel" onChange={(e) => { setQueued(false); setText(e.target.value); store.set(conversationId, e.target.value); say(!!e.target.value.trim()); }} onBlur={() => say(false)} onKeyDown={onKey} onPaste={onPaste} />
+          <IconButton label={t('send')} disabled={!ready && !uploading} className="bg-navy text-white hover:bg-navy-deep disabled:bg-navy-tint disabled:text-steel disabled:opacity-100" onClick={send}><SendHorizontal className="size-5" /></IconButton>
         </div>
+        <p role="status" className={queued ? 'mt-1 text-xs text-steel' : 'sr-only'}>{queued ? t('queued') : ''}</p>
         {text.length > MAX_MESSAGE_LENGTH - 500 && <p className={`data mt-1 text-xs ${text.length > MAX_MESSAGE_LENGTH ? 'text-alert' : 'text-steel'}`}>{t('length', { count: text.length, max: MAX_MESSAGE_LENGTH })}</p>}
       </div>
     </div>

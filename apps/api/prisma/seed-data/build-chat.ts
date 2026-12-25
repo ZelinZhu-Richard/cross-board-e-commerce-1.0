@@ -163,7 +163,7 @@ class Thread {
     const { subtotal, total } = quoteTotals({ items: q.items, fees, shippingCost });
     revisions.push({
       id: id('revision', this.c.key, version), quoteId, version, proposedByOrgId: from.orgId, createdById: from.id, currency: q.currency, items: json(q.items), fees: json(fees), shippingCost, incoterm: q.incoterm, incotermPlace: q.place,
-      leadTimeDays: q.leadTimeDays, validUntil, milestones: json(q.milestones), note: q.note ?? null, noteLocale: q.note ? from.locale : null, noteTranslations: json(q.noteTr ? { [other(from.locale)]: q.noteTr } : {}), subtotal, total, createdAt: at,
+      specVersion: this.spec?.version ?? 0, leadTimeDays: q.leadTimeDays, validUntil, milestones: json(q.milestones), note: q.note ?? null, noteLocale: q.note ? from.locale : null, noteTranslations: json(q.noteTr ? { [other(from.locale)]: q.noteTr } : {}), subtotal, total, createdAt: at,
     });
     if (version === 1) quotes.push({ id: quoteId, number: stableReference('Q', this.c.key), conversationId: this.cid, status: 'OPEN', createdAt: at });
     Object.assign(quotes[0]!, { currentRevision: version, updatedAt: at });
@@ -175,6 +175,7 @@ class Thread {
     const quote = this.rows.quotes[0]!;
     const offer = this.rows.revisions.at(-1)!;
     this.problems.expect(offer.proposedByOrgId !== from.orgId, this.c.key, 'a side cannot accept its own offer');
+    this.problems.expect(offer.specVersion === this.spec?.version, this.c.key, 'the offer was made on another details sheet');
     this.problems.expect((offer.validUntil as Date) > at, this.c.key, 'the offer had expired');
     Object.assign(quote, { status: 'ACCEPTED', acceptedRevisionId: offer.id, acceptedById: from.id, acceptedAt: at, updatedAt: at });
     const orderId = id('order', key);

@@ -258,7 +258,7 @@ describe('through the live API', () => {
     const { id } = await ok(b.post('/conversations', { productId: product.id, clientId: cid() }));
     await ok(b.post(`/conversations/${id}/messages`, { clientId: cid(), sampleRequest: { productId: product.id, quantity: 2, note: 'Please send 2 samples' } }));
     await ok(s.put(`/conversations/${id}/spec`, { baseVersion: 0, fields: { product: '帆布袋', quantity: 100 }, locale: 'zh' }));
-    const offer = { currency: 'USD', items: [{ description: 'Tote', quantity: 100, unitPrice: 300 }], incoterm: 'FOB', leadTimeDays: 20, validUntil: new Date(Date.now() + 86_400_000).toISOString(), milestones: [{ label: 'DEPOSIT', percent: 30 }, { label: 'BALANCE', percent: 70 }], note: '含印花' };
+    const offer = { currency: 'USD', items: [{ description: 'Tote', quantity: 100, unitPrice: 300 }], incoterm: 'FOB', leadTimeDays: 20, validUntil: new Date(Date.now() + 86_400_000).toISOString(), milestones: [{ label: 'DEPOSIT', percent: 30 }, { label: 'BALANCE', percent: 70 }], note: '含印花', specVersion: 1 };
     const quote = await ok(s.post(`/conversations/${id}/quotes`, offer));
     const { orderId } = await ok(b.post(`/quotes/${quote.id}/accept`, { version: 1 }));
     const order = await ok(b.get(`/orders/${orderId}`));
