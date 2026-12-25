@@ -9,7 +9,10 @@ import { AI_PROVIDER, AiProviderError, type AiProvider, type AiUsageCount } from
 
 /** Who caused the call, for limits and the usage report. */
 export interface AiActor { userId?: string | null; orgId?: string | null }
-export type AiFeature = 'translate' | 'assist' | 'listing' | 'search' | 'image';
+export type AiFeature = 'translate' | 'assist' | 'listing' | 'search' | 'image' | /** Reads along in a chat to see whether a picture is due. */ 'watch';
+
+interface Pot { key: string; cap: number; code: 'AI_BUDGET_REACHED' | 'AI_COMPANY_LIMIT'; atLeastOne?: boolean }
+const subjectOf = (actor: AiActor) => actor.orgId ?? actor.userId ?? 'anonymous';
 
 const RESERVE_MICROS = { quick: 4_000, strong: 20_000, image: 90_000 };
 /** Companies less than a day old share this part of the budget, so a row of fresh accounts cannot use it all up. */
@@ -17,7 +20,7 @@ const NEWCOMERS_PART = 0.5;
 const DAY = 86_400_000;
 /** `history` is translation of old messages for somebody scrolling back. */
 const PER_ORG: Record<AiFeature | 'history', { max: number; seconds: number }> = {
-  history: { max: 60, seconds: 60 }, translate: { max: 120, seconds: 60 }, assist: { max: 20, seconds: 60 }, listing: { max: 10, seconds: 60 }, search: { max: 20, seconds: 60 }, image: { max: 20, seconds: 3600 },
+  history: { max: 60, seconds: 60 }, translate: { max: 120, seconds: 60 }, assist: { max: 20, seconds: 60 }, listing: { max: 10, seconds: 60 }, search: { max: 20, seconds: 60 }, image: { max: 20, seconds: 3600 }, watch: { max: 40, seconds: 60 },
 };
 
 /**
@@ -51,11 +54,32 @@ export class AiService {
     });
   }
 
+  /** Whether a picture could be paid for right now, on top of `pending` others that may not have reserved their money yet. Only a look: the real check is made when it is drawn. */
+  async hasRoomForPicture(actor: AiActor, pending = 0): Promise<boolean> {
+    if (!this.provider) return false;
+    const pots = await this.potsFor(actor, false);
+    const spent = await this.redis.client.mget(...pots.map((p) => p.key));
+    return pots.every((p, i) => { const used = Number(spent[i] ?? 0); return used + RESERVE_MICROS.image * (1 + pending) <= p.cap || (p.atLeastOne && used <= 0 && !pending); });
+  }
+
+  /** Every budget a call counts against. New messages may use all of it when translated; anything else stops before the part kept for them. */
+  private async potsFor(actor: AiActor, whole: boolean): Promise<Pot[]> {
+    const budget = this.env.AI_DAILY_BUDGET_USD * 1_000_000;
+    const usable = whole ? 1 : 1 - this.env.AI_TRANSLATION_RESERVE_PERCENT / 100;
+    const org = actor.orgId ? await this.prisma.organization.findUnique({ where: { id: actor.orgId }, select: { createdAt: true } }) : null;
+    const isNew = !org || org.createdAt.getTime() > Date.now() - DAY;
+    return [
+      { key: this.budgetKey(), cap: budget * usable, code: 'AI_BUDGET_REACHED' },
+      ...(isNew ? [{ key: this.budgetKey('newcomers'), cap: budget * NEWCOMERS_PART * usable, code: 'AI_BUDGET_REACHED' as const }] : []),
+      { key: this.budgetKey('of', subjectOf(actor)), cap: budget * (this.env.AI_COMPANY_SHARE_PERCENT / 100) * usable, code: 'AI_COMPANY_LIMIT', atLeastOne: true },
+    ];
+  }
+
   private budgetKey(...part: string[]) { return this.redis.key('ai-spend', new Date().toISOString().slice(0, 10), ...part); }
   async spentTodayMicros() { return Number((await this.redis.client.get(this.budgetKey())) ?? 0); }
 
   /** Take the amount out of every pot at once, or out of none when one of them does not hold it. */
-  private async reserve(pots: { key: string; cap: number; code: 'AI_BUDGET_REACHED' | 'AI_COMPANY_LIMIT'; atLeastOne?: boolean }[], amount: number) {
+  private async reserve(pots: Pot[], amount: number) {
     const all = this.redis.client.multi();
     for (const { key } of pots) all.incrby(key, amount).expire(key, 172_800);
     const results = await all.exec();
@@ -73,20 +97,11 @@ export class AiService {
 
   private async run<T>({ feature, actor, background }: { feature: AiFeature; actor: AiActor; background?: boolean }, model: string, reserve: number, call: (p: AiProvider, safetyId?: string) => Promise<{ value: T; usage: AiUsageCount; images: number }>): Promise<T> {
     if (!this.provider) throw new AppError('AI_UNAVAILABLE', 'No AI key is configured');
-    const subject = actor.orgId ?? actor.userId ?? 'anonymous';
     const limit = background ? 'history' : feature;
-    await this.redis.limit(`ai-${limit}`, subject, PER_ORG[limit].max, PER_ORG[limit].seconds);
+    await this.redis.limit(`ai-${limit}`, subjectOf(actor), PER_ORG[limit].max, PER_ORG[limit].seconds);
 
     // Reserve first, settle after: many calls at once cannot slip past the cap together.
-    const budget = this.env.AI_DAILY_BUDGET_USD * 1_000_000;
-    const usable = feature === 'translate' && !background ? 1 : 1 - this.env.AI_TRANSLATION_RESERVE_PERCENT / 100;
-    const org = actor.orgId ? await this.prisma.organization.findUnique({ where: { id: actor.orgId }, select: { createdAt: true } }) : null;
-    const isNew = !org || org.createdAt.getTime() > Date.now() - DAY;
-    const pots = [
-      { key: this.budgetKey(), cap: budget * usable, code: 'AI_BUDGET_REACHED' as const },
-      ...(isNew ? [{ key: this.budgetKey('newcomers'), cap: budget * NEWCOMERS_PART * usable, code: 'AI_BUDGET_REACHED' as const }] : []),
-      { key: this.budgetKey('of', subject), cap: budget * (this.env.AI_COMPANY_SHARE_PERCENT / 100) * usable, code: 'AI_COMPANY_LIMIT' as const, atLeastOne: true },
-    ];
+    const pots = await this.potsFor(actor, feature === 'translate' && !background);
     await this.reserve(pots, reserve);
     const started = Date.now();
     // Until we learn the real cost, assume the reserved amount was spent.

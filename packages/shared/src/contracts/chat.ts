@@ -114,6 +114,8 @@ export interface ConversationDetail {
   spec: SpecView | null;
   quotes: QuoteView[];
   designs: DesignView[];
+  /** Pictures drawn from what is said here, without anybody asking. PAUSED: today's AI limit is reached, my company's or the site's. */
+  autoPictures: 'ON' | 'PAUSED' | 'OFF';
   orders: { id: string; number: string; status: string; total: number; currency: string }[];
   lastSeq: number;
   archived: boolean;

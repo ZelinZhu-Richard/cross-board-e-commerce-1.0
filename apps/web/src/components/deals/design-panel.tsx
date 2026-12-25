@@ -74,7 +74,8 @@ function OneDesign({ design: d, side, conversationId, onChanged }: { design: Des
   const versions = [...d.versions].sort((a, b) => b.version - a.version);
   const [picked, setPicked] = useState<string | null>(null);
   const [compare, setCompare] = useState(false);
-  const [changing, setChanging] = useState(false);
+  // The version the form started from. A newer one can arrive while somebody is typing.
+  const [changing, setChanging] = useState<DesignVersionView | null>(null);
   const [busy, setBusy] = useState(false);
   const v = versions.find((x) => x.id === picked) ?? versions[0]!;
   const base = versions.find((x) => x.id === v.baseVersionId);
@@ -87,17 +88,17 @@ function OneDesign({ design: d, side, conversationId, onChanged }: { design: Des
       <div className="mb-3 flex items-start justify-between gap-3"><h3 className="text-base">{d.title}</h3>{d.agreedVersionId === v.id ? <Badge tone="ok">{t('agreed')}</Badge> : <Badge>{t('version', { n: v.version })}</Badge>}</div>
       {compare && base ? <div className="grid grid-cols-2 gap-2"><figure><Picture v={base} title={d.title} /><figcaption className="mt-1 text-xs text-steel">{t('version', { n: base.version })}</figcaption></figure><figure><Picture v={v} title={d.title} /><figcaption className="mt-1 text-xs text-steel">{t('version', { n: v.version })}</figcaption></figure></div> : <Picture v={v} title={d.title} />}
       {versions.length > 1 && <div className="mt-2 flex gap-2 overflow-x-auto p-0.5" role="group" aria-label={t('versions')}>{versions.map((x) => <button key={x.id} onClick={() => setPicked(x.id)} aria-pressed={x.id === v.id} aria-label={t('version', { n: x.version })} className="relative size-14 shrink-0 overflow-hidden rounded-md border bg-mist text-xs font-medium aria-pressed:outline-2 aria-pressed:outline-navy">{x.file ? <><img src={x.file.url} alt="" className="size-full object-cover" />{(x.source === 'AI' || x.file.isAi) && <AiMark />}</> : x.version}{x.id === d.agreedVersionId && <Check className="absolute right-0.5 bottom-0.5 size-4 rounded-full bg-ok p-0.5 text-white" aria-hidden />}</button>)}</div>}
-      <p className="mt-3 text-xs text-steel">{t(v.source === 'AI' ? 'askedBy' : 'sharedBy', { name: v.createdBy.name })} <Time value={v.createdAt} format="full" /></p>
+      <p className="mt-3 text-xs text-steel">{v.automatic ? t('autoDrawn') : t(v.source === 'AI' ? 'askedBy' : 'sharedBy', { name: v.createdBy.name })} <Time value={v.createdAt} format="full" /></p>
       {v.instructions && <div className="mt-1 text-sm"><p className="whitespace-pre-wrap">{translated ?? v.instructions}</p>{translated && <p className="mt-0.5 text-xs whitespace-pre-wrap text-steel">{v.instructions}</p>}</div>}
       {v.status === 'READY' && <ul className="mt-3 flex flex-col gap-1 text-sm">{([side, other] as const).map((s) => <li key={s} className={cn('flex items-center gap-2', v.approvedBy.includes(s) ? 'text-ok' : 'text-steel')}><Check className={cn('size-4', !v.approvedBy.includes(s) && 'opacity-30')} aria-hidden />{v.approvedBy.includes(s) ? t(s === side ? 'youApproved' : 'theyApproved') : t(s === side ? 'youNotYet' : 'theyNotYet')}</li>)}</ul>}
       <div className="mt-4 flex flex-wrap gap-2">
         {v.status === 'READY' && !approvedByMe && <Button size="sm" busy={busy} onClick={() => void act(() => api.post(`/design-versions/${v.id}/approve`))}>{t('approve')}</Button>}
-        {v.status === 'READY' && <Button size="sm" variant="secondary" onClick={() => setChanging(true)}>{t('change')}</Button>}
+        {v.status === 'READY' && <Button size="sm" variant="secondary" onClick={() => setChanging(v)}>{t('change')}</Button>}
         {approvedByMe && <Button size="sm" variant="quiet" busy={busy} onClick={() => void act(() => api.delete(`/design-versions/${v.id}/approve`))}>{t('unapprove')}</Button>}
         {v.status === 'FAILED' && <Button size="sm" busy={busy} onClick={() => void act(() => api.post(`/design-versions/${v.id}/retry`))}>{t('retry')}</Button>}
         {base && <Button size="sm" variant="quiet" aria-pressed={compare} onClick={() => setCompare(!compare)}>{compare ? t('stopCompare') : t('compare')}</Button>}
       </div>
-      <Dialog open={changing} onOpenChange={setChanging} title={t('changeTitle')} description={t('changeBody', { n: v.version })}><DesignForm conversationId={conversationId} base={{ design: d, version: v }} onDone={() => { setChanging(false); setPicked(null); onChanged(); }} /></Dialog>
+      <Dialog open={changing !== null} onOpenChange={(open) => { if (!open) setChanging(null); }} title={t('changeTitle')} description={t('changeBody', { n: (changing ?? v).version })}><DesignForm conversationId={conversationId} base={{ design: d, version: changing ?? v }} onDone={() => { setChanging(null); setPicked(null); onChanged(); }} /></Dialog>
     </section>
   );
 }
@@ -110,6 +111,7 @@ export function DesignPanel({ conversation: c, focusId }: { conversation: Conver
   const list = [...c.designs].sort((a, b) => Number(b.id === focusId) - Number(a.id === focusId));
   return (
     <div className="flex flex-col gap-8">
+      {c.autoPictures !== 'OFF' && <p role="status" className="rounded-md bg-mist px-4 py-3 text-sm">{t(c.autoPictures === 'ON' ? 'autoOn' : 'autoPaused')}</p>}
       {list.length > 0 ? <Button size="sm" variant="secondary" className="self-start" onClick={() => setMaking(true)}>{t('new')}</Button> : <EmptyState title={t('emptyTitle')} body={t('emptyBody')} action={<Button onClick={() => setMaking(true)}>{t('new')}</Button>} className="px-5 py-6 md:px-5" />}
       {list.map((d) => <OneDesign key={d.id} design={d} side={c.mySide} conversationId={c.id} onChanged={refresh} />)}
       <Dialog open={making} onOpenChange={setMaking} title={t('newTitle')} description={t('newBody')}><DesignForm conversationId={c.id} base={null} onDone={() => { setMaking(false); refresh(); }} /></Dialog>

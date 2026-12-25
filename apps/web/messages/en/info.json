@@ -9,7 +9,7 @@
     "chatTitle": "The conversation is the product",
     "chat": "An order between two countries depends on small things: a width, a quantity, a delivery date. One of them read wrongly can cost a whole batch.\nSo on {brand} everything starts in the chat. You write in English, the factory reads Chinese, or the other way round. Each side can always open the original, and every figure in a translation is checked against it. [How the number check works](/protection#numbers)\nThe details sheet, the quotes, the designs and the order live in the same conversation, so nobody has to search through old messages to find out what was agreed.",
     "aiTitle": "What AI does here, and what it does not",
-    "ai": "AI translates, answers questions about a conversation, drafts replies, listings and quotes, and draws design concepts. What it writes is a draft, and AI pictures are labelled.\nIt never sets a final price, accepts an offer, places an order or publishes a product. A person does that with a click.",
+    "ai": "AI translates, answers questions about a conversation, drafts replies, listings and quotes, and draws design concepts. When a product is described in a chat, it draws a concept by itself and draws it again when the description changes. What it writes is a draft, and AI pictures are labelled.\nIt never sets a final price, accepts an offer, places an order or publishes a product. A person does that with a click.",
     "stateTitle": "What is real in this version",
     "part": "Part",
     "state": "Today",
@@ -328,7 +328,7 @@
       },
       "design": {
         "q": "Are the AI designs real products?",
-        "a": "No. They are concepts to talk about and are always labelled. A factory still has to say whether it can be made. When both sides have approved a version, an offer can name it, and the order is then made from it. If you agree on a design after ordering, either side can add it on the order page until the sample is made."
+        "a": "No. They are concepts to talk about and are always labelled. AI draws one by itself when a product is described in the chat, and a new version when the description changes. You can also ask for one under Designs. A factory still has to say whether it can be made. When both sides have approved a version, an offer can name it, and the order is then made from it. If you agree on a design after ordering, either side can add it on the order page until the sample is made."
       },
       "report": {
         "q": "How do I report something?",
@@ -336,7 +336,7 @@
       },
       "private": {
         "q": "Who can read my messages?",
-        "a": "People in the two companies. Administrators cannot open conversations on the site. If someone reports a message, they see that one message. The people who run the server could reach the stored data, and message text is sent to OpenAI for translation. The privacy page has the details."
+        "a": "People in the two companies. Administrators cannot open conversations on the site. If someone reports a message, they see that one message. The people who run the server could reach the stored data, and messages are sent to OpenAI for translation and for automatic pictures. The privacy page has the details."
       },
       "delete": {
         "q": "How do I delete my account?",
@@ -437,7 +437,7 @@
         },
         "why": {
           "h": "Why we use it",
-          "t": "- To run your account and show your conversations and orders.\n- To translate and to answer when you use an AI feature.\n- To stop misuse, handle reports and check suppliers.\n- To count what AI costs.\nWe do not sell personal data. The site contains no advertising and no tracking or analytics tools. [[Lawyer to add: the legal basis for each purpose.]]"
+          "t": "- To run your account and show your conversations and orders.\n- To translate, and to answer when you use an AI feature.\n- To draw concept pictures from what is described in a chat, without anybody asking.\n- To stop misuse, handle reports and check suppliers.\n- To count what AI costs.\nWe do not sell personal data. The site contains no advertising and no tracking or analytics tools. [[Lawyer to add: the legal basis for each purpose.]]"
         },
         "others": {
           "h": "What other people see",
@@ -449,7 +449,7 @@
         },
         "openai": {
           "h": "What is sent to OpenAI",
-          "t": "AI features are provided by OpenAI. These texts and pictures are sent when they are needed:\n- Translation: the message and up to 6 earlier messages for context. Also details sheets, the items, fee names, delivery place and note of a quote, order notes, the reason for a cancelled order, design instructions and reviews.\n- Chat assistant: up to 80 recent messages, the details sheet, open offers and the product page, when you ask it something.\n- Listing drafts: the notes and text you enter.\n- Search: the sentence you type, when it is turned into filters.\n- Design pictures: your description, the details sheet and the reference pictures.\nWe do not add your name, email address or delivery address. If you write them in a message, they are sent with it. OpenAI also gets a code made from your account number, so that it can stop misuse.\nWe have turned off storage of these requests. OpenAI can still keep them for up to 30 days to look for abuse. It may process them outside your country. [[Lawyer to confirm: contract with OpenAI, and the rules for sending data abroad, including from the EU and mainland China.]]"
+          "t": "AI features are provided by OpenAI. These texts and pictures are sent when they are needed:\n- Translation: the message and up to 6 earlier messages for context. Also details sheets, the items, fee names, delivery place and note of a quote, order notes, the reason for a cancelled order, design instructions and reviews.\n- Chat assistant: up to 80 recent messages, the details sheet, open offers and the product page, when you ask it something.\n- Listing drafts: the notes and text you enter.\n- Search: the sentence you type, when it is turned into filters.\n- Automatic pictures: after each message that could describe a product, up to 80 recent messages, the details sheet, open offers, the product page and the descriptions of earlier designs are sent to see whether a picture is due. This happens without anybody asking.\n- Design pictures: the description, the details sheet, the reference pictures and the version being changed. For an automatic picture, these can be pictures sent in the chat.\nWe do not add your name, email address or delivery address. If you write them in a message, they are sent with it. OpenAI also gets a code made from your account number, so that it can stop misuse.\nWe have turned off storage of these requests. OpenAI can still keep them for up to 30 days to look for abuse. It may process them outside your country. [[Lawyer to confirm: contract with OpenAI, and the rules for sending data abroad, including from the EU and mainland China.]]"
         },
         "services": {
           "h": "Other companies involved",

@@ -57,7 +57,8 @@
       "assist": "聊天助手",
       "listing": "商品文案起草",
       "search": "整句搜索",
-      "image": "设计出图"
+      "image": "设计出图",
+      "watch": "自动出图：读取会话"
     },
     "translation": "近 7 天消息翻译",
     "noTranslations": "近 7 天没有翻译过消息。",
@@ -247,6 +248,7 @@
     "resolved": "已处理",
     "done": "举报已处理",
     "writtenBy": "发布人 {name}",
+    "setOffBy": "AI 自动生成的图片，根据 {name} 的消息生成。",
     "messageOnly": "此处仅显示被举报的这一条消息，会话中的其他内容仅双方公司可见。",
     "messageNoText": "这条消息没有文字，只有文件或卡片，请根据举报人的说明判断。",
     "gone": "该内容已不存在。"

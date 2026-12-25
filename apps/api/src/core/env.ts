@@ -40,6 +40,8 @@ export const envSchema = z.object({
   AI_ASSIST_MODEL: z.string().default('gpt-6.2-sol'),
   AI_IMAGE_MODEL: z.string().default('gpt-image-2.6-flare'),
   AI_IMAGE_QUALITY: z.enum(['low', 'medium', 'high']).default('medium'),
+  /** Draw the product from what is said in the chat, and again when that changes, without anybody asking. */
+  AI_AUTO_PICTURES: z.enum(['true', 'false']).default('true').transform((v) => v === 'true'),
   AI_DAILY_BUDGET_USD: z.coerce.number().min(0).default(5),
   /** The most one company may use of the daily budget, in percent. */
   AI_COMPANY_SHARE_PERCENT: z.coerce.number().min(1).max(100).default(10),

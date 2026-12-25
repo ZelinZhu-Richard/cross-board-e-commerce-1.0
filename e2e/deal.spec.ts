@@ -65,9 +65,11 @@ test('an English buyer and a Chinese supplier agree a deal in one chat', async (
     await form.getByLabel('Name', { exact: true }).fill('Harbor logo tote');
     await form.locator('input[type=file]').first().setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: PNG });
     await form.getByRole('button', { name: 'Share design' }).click();
-    await p.getByRole('button', { name: 'Approve this version' }).click();
+    // The product described above may have been drawn by itself as well, so the buttons are looked for in this design.
+    const design = (x: typeof p) => x.getByRole('tabpanel').locator('section').filter({ has: x.getByRole('heading', { name: 'Harbor logo tote' }) });
+    await design(p).getByRole('button', { name: 'Approve this version' }).click();
     await supplier.page.getByRole('tab', { name: '设计' }).click();
-    await supplier.page.getByRole('button', { name: '确认此版本' }).click();
+    await design(supplier.page).getByRole('button', { name: '确认此版本' }).click();
     await expect(p.getByText('Both approved').first()).toBeVisible();
   });
 

@@ -65,7 +65,7 @@ export class DesignsService {
       const version = await tx.designVersion.create({ data: { designId: design.id, version: 1, ...this.row(actor, input, upload) } });
       return { id: version.id, designId: design.id, isNew: true };
     });
-    if (made.isNew) await this.begin(actor, conversationId, made.id, input);
+    if (made.isNew) await this.begin({ userId: actor.userId, orgId: actor.org.id }, conversationId, made.id, input);
     return this.view(made.designId);
   }
 
@@ -87,8 +87,39 @@ export class DesignsService {
       const version = await tx.designVersion.create({ data: { designId, version: (last._max.version ?? 0) + 1, baseVersionId: base.id, ...this.row(actor, input, upload) } });
       return { id: version.id, designId, isNew: true };
     });
-    if (made.isNew) await this.begin(actor, design.conversationId, made.id, input);
+    if (made.isNew) await this.begin({ userId: actor.userId, orgId: actor.org.id }, design.conversationId, made.id, input);
     return this.view(designId);
+  }
+
+  /** Pictures this company is waiting for. Each may still have to reserve its money. */
+  async pendingOf(db: Prisma.TransactionClient, orgId: string): Promise<number> {
+    const members = await db.membership.findMany({ where: { orgId }, select: { userId: true } });
+    return db.designVersion.count({ where: { status: 'GENERATING', createdById: { in: members.map((m) => m.userId) } } });
+  }
+
+  /**
+   * A picture nobody asked for: the chat described something new (`target` null) or something else than before.
+   * `by` described it, and their company pays. 'wait' when a picture in progress has to be finished first, 'no' when
+   * the money is used up: a card that says so would be about a picture nobody asked for.
+   */
+  async drawFromChat(conversationId: string, by: { userId: string; orgId: string }, raw: z.output<typeof newDesignSchema>, target: { designId: string; baseVersionId: string | null } | null): Promise<'drawn' | 'wait' | 'no'> {
+    const input = storableInput(newDesignSchema, raw);
+    const made = await this.prisma.$transaction(async (tx) => {
+      for (const key of [`chat-picture|${conversationId}`, `chat-picture-of|${by.orgId}`]) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+      if (target) await this.lockDesign(tx, target.designId);
+      if (await tx.designVersion.count({ where: { status: 'GENERATING', design: { conversationId, ...(target ? { id: target.designId } : { title: input.title }) } } })) return 'wait';
+      const pending = await this.pendingOf(tx, by.orgId);
+      if (!(await this.ai.hasRoomForPicture(by, pending))) return pending ? 'wait' : 'no';
+      // Half of what a company may draw in an hour stays free for the pictures its people ask for.
+      await this.redis.limit('design-auto', by.orgId, 10, 3600);
+      await this.redis.limit('design', by.orgId, 20, 3600);
+      const designId = target?.designId ?? (await tx.design.create({ data: { conversationId, title: input.title, createdById: by.userId } })).id;
+      const last = await tx.designVersion.aggregate({ where: { designId }, _max: { version: true } });
+      return tx.designVersion.create({ data: { designId, version: (last._max.version ?? 0) + 1, baseVersionId: target?.baseVersionId, automatic: true, ...this.row(by, input, null) } });
+    });
+    if (typeof made === 'string') return made;
+    await this.begin(by, conversationId, made.id, input, true);
+    return 'drawn';
   }
 
   /** Everything that can be refused is refused here, before a row exists. Returns the uploaded picture, if any. */
@@ -109,7 +140,7 @@ export class DesignsService {
     return input.uploadedFileId ? this.redis.limit('design-upload', actor.org.id, 60, 3600) : this.redis.limit('design', actor.org.id, 20, 3600);
   }
 
-  private row(actor: OrgActor, input: Request, upload: FileAsset | null) {
+  private row(actor: { userId: string }, input: Request, upload: FileAsset | null) {
     return {
       instructions: input.instructions, locale: detectLocale(input.instructions) ?? input.locale, referenceFileIds: [...new Set(input.referenceFileIds)], createdById: actor.userId,
       // Sharing an AI picture again does not make it a person's drawing: it stays labelled.
@@ -128,12 +159,12 @@ export class DesignsService {
     });
   }
 
-  private async begin(actor: OrgActor, conversationId: string, versionId: string, input: Request) {
-    const by = { userId: actor.userId, orgId: actor.org.id };
+  /** The card of an automatic picture has no sender: nobody sent it. */
+  private async begin(by: { userId: string; orgId: string }, conversationId: string, versionId: string, input: Request, automatic = false) {
     // Queue first: if posting the card fails, the picture is still made and shows in the deal panel.
     if (!input.uploadedFileId) await this.generator.enqueuePicture(versionId, by);
     if (detectLocale(input.instructions)) await this.generator.enqueueTranslation(versionId, by);
-    await this.chat.post({ conversationId, key: `design:${versionId}`, kind: 'DESIGN', senderId: actor.userId, senderOrgId: actor.org.id, refId: versionId });
+    await this.chat.post({ conversationId, key: `design:${versionId}`, kind: 'DESIGN', ...(automatic ? {} : { senderId: by.userId, senderOrgId: by.orgId }), refId: versionId });
     await this.chat.changed(conversationId);
   }
 

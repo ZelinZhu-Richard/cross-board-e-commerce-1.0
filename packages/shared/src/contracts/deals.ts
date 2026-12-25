@@ -169,6 +169,8 @@ export interface DesignVersionView {
   error: string | null;
   file: FileView | null;
   source: 'AI' | 'HUMAN';
+  /** Drawn from the chat without anybody asking. `createdBy` is then the person whose message set it off. */
+  automatic: boolean;
   createdBy: { id: string; name: string; orgId: string };
   approvedBy: ('BUYER' | 'SUPPLIER')[];
   createdAt: string;

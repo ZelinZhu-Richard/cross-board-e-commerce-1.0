@@ -13,6 +13,7 @@ import type { DealTab } from '../deals/deal-panel';
 import { Announcer } from './announcer';
 import { MessageRow } from './message-row';
 import { PendingRow } from './pending-row';
+import { isAutomatic } from './automatic';
 import type { Pending } from './pending-store';
 import { solidUntil } from './thread-state';
 import type { Thread } from './use-thread';
@@ -132,7 +133,7 @@ export function ThreadView({ thread, conversation: c, showBoth, jumpTo, seen, on
       day = today;
       return {
         m, mine: m.senderOrgId === myOrg, day: newDay ? today : null, last: m.id === lastOfMine,
-        author: m.sender?.id === me.id ? t('you') : (m.sender?.name ?? companyOf(m) ?? t('someone')),
+        author: m.sender?.id === me.id ? t('you') : (m.sender?.name ?? companyOf(m) ?? t(isAutomatic(m) ? 'automatic' : 'someone')),
         isNew: newFrom !== null && m.seq > newFrom && (prev?.seq ?? 0) <= newFrom,
         joined: !newDay && prev?.sender?.id === m.sender?.id && prev?.kind !== 'SYSTEM' && m.kind !== 'SYSTEM' && Date.parse(m.createdAt) - Date.parse(prev!.createdAt) < 300_000,
       };

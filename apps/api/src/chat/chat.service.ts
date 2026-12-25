@@ -1,8 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { checkFigures, detectLocale, extractFigures, type ConversationDetail, type ConversationRow, type MessageHit, type MessageKind, type MessagePage, type MessageView, type Participant, type SystemEvent, type sendMessageSchema, type startConversationSchema } from '@zelo/shared';
 import type { z } from 'zod';
+import { AiService } from '../ai/ai.service.js';
 import type { OrgActor } from '../auth/session.js';
 import { AuditService } from '../core/audit.js';
+import { ENV, type Env } from '../core/env.js';
 import { AppError, notFound } from '../core/errors.js';
 import { onSale, openSupplier } from '../core/on-sale.js';
 import { isUniqueViolation, literally, PrismaService, type Tx } from '../core/prisma.js';
@@ -30,6 +32,8 @@ export interface NewMessage {
   /** The last message the sender had on screen. */
   seenSeq?: number;
 }
+/** A message that was just delivered, for whoever wants to read along. */
+export interface Heard { conversationId: string; seq: number; kind: MessageKind; senderId: string | null; senderOrgId: string | null; text: string | null; hasPicture: boolean }
 type Sides = { id: string; buyerOrgId: string; supplierOrgId: string };
 /** Written by the other company, or by nobody in particular. */
 const notFrom = (orgId: string) => ({ OR: [{ senderOrgId: null }, { senderOrgId: { not: orgId } }] });
@@ -39,10 +43,15 @@ const archiveOf = (c: { buyerOrgId: string }, orgId: string) => (c.buyerOrgId ==
 @Injectable()
 export class ChatService {
   private readonly log = new Logger('Chat');
+  private readonly listeners: ((m: Heard) => void)[] = [];
   constructor(
     private readonly prisma: PrismaService, private readonly redis: RedisService, private readonly access: AccessService, private readonly views: MessageViews,
     private readonly translator: MessageTranslator, private readonly realtime: RealtimeService, private readonly notifications: NotificationService, private readonly audit: AuditService,
+    private readonly ai: AiService, @Inject(ENV) private readonly env: Env,
   ) {}
+
+  /** Called for every message after it was delivered. The listener must not throw and must not take long. */
+  onHeard(listener: (m: Heard) => void) { this.listeners.push(listener); }
 
   // ---------------------------------------------------------------- writing
 
@@ -99,6 +108,7 @@ export class ChatService {
     await this.translator.enqueue(row.translations.filter((t) => t.status === 'PENDING').map((t) => t.id));
     // An order card needs no notice of its own: accepting the quote sent one, and opening a chat about an order says nothing yet.
     if (row.senderId && row.kind !== 'SYSTEM' && row.kind !== 'ORDER') void this.notifyMessage(row.conversation, row.senderId, row.senderOrgId, row.sender?.name ?? '').catch((e: Error) => this.log.warn(e.message));
+    for (const tell of this.listeners) tell({ conversationId: row.conversationId, seq: row.seq, kind: row.kind, senderId: row.senderId, senderOrgId: row.senderOrgId, text: row.text, hasPicture: row.files.some((f) => f.mime.startsWith('image/')) });
     return view!;
   }
 
@@ -335,6 +345,7 @@ export class ChatService {
       supplier: { ...supplierRef(c.supplierOrg), responseMinutes: null }, mySide: side, participants,
       product: p ? { id: p.id, slug: p.slug, title: titleOf(p.translations), image: imageView(p.images[0]), moq: p.moq, currency: p.currency, priceTiers: p.priceTiers.map((t) => ({ minQty: t.minQty, unitPrice: t.unitPrice })), samplePrice: p.samplePrice, customizable: p.customizable } : null,
       rfqId: side === 'BUYER' ? c.rfqId : null, spec: c.specs[0] ? specView(c.specs[0], names, orgOf) : null, quotes: c.quotes.map((q) => quoteView(q, names)), designs: c.designs.map((d) => designView(d, names, orgOf)),
+      autoPictures: !this.env.AI_AUTO_PICTURES || !this.ai.available ? 'OFF' : (await this.ai.hasRoomForPicture({ userId: actor.userId, orgId: actor.org.id })) || c.designs.some((d) => d.versions.some((v) => v.status === 'GENERATING')) ? 'ON' : 'PAUSED',
       orders: c.orders, lastSeq: c.lastSeq, archived: c[archiveOf(c, actor.org.id)] !== null, isDemo: c.isDemo,
     };
   }

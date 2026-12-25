@@ -35,7 +35,7 @@ export type DesignRow = Prisma.DesignGetPayload<{ include: typeof designInclude 
 export function designView(d: DesignRow, people: People, orgOf: Map<string, string>): DesignView {
   const versions = d.versions.map((v): DesignVersionView => ({
     id: v.id, designId: d.id, version: v.version, baseVersionId: v.baseVersionId, instructions: v.instructions, locale: asLocale(v.locale) ?? 'en', instructionTranslations: text(v.instructionTranslations),
-    status: v.status, error: v.error, file: v.file ? fileView(v.file) : null, source: v.source, createdBy: { id: v.createdById, name: people.get(v.createdById) ?? '', orgId: orgOf.get(v.createdById) ?? '' },
+    status: v.status, error: v.error, file: v.file ? fileView(v.file) : null, source: v.source, automatic: v.automatic, createdBy: { id: v.createdById, name: people.get(v.createdById) ?? '', orgId: orgOf.get(v.createdById) ?? '' },
     approvedBy: v.approvals.map((a) => sideOf(a.orgId, d.conversation)), createdAt: v.createdAt.toISOString(),
   }));
   const agreedVersionId = versions.find((v) => v.approvedBy.length === 2)?.id ?? null;

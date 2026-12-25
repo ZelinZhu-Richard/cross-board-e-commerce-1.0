@@ -671,6 +671,8 @@ model DesignVersion {
   referenceFileIds String[]
   /// AI for generated pictures, HUMAN for an uploaded drawing or photo.
   source          TextSource          @default(AI)
+  /// Drawn from the chat without anybody asking. createdById is then the person whose message set it off.
+  automatic       Boolean             @default(false)
   createdById     String
   createdAt       DateTime            @default(now())
   design          Design              @relation(fields: [designId], references: [id], onDelete: Cascade)

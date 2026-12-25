@@ -109,7 +109,7 @@ export function Card({ card, message, onOpen }: { card: MessageCard; message: Me
           <div className="p-4">
             <div className="flex items-start justify-between gap-3"><p className="font-semibold">{card.design.title}</p><Badge>{t('version', { n: v.version })}</Badge></div>
             {v.status === 'FAILED' && <p className="mt-1 text-sm text-alert">{t('drawFailed')}</p>}
-            {(v.source === 'AI' || v.file?.isAi) && <p className="mt-1 text-xs text-steel">{t('concept')}</p>}
+            {(v.source === 'AI' || v.file?.isAi) && <p className="mt-1 text-xs text-steel">{t(v.automatic ? 'autoConcept' : 'concept')}</p>}
             <Button size="sm" variant="secondary" className="mt-3" onClick={() => onOpen('designs', card.design!.id)}>{t('openDesign')}</Button>
           </div>
         </div>

@@ -54,7 +54,7 @@ export async function startTestApp(overrides: Record<string, string> = {}): Prom
   for (const dir of readdirSync(MIGRATIONS).filter((d) => /^\d/.test(d)).sort()) await db.query(readFileSync(path.join(MIGRATIONS, dir, 'migration.sql'), 'utf8'));
   await db.end();
   const storage = mkdtempSync(path.join(tmpdir(), 'zelo-test-'));
-  Object.assign(process.env, { NODE_ENV: 'test', DATABASE_URL: url.toString(), REDIS_URL: process.env.TEST_REDIS_URL ?? 'redis://localhost:6390', REDIS_PREFIX: name, WEB_ORIGIN: ORIGIN, STORAGE_DIR: storage, AI_PROVIDER: 'fake', OPENAI_API_KEY: '', DEMO_LOGIN: 'true', DEMO_ADMIN_LOGIN: 'true', AI_DAILY_BUDGET_USD: '5', ...overrides });
+  Object.assign(process.env, { NODE_ENV: 'test', DATABASE_URL: url.toString(), REDIS_URL: process.env.TEST_REDIS_URL ?? 'redis://localhost:6390', REDIS_PREFIX: name, WEB_ORIGIN: ORIGIN, STORAGE_DIR: storage, AI_PROVIDER: 'fake', AI_AUTO_PICTURES: 'false', OPENAI_API_KEY: '', DEMO_LOGIN: 'true', DEMO_ADMIN_LOGIN: 'true', AI_DAILY_BUDGET_USD: '5', ...overrides });
 
   const { AppModule } = await import('../src/app.module.js');
   const { configureApp } = await import('../src/bootstrap.js');

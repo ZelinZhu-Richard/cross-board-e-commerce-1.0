@@ -57,7 +57,8 @@
       "assist": "Chat assistant",
       "listing": "Listing drafts",
       "search": "Search by sentence",
-      "image": "Design pictures"
+      "image": "Design pictures",
+      "watch": "Reading chats for automatic pictures"
     },
     "translation": "Message translation, last 7 days",
     "noTranslations": "No messages were translated in the last 7 days.",
@@ -247,6 +248,7 @@
     "resolved": "Resolved",
     "done": "Report resolved",
     "writtenBy": "Written by {name}",
+    "setOffBy": "Automatic AI picture. It was drawn from what {name} wrote.",
     "messageOnly": "You see only the reported message. The rest of the conversation stays private to the two companies.",
     "messageNoText": "This message has no text, only a file or a card. Go by what the reporter wrote.",
     "gone": "It no longer exists."

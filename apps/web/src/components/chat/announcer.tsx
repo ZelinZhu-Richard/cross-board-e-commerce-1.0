@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Locale, MessageView } from '@zelo/shared';
+import { isAutomatic } from './automatic';
 import type { Pending } from './pending-store';
 import { uploading } from './pending-row';
 import { useSystemText } from './system-text';
@@ -27,7 +28,7 @@ export function Announcer({ messages, pending, loaded, myOrg }: { messages: Mess
       const mine = m.translations[locale];
       if (m.senderOrgId !== myOrg) {
         if (mine?.status === 'PENDING' && Date.now() - Date.parse(m.createdAt) < PATIENCE) break;
-        words.push(m.system ? system(m.system) : t('announce', { name: m.sender?.name ?? t('someone'), text: (m.text && (mine?.text ?? m.text)) || t(`list.kinds.${m.kind}`) }));
+        words.push(m.system ? system(m.system) : t('announce', { name: m.sender?.name ?? t(isAutomatic(m) ? 'automatic' : 'someone'), text: (m.text && (mine?.text ?? m.text)) || t(`list.kinds.${m.kind}`) }));
       }
       from.current = m.seq;
     }

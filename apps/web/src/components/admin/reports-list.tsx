@@ -37,7 +37,7 @@ export function ReportsList({ rows }: { rows: AdminReportRow[] }) {
               <p className="data flex flex-wrap gap-x-3 text-steel"><span>{t('by', { name: r.reporter || t('someone') })}</span><Time value={r.createdAt} format="full" /></p>
               {r.detail && <p className="mt-2 max-w-prose rounded-md bg-mist px-3 py-2.5 break-words whitespace-pre-wrap">{r.detail}</p>}
               <p className="mt-2 break-words"><span className="text-steel">{kind}</span> {x ? <span className="font-medium">{name}</span> : <span className="data break-all">{r.targetId}</span>}</p>
-              {x?.person && <p className="mt-1 text-steel">{t('writtenBy', { name: x.person })}</p>}
+              {x?.person && <p className="mt-1 text-steel">{t(x.automatic ? 'setOffBy' : 'writtenBy', { name: x.person })}</p>}
               {x?.text && <blockquote className="mt-1 max-w-prose border-l-2 pl-3 break-words whitespace-pre-wrap">{x.text}</blockquote>}
               {r.targetType === 'MESSAGE' && x && <p className="mt-1 max-w-prose text-steel">{t(x.text ? 'messageOnly' : 'messageNoText')}</p>}
               {to ? <p className="flex flex-wrap gap-x-5">{to.view && <Link href={to.view} className={link}>{t('open')}</Link>}<Link href={to.manage} className={link}>{t('manage')}</Link></p> : <p className="mt-1 text-steel">{t('gone')}</p>}

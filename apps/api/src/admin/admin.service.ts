@@ -155,8 +155,10 @@ export class AdminService {
       p.product.findMany({ where: { id: { in: ids('PRODUCT') } }, select: { id: true, ...product } }),
       p.organization.findMany({ where: { id: { in: ids('SUPPLIER') } }, select: { id: true, slug: true, name: true, names: true, suspendedAt: true } }),
       p.review.findMany({ where: { id: { in: ids('REVIEW') } }, select: { id: true, body: true, user: { select: { name: true } }, product: { select: product } } }),
-      p.message.findMany({ where: { id: { in: ids('MESSAGE') } }, select: { id: true, text: true, senderOrgId: true, sender: { select: { name: true } } } }),
+      p.message.findMany({ where: { id: { in: ids('MESSAGE') } }, select: { id: true, text: true, kind: true, refId: true, senderId: true, senderOrgId: true, sender: { select: { name: true } } } }),
     ]);
+    const drawn = await p.designVersion.findMany({ where: { automatic: true, id: { in: messages.flatMap((m) => (m.kind === 'DESIGN' && !m.senderId && m.refId ? [m.refId] : [])) } }, select: { id: true, instructions: true, createdById: true, design: { select: { title: true } } } });
+    const causes = await this.names(drawn.map((v) => v.createdById));
     const senders = new Map((await p.organization.findMany({ where: { id: { in: messages.flatMap((m) => m.senderOrgId ?? []) } }, select: { id: true, type: true, slug: true, name: true, names: true, suspendedAt: true } })).map((o) => [o.id, o]));
     const ofProduct = (x: Omit<(typeof products)[number], 'id'>) => { const names = titleOf(x.translations); return { names, name: names.en ?? names.zh ?? '', slug: x.slug, visible: x.status === 'PUBLISHED' && !x.org.suspendedAt, orgId: x.orgId }; };
     return new Map<string, ReportTarget>([
@@ -164,6 +166,8 @@ export class AdminService {
       ...orgs.map((o) => [o.id, { names: text(o.names), name: o.name, slug: o.slug, visible: !o.suspendedAt, orgId: o.id, person: null, text: null }] as const),
       ...reviews.map((r) => [r.id, { ...ofProduct(r.product), person: r.user.name, text: r.body }] as const),
       ...messages.map((m) => {
+        const v = drawn.find((x) => x.id === m.refId);
+        if (v) return [m.id, { names: {}, name: v.design.title, slug: null, visible: false, orgId: null, person: causes.get(v.createdById) ?? null, text: v.instructions, automatic: true }] as const;
         const o = senders.get(m.senderOrgId ?? '');
         const supplier = o?.type === 'SUPPLIER';
         return [m.id, { names: text(o?.names), name: o?.name ?? '', slug: supplier ? o.slug : null, visible: supplier && !o.suspendedAt, orgId: supplier ? o.id : null, person: m.sender?.name ?? null, text: m.text }] as const;

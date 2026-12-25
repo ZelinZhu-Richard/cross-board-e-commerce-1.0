@@ -8,7 +8,8 @@ A marketplace for bags, hats, shirts and shoes, where buyers and suppliers agree
 
 - **Chat.** Messages are delivered at once and translated right after. Every number, price, size and date is compared between the original and the translation: a match is marked, a mismatch is shown as a warning and never hidden. Messages written offline are kept in the browser and sent once, in order, when the site is open and connected again, also after the tab was closed. A file that was still uploading then has to be attached again. Signing out deletes unsent messages.
 - **Deal beside the chat.** Shared details sheet, quotes and counteroffers, design versions both sides approve, and the order that comes out of them. An order uses exactly the details its price was offered on.
-- **Assistant.** Fills in the sheet from the conversation, drafts replies and quotes, summarises, draws concept pictures (always labelled). It only drafts: a person sends, prices and approves.
+- **Automatic pictures.** When a product is described in the chat, AI draws it, and draws a new version when the description changes. Both sides see it, always labelled as a concept. Turn it off with `AI_AUTO_PICTURES=false`.
+- **Assistant.** Fills in the sheet from the conversation, drafts replies and quotes, summarises, and draws concept pictures on request. It only drafts: a person sends, prices and approves.
 - **Marketplace.** Search in both languages, product pages, storefronts, comparison, quote requests to several suppliers, cart and checkout, orders with a production timeline.
 - **Selling and administration.** Listings with bilingual drafting, stock, storefront, supplier verification, reports, AI spend, audit log.
 

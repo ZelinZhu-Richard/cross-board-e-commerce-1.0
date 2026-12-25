@@ -99,6 +99,8 @@ export class DesignGenerator implements OnApplicationBootstrap {
     const saved = await this.prisma.designVersion.updateMany({ where: { id: v.id, status: 'GENERATING' }, data: { status: 'READY', fileId: file.id, error: null } });
     if (!saved.count) return;
     await this.refresh(v);
+    // Its card in the chat already counts as something new, and nobody is waiting for this one.
+    if (v.automatic) return;
     const href = `/messages/${conversation.id}`;
     await Promise.all([conversation.buyerOrgId, conversation.supplierOrgId].map((orgId) => this.notifications.toOrg(orgId, 'DESIGN_READY', { title: v.design.title, version: v.version }, href)));
   }

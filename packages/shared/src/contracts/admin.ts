@@ -36,7 +36,8 @@ export const blockSchema = z.object({ blocked: z.boolean(), reason: z.string().t
 export interface AdminUserRow { id: string; name: string; email: string; orgName: string | null; orgType: string | null; disabled: boolean; createdAt: string; isDemo: boolean }
 export const disableSchema = z.object({ disabled: z.boolean() });
 /** What a report is about. `text` is the review or the one reported message; `person` wrote it. Null when it is gone. */
-export interface ReportTarget { names: LocalizedText; name: string; slug: string | null; visible: boolean; orgId: string | null; person: string | null; text: string | null }
+/** `automatic`: an AI picture the site drew from the chat. Nobody sent it; `person` wrote the message that set it off. */
+export interface ReportTarget { automatic?: boolean; names: LocalizedText; name: string; slug: string | null; visible: boolean; orgId: string | null; person: string | null; text: string | null }
 export interface AdminReportRow { id: string; reporter: string; targetType: string; targetId: string; target: ReportTarget | null; reason: string; detail: string | null; resolved: boolean; createdAt: string }
 export interface AuditRow { id: string; actor: string | null; action: string; target: string | null; detail: Record<string, unknown>; createdAt: string }
 export const REPORT_REASONS = ['SPAM', 'FRAUD', 'COUNTERFEIT', 'ABUSE', 'OTHER'] as const;
