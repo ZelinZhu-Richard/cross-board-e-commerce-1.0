@@ -52,7 +52,7 @@ docker compose -f docker-compose.prod.yml --env-file .env.production run --rm -e
 unset ADMIN_PASSWORD
 ```
 
-The administrator checks suppliers' licence numbers, blocks products and reads reports, and has no way into private conversations.
+The administrator checks suppliers' licence numbers, blocks products and reads reports, and has no way into private conversations. When someone in a conversation reports a message, the administrator sees that one message.
 
 ## Later
 
@@ -65,6 +65,24 @@ docker compose -f docker-compose.prod.yml --env-file .env.production exec -T pos
 ```
 ```bash
 docker compose -f docker-compose.prod.yml --env-file .env.production cp api:/data ./uploads-backup
+```
+
+To restore on a new server, start the site once, then stop the two apps, load both copies, give the uploads back to the app's own user and start again:
+
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production stop api web
+```
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production exec -T postgres pg_restore -U zelo -d zelo --clean --if-exists < zelo.dump
+```
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production cp ./uploads-backup/. api:/data
+```
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production run --rm --no-deps --user root --cap-add CHOWN --cap-add DAC_OVERRIDE --entrypoint chown api -R node:node /data
+```
+```bash
+docker compose -f docker-compose.prod.yml --env-file .env.production up -d --wait
 ```
 
 Read the logs with `docker compose -f docker-compose.prod.yml --env-file .env.production logs -f api`.
