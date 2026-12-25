@@ -277,6 +277,17 @@ describe('listing assistant', () => {
     expect((await ask('真皮手提包，通过GOTS认证的里布', agent)).warnings.join(' ')).toMatch(/真皮.*证书/s);
   });
 
+  it('leaves prices to the price fields, even when the notes give one', async () => {
+    t.ai.next('listing', draft({
+      description: both('Cotton shirt in white. The unit price is USD 6.5.', '白色棉衬衫。单价为6.5美元。'),
+      specs: [{ key: 'price', label: both('Unit price', '单价'), value: both('USD 6.5', '6.5美元') }, { key: 'color', label: both('Color', '颜色'), value: both('White', '白色') }],
+    }));
+    const r = await ask('棉衬衫 白色 单价6.5美元');
+    expect(r.description).toEqual({ en: 'Cotton shirt in white.', zh: '白色棉衬衫。' });
+    expect(r.specs.map((s) => s.key)).toEqual(['color']);
+    expect(r.warnings.join(' ')).toMatch(/price fields|价格栏/);
+  });
+
   it('reports an AI failure and keeps buyers out', async () => {
     expect((await owner.post('/manage/products/assist', { notes: 'nothing queued for this one' })).body.code).toBe('AI_FAILED');
     expect((await owner.post('/manage/products/assist', { notes: 'long enough notes', categoryId: 'nope' })).status).toBe(400);
