@@ -53,9 +53,11 @@ export function useCart() {
   const remove = useCallback(async (id: string) => {
     s.drop(id);
     failed.current.delete(id);
-    await s.run(() => take(api.delete<CartView>(`/cart/${id}`)));
-    setEdits(({ [id]: _, ...rest }) => rest);
-    setErrors(({ [id]: _, ...rest }) => rest);
+    // Kept or gone, the line then shows what the server holds: a number that was still waiting is not sent any more.
+    try { await s.run(() => take(api.delete<CartView>(`/cart/${id}`))); } catch (e) { void client.invalidateQueries({ queryKey: cartKey }); throw e; } finally {
+      setEdits(({ [id]: _, ...rest }) => rest);
+      setErrors(({ [id]: _, ...rest }) => rest);
+    }
     void client.invalidateQueries({ queryKey: ['me'] });
   }, [s, take, client]);
 

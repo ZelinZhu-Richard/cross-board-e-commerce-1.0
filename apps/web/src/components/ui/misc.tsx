@@ -36,6 +36,12 @@ export function Rating({ value, count }: { value: number; count: number }) {
   );
 }
 
+/** For pictures too small for the whole label. The parent is `relative`. */
+export function AiMark({ className }: { className?: string }) {
+  const t = useTranslations('common');
+  return <span title={t('aiImageHint')} className={cn('absolute bottom-0.5 left-0.5 rounded-sm bg-white px-1 text-xs leading-tight font-medium text-navy', className)}><span aria-hidden>{t('aiShort')}</span><span className="sr-only">{t('aiImage')}</span></span>;
+}
+
 /** Company initials on navy, used until a logo is uploaded. */
 export function OrgMark({ name, logoUrl, className }: { name: string; logoUrl?: string | null; className?: string }) {
   if (logoUrl) return <img src={logoUrl} alt="" className={cn('size-11 rounded-md border object-cover', className)} />;

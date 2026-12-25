@@ -54,7 +54,12 @@ export function StockDialog({ open, product, onClose, onSaved }: { open: boolean
       toast.ok(t('saved'));
       onSaved();
       onClose();
-    } catch (err) { toast.fail(err); onSaved(); } finally { setBusy(false); }
+    } catch (err) {
+      // The refetch below must not become the new starting point unseen: what the person was shown stays the measure.
+      setSeen((s) => ({ ...Object.fromEntries(variants.map((v) => [v.id!, v.stock])), ...s }));
+      toast.fail(err);
+      onSaved();
+    } finally { setBusy(false); }
   };
 
   return (

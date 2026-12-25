@@ -2,8 +2,9 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, LoaderCircle, PencilLine, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { LOCALES, LOCALE_META, type Locale } from '@zelo/shared';
+import { LOCALE_META, type Locale } from '@zelo/shared';
 import { cn } from '@/lib/cn';
+import { readerFirst } from '@/lib/locales';
 import { Button, IconButton } from '@/components/ui/button';
 import { Checkbox, Field, Input } from '@/components/ui/field';
 import { Badge } from '@/components/ui/misc';
@@ -70,7 +71,7 @@ export function PhotoEditor({ form: f, problems, edit, uploads }: SectionProps &
         {photo && (
           <div className="flex flex-col gap-5">
             <img src={photo.url} alt="" className="max-h-64 w-full rounded-md bg-mist object-contain" />
-            {LOCALES.map((l) => <Field key={l} label={<span lang={LOCALE_META[l].bcp47}>{LOCALE_META[l].label}</span>}><Input lang={LOCALE_META[l].bcp47} maxLength={300} value={photo.alt[l]} placeholder={l === 'zh' ? t('altExampleZh') : t('altExample')} onChange={(e) => change(photo.key, { alt: { ...photo.alt, [l]: e.target.value } })} /></Field>)}
+            {readerFirst(locale).map((l) => <Field key={l} label={c(`languageNames.${l}`)}><Input lang={LOCALE_META[l].bcp47} maxLength={300} value={photo.alt[l]} placeholder={l === 'zh' ? t('altExampleZh') : t('altExample')} onChange={(e) => change(photo.key, { alt: { ...photo.alt, [l]: e.target.value } })} /></Field>)}
             <Field label={t('credit')} optional={c('optional')}><Input maxLength={200} value={photo.credit} onChange={(e) => change(photo.key, { credit: e.target.value })} /></Field>
             <div><Checkbox label={t('isAi')} checked={photo.isAi} disabled={photo.aiFixed} onChange={(e) => change(photo.key, { isAi: e.target.checked })} /><p className="pl-7 text-xs text-steel">{photo.aiFixed ? t('isAiFixed') : t('isAiHint')}</p></div>
           </div>

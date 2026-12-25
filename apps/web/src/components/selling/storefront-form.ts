@@ -58,6 +58,8 @@ export function shopFromServer(fields: Record<string, string>): ShopProblems {
   }
   return out;
 }
-/** Whether a colleague changed anything. The status is decided by an administrator and does not count. */
-export const shopChanged = (a: ManagedStorefront, b: ManagedStorefront) => { const plain = ({ status: _s, statusNote: _n, slug: _g, ...rest }: ManagedStorefront) => JSON.stringify(rest); return plain(a) !== plain(b); };
+/** The check of the company: decided by an administrator or asked for beside the form, never part of it. */
+export const checkOf = ({ status, statusNote, licenseNumber }: ManagedStorefront) => ({ status, statusNote, licenseNumber });
+/** Whether a colleague changed anything in the form. */
+export const shopChanged = (a: ManagedStorefront, b: ManagedStorefront) => { const plain = ({ status: _s, statusNote: _n, licenseNumber: _l, slug: _g, ...rest }: ManagedStorefront) => JSON.stringify(rest); return plain(a) !== plain(b); };
 export const renamed = (s: ManagedStorefront, f: ShopForm) => LOCALES.some((l) => (s.names[l] ?? '') !== f.names[l].trim());

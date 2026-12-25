@@ -20,8 +20,8 @@
     "category": {
       "bags": "箱包",
       "hats": "帽子",
-      "shirts": "上衣",
-      "shoes": "鞋"
+      "shirts": "衬衫与T恤",
+      "shoes": "鞋类"
     },
     "dashboard": "工作台",
     "orders": "订单",
@@ -30,7 +30,10 @@
     "rfqs": "询价单",
     "designs": "设计稿",
     "settings": "设置",
-    "admin": "平台管理"
+    "admin": "平台管理",
+    "market": "市场",
+    "work": "常用功能",
+    "unread": "{count} 条未读"
   },
   "modes": {
     "label": "选择购买方式",
@@ -41,11 +44,12 @@
   "search": "搜索商品和供应商",
   "searchPlaceholder": {
     "retail": "搜索箱包、帽子、上衣和鞋",
-    "wholesale": "例如：帆布托特包，500件，20天内交货",
+    "wholesale": "帆布托特包，500 件，20 天交货",
     "custom": "描述您想定做的产品"
   },
   "languageAndCurrency": "语言和货币",
   "language": "语言",
+  "languageNames": { "en": "英文", "zh": "中文" },
   "currency": "货币",
   "currencies": {
     "USD": "USD 美元",
@@ -85,6 +89,7 @@
     "moq": "起订量 {count, number}",
     "perPiece": "每件"
   },
+  "aiShort": "AI",
   "aiImage": "AI 概念图",
   "aiImageHint": "由 AI 生成，仅用于表达想法，实物可能不同。",
   "aiText": "AI 翻译",
@@ -355,6 +360,8 @@
       "rfq": "发布询价",
       "orders": "订单",
       "openShop": "开设店铺",
+      "products": "管理商品",
+      "storefront": "编辑店铺",
       "plans": "套餐",
       "supplierHelp": "供应商帮助",
       "about": "关于我们",
@@ -407,6 +414,7 @@
     "minOrder": "起订量",
     "production": "生产周期",
     "answers": "平均回复时间",
+    "noProducts": "暂未上架商品",
     "minutes": "{count} 分钟",
     "hours": "{count} 小时"
   }

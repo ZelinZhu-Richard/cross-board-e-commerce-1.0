@@ -21,7 +21,7 @@ export function HelpList({ groups, initial, words }: { groups: HelpGroup[]; init
   // A link to one answer opens it.
   useEffect(() => {
     const reveal = () => {
-      const el = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+      const el = document.getElementById(window.location.hash.slice(1));
       if (el instanceof HTMLDetailsElement) { el.open = true; el.scrollIntoView(); }
     };
     reveal();

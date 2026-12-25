@@ -21,7 +21,10 @@ export function UnderstandRequest({ mode, category, canRequest }: { mode: ShopMo
   const [asTyped, setAsTyped] = useState<string | null>(null);
   const read = useMutation({
     mutationFn: (text: string) => api.post<InterpretResult>('/search/interpret', { text, locale }),
-    onSuccess: (r, text) => {
+  });
+  // Given to `mutate`, so nothing happens when the person has left this page before the answer came.
+  const ask = (text: string) => read.mutate(text, {
+    onSuccess: (r) => {
       if (!r.usedAi) { setAsTyped(text); return; }
       const found = readProductParams(Object.fromEntries(Object.entries(r.query).map(([k, v]) => [k, String(v)])));
       open({ ...found, mode: found.mode ?? mode, asked: text });
@@ -46,7 +49,7 @@ export function UnderstandRequest({ mode, category, canRequest }: { mode: ShopMo
       <div role="status" className="max-w-prose min-w-0 flex-1 basis-64 text-sm">
         {off ? <p>{t('unavailable')}</p> : read.isError ? <p className="text-alert">{errorText(read.error)}</p> : <p>{t('offer')}</p>}
       </div>
-      {off ? canRequest && <Button asChild variant="secondary"><Link href={`/rfqs/new?q=${encodeURIComponent(q!)}`}>{t('askSuppliers')}</Link></Button> : <Button variant="secondary" busy={read.isPending} onClick={() => read.mutate(q!)}>{t('action')}</Button>}
+      {off ? canRequest && <Button asChild variant="secondary"><Link href={`/rfqs/new?q=${encodeURIComponent(q!)}`}>{t('askSuppliers')}</Link></Button> : <Button variant="secondary" busy={read.isPending} onClick={() => ask(q!)}>{t('action')}</Button>}
     </section>
   );
 }

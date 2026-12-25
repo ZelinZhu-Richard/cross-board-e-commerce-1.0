@@ -13,10 +13,10 @@ export function Money({ amount, currency, approx = false, className }: { amount:
   const t = useTranslations('common');
   const { currency: preferred } = usePreferences();
   return (
-    <span className={cn('data whitespace-nowrap', className)}>
-      {formatMoney(amount, currency, locale)}
+    <span className={cn('data', className)}>
+      <span className="whitespace-nowrap">{formatMoney(amount, currency, locale)}</span>
       {approx && preferred !== currency && (
-        <span className="ml-1.5 text-xs font-normal text-steel">{t('approx', { price: formatMoney(convertMinor(amount, currency, preferred), preferred, locale) })}</span>
+        <>{' '}<span className="ml-0.5 text-xs font-normal whitespace-nowrap text-steel">{t('approx', { price: formatMoney(convertMinor(amount, currency, preferred), preferred, locale) })}</span></>
       )}
     </span>
   );

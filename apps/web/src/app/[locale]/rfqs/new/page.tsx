@@ -42,7 +42,7 @@ export default async function NewRequestPage({ params, searchParams }: Props) {
   const filter = { category: start.category, capability: '', quantity };
   const suppliers = await orNull(serverGet<Page<SupplierCard>>(supplierPath(filter)));
   return (
-    <div className="shell py-8 md:py-10">
+    <div className="shell wrap-anywhere py-8 md:py-10">
       <PageHeading title={t('heading')} body={t('intro')} />
       <RequestForm key={toQuery(asked)} start={start} blank={blank} origin={toQuery(asked)} categories={categories ?? []} suppliers={suppliers && { filter, page: suppliers }} notFound={(!!asked.product && !product) || (!!asked.supplier && !store)} />
     </div>

@@ -225,9 +225,9 @@ const specName = (label: Both) => (label.en.trim() || label.zh.trim()).toLowerCa
 /** The same product, whatever the row keys: used to know if anything is unsaved. */
 export const fingerprint = (f: ProductForm) => JSON.stringify({ ...f, colors: f.colors.map(({ key: _k, ...c }) => c), tiers: f.tiers.map(({ key: _k, ...t }) => t), specs: f.specs.map(({ key: _k, ...s }) => s), photos: f.photos.map(({ key: _k, ...i }) => i), variants: f.variants.map(({ key: _k, stockBefore: _s, colorKey, ...v }) => ({ ...v, color: f.colors.findIndex((c) => c.key === colorKey) })) });
 
-/** Whether a colleague changed anything but stock. Stock moves with every sale and is compared line by line. */
+/** Whether a colleague changed anything but stock. A block and its reason come from an administrator. Stock moves with every sale and is compared line by line. */
 export function changedBeyondStock(before: ManagedProduct, now: ManagedProduct): boolean {
-  const plain = ({ updatedAt: _u, status: _s, slug: _g, variants, ...rest }: ManagedProduct) => JSON.stringify({ ...rest, variants: variants.map(({ stock: _a, stockBefore: _b, ...v }) => v) });
+  const plain = ({ updatedAt: _u, status: _s, blockReason: _r, slug: _g, variants, ...rest }: ManagedProduct) => JSON.stringify({ ...rest, variants: variants.map(({ stock: _a, stockBefore: _b, ...v }) => v) });
   return plain(before) !== plain(now);
 }
 export interface StockMove { key: string; id: string; was: number; now: number; typed: string; touched: boolean }

@@ -4,7 +4,6 @@ import { pickText, type HomeFeed, type Locale, type ProductCard } from '@zelo/sh
 import { Link } from '@/i18n/routing';
 import { BRAND } from '@/lib/brand';
 import { serverGet } from '@/lib/server-api';
-import { isDemoId } from '@/components/admin/demo';
 import { InlineProse, Prose } from '@/components/info/prose';
 import { Badge, T } from '@/components/ui/misc';
 
@@ -20,7 +19,7 @@ function oneOfEach(feed: HomeFeed | null): ProductCard[] {
   const root = new Map((feed?.categories ?? []).flatMap((c) => [[c.slug, c.slug] as const, ...c.children.map((x) => [x.slug, c.slug] as const)]));
   for (const p of feed ? [...feed.customizable, ...feed.bulk, ...feed.readyToShip, ...feed.newest] : []) {
     const key = root.get(p.categorySlug) ?? p.categorySlug;
-    if (p.image && isDemoId(p.id) && !seen.has(key)) seen.set(key, p);
+    if (p.image && p.supplier.isDemo && !seen.has(key)) seen.set(key, p);
   }
   return [...seen.values()].slice(0, 4);
 }

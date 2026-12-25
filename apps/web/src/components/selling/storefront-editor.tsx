@@ -14,13 +14,14 @@ import { Checkbox, Field, Input, Select } from '@/components/ui/field';
 import { Badge, PageHeading, Verified } from '@/components/ui/misc';
 import { Dialog } from '@/components/ui/overlay';
 import { formatTime } from '@/components/ui/time';
+import { useRowFocus } from '@/components/ui/use-row-focus';
 import { readableAccent } from '@/components/storefront/accent';
 import { StoreMark } from '@/components/storefront/store-mark';
 import { useMe } from '@/components/shell/preferences';
 import { FeaturedPicker, type Featured } from './featured-picker';
 import { LanguagePair, Section, Trouble } from './form-parts';
 import { LeaveGuard } from './leave-guard';
-import { fromShop, MAX_FEATURED, MAX_GALLERY, renamed, shopChanged, shopFromServer, shopProblems, toShop, type ShopForm, type ShopProblems } from './storefront-form';
+import { checkOf, fromShop, MAX_FEATURED, MAX_GALLERY, renamed, shopChanged, shopFromServer, shopProblems, toShop, type ShopForm, type ShopProblems } from './storefront-form';
 import { SaveBar, type Said } from './save-bar';
 import { Chips, TagInput } from './tag-input';
 import { DropArea, PickButton, UploadStatus } from './upload-parts';
@@ -56,6 +57,7 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
   const [focusFirst, setFocusFirst] = useState(0);
   const [question, setQuestion] = useState<{ kind: 'changed' | 'rename'; answer: (a: 'mine' | 'theirs' | 'stop') => void } | null>(null);
   const [skipped, setSkipped] = useState(0);
+  useRowFocus();
 
   /** Change part of the form. The changed fields, or the ones named, lose their complaint. */
   const edit = useCallback((change: Partial<ShopForm> | ((f: ShopForm) => Partial<ShopForm>), ...fields: string[]) => {
@@ -81,7 +83,7 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
   const complain = (p: ShopProblems) => { setProblems(p); setFocusFirst((n) => n + 1); setSaid({ tone: 'alert', text: e('fix') }); };
   const ask = (kind: 'changed' | 'rename') => new Promise<'mine' | 'theirs' | 'stop'>((resolve) => setQuestion({ kind, answer: (a) => { setQuestion(null); resolve(a); } }));
   const load = (s: ManagedStorefront) => { setSaved(s); setForm(fromShop(s)); setProblems({}); };
-  const refreshStatus = async () => { const s = await api.get<ManagedStorefront>('/manage/storefront'); setSaved((x) => ({ ...x, status: s.status, statusNote: s.statusNote })); void client.invalidateQueries({ queryKey: ['selling', 'storefront'] }); };
+  const refreshStatus = async () => { const s = await api.get<ManagedStorefront>('/manage/storefront'); setSaved((x) => ({ ...x, ...checkOf(s) })); void client.invalidateQueries({ queryKey: ['selling', 'storefront'] }); };
 
   const save = async () => {
     const found = shopProblems(form);
@@ -90,7 +92,7 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
     setSaid(null);
     try {
       const now = await api.get<ManagedStorefront>('/manage/storefront');
-      setSaved((x) => ({ ...x, status: now.status, statusNote: now.statusNote }));
+      setSaved((x) => ({ ...x, ...checkOf(now) }));
       if (shopChanged(saved, now)) {
         const a = await ask('changed');
         if (a === 'theirs') { load(now); draft.forget(); }
@@ -122,13 +124,14 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
       {draft.found && canEdit && (
         <div role="status" className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-navy-tint px-5 py-4">
           <div><p className="font-semibold">{e('restoreTitle', { time: formatTime(draft.found.at, 'full', locale) })}</p><p className="text-sm">{e('restoreBody')}</p></div>
-          <div className="flex gap-2"><Button size="sm" className="h-10" onClick={() => { const x = draft.found!.value; draft.forget(); setForm(x.form); setSaved((s) => ({ ...x.saved, status: s.status, statusNote: s.statusNote })); }}>{e('restore')}</Button><Button size="sm" variant="quiet" className="h-10" onClick={draft.forget}>{e('discard')}</Button></div>
+          <div className="flex gap-2"><Button size="sm" className="h-10" onClick={() => { const x = draft.found!.value; draft.forget(); setForm(x.form); setSaved((s) => ({ ...x.saved, ...checkOf(s) })); }}>{e('restore')}</Button><Button size="sm" variant="quiet" className="h-10" onClick={draft.forget}>{e('discard')}</Button></div>
         </div>
       )}
       <div className="grid gap-x-14 lg:grid-cols-[11rem_minmax(0,1fr)]">
         <nav aria-label={t('sections')} className="hidden text-sm lg:block"><ul className="sticky top-36 -ml-3">{[...SECTIONS.map(([id, k]) => [id, t(k)] as const), ['verification', v('title')] as const].map(([id, label]) => <li key={id}><a href={`#${id}`} className="flex min-h-9 items-center rounded-sm px-3 text-steel hover:bg-mist hover:text-ink">{label}</a></li>)}</ul></nav>
         <div className="min-w-0">
-          <fieldset disabled={!canEdit} className="min-w-0">
+          {/* Saving puts the stored storefront in the form, so nothing may be typed until it is there. */}
+          <fieldset disabled={!canEdit} inert={busy} className="min-w-0">
             <Section id="top" title={t('top')} body={canEdit ? t('topBody') : undefined}>
               <DropArea disabled={!canEdit} onFiles={(f) => banner.add(f.slice(0, 1))} className="grid items-center gap-x-8 gap-y-5 border bg-white p-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
                 <div className="min-w-0">
@@ -219,7 +222,7 @@ export function StorefrontEditor({ initial, featured }: { initial: ManagedStoref
         </div>
       </div>
       {canEdit && (
-        <SaveBar said={said} dirty={dirty} state={dirty ? e('unsaved') : e('allSaved')}><Button busy={busy} disabled={!dirty || uploading} onClick={() => void save()}>{c('save')}</Button></SaveBar>
+        <SaveBar said={said} dirty={dirty} state={dirty ? e('unsaved') : e('allSaved')}>{/* Never `disabled`: after a save it would drop the keyboard. */}<Button busy={busy} aria-disabled={busy || !dirty || uploading || undefined} onClick={() => { if (dirty && !uploading) void save(); }}>{c('save')}</Button></SaveBar>
       )}
       <Dialog open={question?.kind === 'changed'} onOpenChange={(o) => !o && question?.answer('stop')} title={conflict('title')} footer={<><Button variant="secondary" onClick={() => question?.answer('theirs')}>{conflict('theirs')}</Button><Button onClick={() => question?.answer('mine')}>{conflict('mine')}</Button></>}><p>{conflict('shop')}</p></Dialog>
       <Dialog open={question?.kind === 'rename'} onOpenChange={(o) => !o && question?.answer('stop')} title={t('renameTitle')} footer={<><Button variant="quiet" onClick={() => question?.answer('stop')}>{c('cancel')}</Button><Button onClick={() => question?.answer('mine')}>{t('renameConfirm')}</Button></>}><p>{t('nameChanged')}</p></Dialog>

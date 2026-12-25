@@ -66,7 +66,7 @@ export function AddressText({ address: a, className }: { address: Omit<AddressIn
   const t = useTranslations('common.countries');
   const country = t.has(a.country) ? t(a.country) : a.country;
   const place = [a.line1, a.line2, [a.city, a.region, a.postalCode].filter(Boolean).join(/\p{Script=Han}/u.test(a.city) ? ' ' : ', '), country].filter(Boolean);
-  return <address className={cn('text-sm not-italic', className)}><span className="block font-medium">{a.recipient}</span>{place.map((l, i) => <span key={i} className="block break-words">{l}</span>)}<span className="data block text-steel">{a.phone}</span></address>;
+  return <address className={cn('text-sm not-italic', className)}><span className="block font-medium">{a.recipient}</span>{place.map((l, i) => <span key={i} className="block wrap-anywhere">{l}</span>)}<span className="data block text-steel">{a.phone}</span></address>;
 }
 /** Move to the first field that needs attention. */
 export const focusFirstProblem = (root: HTMLElement | null) => requestAnimationFrame(() => root?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());

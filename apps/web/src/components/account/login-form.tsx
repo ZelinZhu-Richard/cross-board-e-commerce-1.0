@@ -24,7 +24,7 @@ export function LoginForm({ next }: { next: string | null }) {
   return (
     <>
       <h1 className="text-2xl">{t('login.title')}</h1>
-      {next && <p className="mt-2 text-steel">{t('login.toContinue')}</p>}
+      {next && <p className="mt-2 text-steel">{t(/^\/product\/.*[?&]variant=/.test(next) ? 'login.toBuy' : 'login.toContinue')}</p>}
       <form
         {...f.props}
         onSubmit={(e) => {
@@ -68,7 +68,7 @@ function DemoSignIn({ next }: { next: string | null }) {
     <section aria-labelledby="demo-title" className="mt-10 border-t pt-8">
       <h2 id="demo-title" className="text-base">{t('demoTitle')}</h2>
       <p className="mt-1.5 text-sm text-steel">{t('demoBody')}</p>
-      <div className="mt-4 flex flex-wrap gap-2">{roles.map((r) => <Button key={r} variant="secondary" className="px-3.5 text-sm" busy={busy === r} disabled={!!busy} onClick={() => void go(r)}>{t(`demo.${r}`)}</Button>)}</div>
+      <div className="mt-4 flex flex-wrap gap-2">{roles.map((r) => <Button key={r} variant="secondary" className="px-3.5 text-sm" busy={busy === r} disabled={!!busy && busy !== r} onClick={() => void go(r)}>{t(`demo.${r}`)}</Button>)}</div>
     </section>
   );
 }

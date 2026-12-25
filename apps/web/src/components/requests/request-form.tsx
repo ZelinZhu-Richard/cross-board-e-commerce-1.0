@@ -11,6 +11,7 @@ import { Button, IconButton } from '@/components/ui/button';
 import { useErrorText, useToast } from '@/components/ui/feedback';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Badge, T } from '@/components/ui/misc';
+import { useRowFocus } from '@/components/ui/use-row-focus';
 import { usePreferences } from '@/components/shell/preferences';
 import { DETAIL_FIELDS, DETAIL_KEYS, fieldOf, forgetDraft, keepDraft, loadDraft, MAX_SUPPLIERS, toRfqInput, type RfqDraft, type RfqField } from './draft';
 import type { SupplierFilter } from './supplier-path';
@@ -69,6 +70,7 @@ export function RequestForm({ start, blank, origin, categories, suppliers, notFo
     if (!on && d.suppliers.length >= MAX_SUPPLIERS) return;
     change({ suppliers: on ? d.suppliers.filter((x) => x.id !== s.id) : [...d.suppliers, { id: s.id, slug: s.slug, name: s.name, names: s.names, minOrderQty: s.minOrderQty }] }, 'supplierOrgIds');
   };
+  useRowFocus();
   const startOver = () => { forgetDraft(); setTouched(false); setRestored(false); setWrong([]); setFailure(null); setD({ ...blank, currency }); form.current?.querySelector<HTMLElement>('[name=title]')?.focus(); };
 
   const submit = async (e: FormEvent) => {

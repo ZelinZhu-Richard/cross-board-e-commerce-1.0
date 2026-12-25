@@ -33,6 +33,7 @@
   "login": {
     "title": "Sign in",
     "toContinue": "Sign in to continue to the page you asked for.",
+    "toBuy": "Sign in, then add this product to your cart. What you chose is kept.",
     "new": "New to {brand}? <link>Create an account</link>",
     "submit": "Sign in",
     "forgot": "Forgot your password?",
@@ -55,7 +56,7 @@
     "supplier": "I want to sell",
     "supplierBody": "Open a storefront, answer buyers and send quotes.",
     "companyBuyerHint": "Suppliers see this name. Leave it empty to use your own.",
-    "companySupplierHint": "Shown on your storefront. Use the name on your business licence if you plan to get verified.",
+    "companySupplierHint": "Shown on your storefront. Use the name on your business license if you plan to get verified.",
     "emailHint": "You sign in with this address. We do not send a confirmation email yet, so check the spelling.",
     "passwordHint": "At least 10 characters. Keep it safe: it cannot be reset by email yet.",
     "submit": "Create account",
@@ -241,7 +242,7 @@
       "PAYMENT_MADE": "The buyer paid {amount} for order {number} (simulated)",
       "VERIFIED": "Your company is now verified",
       "REJECTED": "Your company did not pass verification",
-      "PRODUCT_BLOCKED": "“{title}” was taken off the marketplace",
+      "PRODUCT_BLOCKED": "“{title}” was blocked by an administrator",
       "OTHER": "There is an update for you."
     },
     "payment": {

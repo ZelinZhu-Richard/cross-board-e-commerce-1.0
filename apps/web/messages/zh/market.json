@@ -3,6 +3,7 @@
   "titleSearch": "“{q}”的搜索结果",
   "titleSupplier": "{name}的商品",
   "titleRequest": "符合您需求的商品",
+  "list": "商品",
   "count": {
     "retail": "{count, plural, =0 {没有可单件购买的商品} other {# 款商品可单件购买}}",
     "wholesale": "{count, plural, =0 {没有提供批发价的商品} other {# 款商品提供批发价}}",
@@ -78,7 +79,7 @@
     "useMyWords": "改为按原文搜索"
   },
   "empty": {
-    "widen": "放宽一项条件就有商品",
+    "widen": "去掉一项条件即可看到商品",
     "nothingNear": "没有找到相近的商品",
     "nothingNearBody": "去掉任何一项条件也没有结果。",
     "seeAll": "查看全部商品",
@@ -139,7 +140,6 @@
     "anything": "不限",
     "count": "{count, plural, =0 {没有符合条件的供应商} other {共 # 家供应商}}",
     "show": "查看 {count} 家供应商",
-    "demoNote": "示例公司，并非真实企业。",
     "emptyTitle": "没有供应商同时符合这些条件",
     "emptyBody": "请去掉上面的某项条件，或者发布询价，让供应商来联系您。",
     "emptyBodySupplier": "请去掉上面的某项条件，查看更多公司。",

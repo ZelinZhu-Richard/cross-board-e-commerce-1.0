@@ -9,6 +9,7 @@ import { MAX_COMPARE, useCompare } from '@/components/catalog/use-compare';
 import { ProductCard } from '@/components/catalog/product-card';
 import type { ShopMode } from '@/components/shell/preferences';
 import { Button } from '@/components/ui/button';
+import { AiMark } from '@/components/ui/misc';
 
 const small = (url: string) => url.replace('w=1200&h=1200', 'w=120&h=120');
 
@@ -54,7 +55,7 @@ export function CompareTray({ products }: { products: Product[] }) {
             const name = p ? pickText(p.title, locale) : t('product');
             return (
               <li key={id} className="relative">
-                {p?.image ? <img src={small(p.image.url)} alt={name} title={name} className="size-12 rounded-sm object-cover" /> : <span className="block size-12 rounded-sm bg-mist" />}
+                {p?.image ? <img src={small(p.image.url)} alt={name} title={name} className="size-12 rounded-sm object-cover" /> : <span className="block size-12 rounded-sm bg-mist" />}{p?.image?.isAi && <AiMark />}
                 <button aria-label={t('remove', { product: name })} onClick={(e) => { const list = e.currentTarget.closest('ul')!; const all = [...list.querySelectorAll('button')]; const at = all.indexOf(e.currentTarget); (all[at + 1] ?? all[at - 1] ?? document.getElementById('results-title'))?.focus(); toggle(id); }} className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full border bg-white after:absolute after:-inset-2 hover:border-navy"><X className="size-3.5" aria-hidden /></button>
               </li>
             );

@@ -44,7 +44,7 @@ export function RequestDetail({ initial, conversations: rows }: { initial: RfqDe
   // These are the buyer's own words, so they are shown as written, without a note about a missing translation.
   const asWritten = Object.fromEntries(SPEC_TEXT_FIELDS.flatMap((f) => (r.fields[f] ? [[f, r.fields[f]]] : [])));
   return (
-    <div className="shell py-8 md:py-10">
+    <div className="shell wrap-anywhere py-8 md:py-10">
       <Link href="/rfqs" className="-ml-1 inline-flex min-h-10 items-center rounded-sm px-1 text-sm font-medium text-navy underline-offset-4 hover:underline">{t('all')}</Link>
       <header className="mt-2 flex flex-wrap items-start justify-between gap-4 border-b pb-6">
         <div className="min-w-0 max-w-3xl">

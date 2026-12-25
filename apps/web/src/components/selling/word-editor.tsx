@@ -1,7 +1,8 @@
 'use client';
 import { Plus, Trash2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
-import { LOCALES, LOCALE_META, type CategoryNode, type LocalizedText } from '@zelo/shared';
+import { useLocale, useTranslations } from 'next-intl';
+import { LOCALE_META, type CategoryNode, type LocalizedText } from '@zelo/shared';
+import { readerFirst } from '@/lib/locales';
 import { Button, IconButton } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
 import { Badge, T } from '@/components/ui/misc';
@@ -47,23 +48,25 @@ const COMMON: { key: string; label: LocalizedText }[] = [
 
 export function SpecEditor({ form: f, problems, edit }: SectionProps) {
   const t = useTranslations('selling.specs');
+  const names = useTranslations('common');
+  const order = readerFirst(useLocale());
   const err = useTranslations('selling.errors');
   const put = (key: string, part: 'label' | 'value', l: 'en' | 'zh', v: string) => edit((x) => ({ specs: x.specs.map((s) => (s.key === key ? { ...s, [part]: { ...s[part], [l]: v } } : s)) }), 'specs');
   const add = (name: string, label: LocalizedText) => edit((x) => ({ specs: [...x.specs, { key: rowKey(), name, label: { en: label.en ?? '', zh: label.zh ?? '' }, value: { en: '', zh: '' } }] }), 'specs');
   const unused = COMMON.filter((x) => !f.specs.some((s) => sameSpec(s, { ...x, value: {} })));
   const cell = (s: SpecLine, i: number, part: 'label' | 'value', l: 'en' | 'zh') => {
     const problem = problems[`specs.${i}.${part}`];
-    return <Input lang={LOCALE_META[l].bcp47} className="h-10 px-2.5 text-sm" maxLength={part === 'label' ? 60 : 300} aria-label={t(part === 'label' ? 'nameIn' : 'valueIn', { n: i + 1, language: LOCALE_META[l].label })} placeholder={t(part === 'label' ? 'name' : 'value')} aria-invalid={problem && !s[part][l].trim() ? true : undefined} value={s[part][l]} onChange={(e) => put(s.key, part, l, e.target.value)} />;
+    return <Input lang={LOCALE_META[l].bcp47} className="h-10 px-2.5 text-sm" maxLength={part === 'label' ? 60 : 300} aria-label={t(part === 'label' ? 'nameIn' : 'valueIn', { n: i + 1, language: names(`languageNames.${l}`) })} placeholder={t(part === 'label' ? 'name' : 'value')} aria-invalid={problem && !s[part][l].trim() ? true : undefined} value={s[part][l]} onChange={(e) => put(s.key, part, l, e.target.value)} />;
   };
   return (
     <Section id="specs" title={t('title')} body={t('body')}>
       {f.specs.length > 0 && (
         <>
-          <div aria-hidden className="mb-1 hidden grid-cols-[1fr_1fr_2.5rem] gap-x-4 text-sm text-steel md:grid">{LOCALES.map((l) => <span key={l} lang={LOCALE_META[l].bcp47}>{LOCALE_META[l].label}</span>)}</div>
+          <div aria-hidden className="mb-1 hidden grid-cols-[1fr_1fr_2.5rem] gap-x-4 text-sm text-steel md:grid">{order.map((l) => <span key={l}>{names(`languageNames.${l}`)}</span>)}</div>
           <ul className="border-t">
             {f.specs.map((s, i) => (
               <li key={s.key} className="grid grid-cols-[1fr_2.5rem] gap-x-4 gap-y-2 border-b py-3 md:grid-cols-[1fr_1fr_2.5rem] md:py-2">
-                {LOCALES.map((l) => <div key={l} className="col-start-1 grid grid-cols-[2fr_3fr] gap-2 md:col-start-auto">{cell(s, i, 'label', l)}{cell(s, i, 'value', l)}</div>)}
+                {order.map((l) => <div key={l} className="col-start-1 grid grid-cols-[2fr_3fr] gap-2 md:col-start-auto">{cell(s, i, 'label', l)}{cell(s, i, 'value', l)}</div>)}
                 <IconButton label={t('remove', { n: i + 1 })} className="col-start-2 row-start-1 size-10 md:col-start-3" onClick={() => edit((x) => ({ specs: x.specs.filter((y) => y.key !== s.key) }), 'specs')}><Trash2 className="size-4.5" /></IconButton>
                 {(['label', 'value'] as const).map((part) => problems[`specs.${i}.${part}`] && <div key={part} className="col-span-full"><Trouble>{err(problems[`specs.${i}.${part}`]!)}</Trouble></div>)}
               </li>

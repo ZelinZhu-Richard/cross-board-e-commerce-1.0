@@ -70,9 +70,9 @@ export function NotificationList({ initial }: { initial: NotificationView[] }) {
 
   const mark = async (ids?: string[]) => {
     await client.cancelQueries({ queryKey: KEY });
-    const before = client.getQueryData<NotificationView[]>(KEY);
+    const was = new Set(client.getQueryData<NotificationView[]>(KEY)?.filter((n) => !n.read && (!ids || ids.includes(n.id))).map((n) => n.id));
     client.setQueryData<NotificationView[]>(KEY, (old) => old?.map((n) => (!ids || ids.includes(n.id) ? { ...n, read: true } : n)));
-    try { await api.post('/notifications/read', ids ? { ids } : {}); return true; } catch (e) { client.setQueryData(KEY, before); toast.fail(e); return false; } finally { void client.invalidateQueries({ queryKey: ['me'] }); }
+    try { await api.post('/notifications/read', ids ? { ids } : {}); return true; } catch (e) { client.setQueryData<NotificationView[]>(KEY, (old) => old?.map((n) => (was.has(n.id) ? { ...n, read: false } : n))); toast.fail(e); return false; } finally { void client.invalidateQueries({ queryKey: ['me'] }); }
   };
   const markAll = async () => { setBusy(true); if (await mark()) { toast.ok(t('allRead')); heading.current?.focus(); } setBusy(false); };
 

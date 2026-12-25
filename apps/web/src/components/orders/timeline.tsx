@@ -62,14 +62,14 @@ export function Timeline({ order: o }: { order: OrderDetail }) {
             <Entry key={i} mark={stopped ? 'stopped' : 'done'} last={i === history.length - 1 && !upcoming.length}>
               <p className="flex flex-wrap items-baseline gap-x-2 font-medium">{e ? s(`${e.stage}.done`) : <>{label(h.payment!.label)} <span className="text-sm font-normal text-steel">{p('simulated')}</span></>}{h.payment && <Money amount={h.payment.amount} currency={h.payment.currency} className="text-sm font-normal" />}</p>
               <p className={when}>{e?.actorName && <span className="md:order-first">{t('by', { name: e.actorName })}</span>}<Time value={h.at} format="full" className="data order-first md:order-last md:w-44" /></p>
-              {e?.note && <p className="mt-2 w-fit max-w-prose rounded-md bg-mist px-3 py-2 text-sm break-words whitespace-pre-wrap">{e.note}</p>}
+              {e?.note && <p className="mt-2 w-fit max-w-prose rounded-md bg-mist px-3 py-2 text-sm wrap-anywhere whitespace-pre-wrap">{e.note}</p>}
               {e?.stage === 'SHIPPED' && o.carrier && o.trackingNumber && <Tracking carrier={o.carrier} number={o.trackingNumber} />}
             </Entry>
           );
         })}
         {upcoming.map((u, i) => (
           <Entry key={u.step?.stage ?? u.payment!.id} mark={i === 0 ? 'next' : 'later'} last={i === upcoming.length - 1}>
-            <p className={cn('flex flex-wrap items-baseline gap-x-2', i === 0 ? 'font-medium' : 'text-steel')}>{u.step ? s(`${u.step.stage}.next`) : label(u.payment!.label)}{u.payment && <Money amount={u.payment.amount} currency={u.payment.currency} className="text-sm" />}</p>
+            <p className={cn('flex flex-wrap items-baseline gap-x-2', i === 0 ? 'font-medium' : 'text-steel')}>{u.step?.stage === 'PAID' && first ? label(first.label) : u.step ? s(`${u.step.stage}.next`) : label(u.payment!.label)}{u.payment && <Money amount={u.payment.amount} currency={u.payment.currency} className="text-sm" />}</p>
             <p className={when}>{u.step && !u.step.certain ? t('ifDesign') : who(u.step?.actor ?? 'BUYER')}</p>
           </Entry>
         ))}

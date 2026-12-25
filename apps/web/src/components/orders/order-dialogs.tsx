@@ -27,7 +27,8 @@ export function CancelDialog({ order, onClose }: { order: OrderDetail; onClose: 
     setError(null);
     const failed = await run('cancel', { reason }, t('cancelDone'));
     if (failed instanceof ApiFailure && failed.fields) setError(t('reasonShort'));
-    else onClose();
+    // The words stay for another try, unless the order can no longer be canceled at all.
+    else if (!failed || (failed instanceof ApiFailure && [403, 404, 409].includes(failed.status))) onClose();
   };
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} title={t('cancelTitle')} description={order.mySide === 'BUYER' ? t('cancelBuyer') : t('cancelSupplier')} footer={<><Button variant="quiet" onClick={onClose}>{t('keep')}</Button><Button variant="danger" type="submit" form="cancel-form" busy={busy}>{t('cancel')}</Button></>}>

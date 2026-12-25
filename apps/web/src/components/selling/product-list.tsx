@@ -11,6 +11,7 @@ import { cn } from '@/lib/cn';
 import { Button, IconButton } from '@/components/ui/button';
 import { EmptyState, ErrorState, useToast } from '@/components/ui/feedback';
 import { PageHeading, T } from '@/components/ui/misc';
+import { useRowFocus } from '@/components/ui/use-row-focus';
 import { Money, MoneyRange } from '@/components/ui/money';
 import { Pager } from '@/components/ui/pager';
 import { Time } from '@/components/ui/time';
@@ -52,6 +53,7 @@ export function ProductList({ params, initial }: { params: ListParams; initial: 
   // It stays in place when it closes, so the keyboard returns to the button that opened it. A new count starts it fresh.
   const [stock, setStock] = useState<{ product: ManagedProductRow; open: boolean; n: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  useRowFocus();
   const q = useQuery({
     queryKey: ['selling', 'products', params.status ?? 'ALL', params.q, params.page],
     queryFn: ({ signal }) => api.get<Page<ManagedProductRow>>(`/manage/products${toQuery({ status: params.status, q: params.q, page: params.page })}`, signal),
@@ -72,7 +74,7 @@ export function ProductList({ params, initial }: { params: ListParams; initial: 
   };
   const menu = (p: ManagedProductRow) => (
     <Drop.Root>
-      <Drop.Trigger asChild><IconButton label={t('actionsFor', { name: nameOf(p) })} disabled={busy === p.id}><MoreHorizontal className="size-5" /></IconButton></Drop.Trigger>
+      <Drop.Trigger asChild><IconButton label={t('actionsFor', { name: nameOf(p) })} aria-busy={busy === p.id || undefined}><MoreHorizontal className="size-5" /></IconButton></Drop.Trigger>
       <Drop.Portal>
         <Drop.Content align="end" sideOffset={4} className="z-50 min-w-48 rounded-md border bg-white p-1.5 shadow-float">
           <Drop.Item className={item} onSelect={() => router.push(`/selling/products/${p.id}`)}>{t('edit')}</Drop.Item>
@@ -127,7 +129,7 @@ export function ProductList({ params, initial }: { params: ListParams; initial: 
                 <li key={p.id} className="flex gap-3 py-4">
                   <Link href={`/selling/products/${p.id}`} tabIndex={-1} aria-hidden><Thumb url={p.imageUrl} className="size-20" /></Link>
                   <div className="min-w-0 flex-1 text-sm">
-                    <Link href={`/selling/products/${p.id}`} className="line-clamp-2 font-medium"><T text={p.title} fallback={t('untitled')} /></Link>
+                    <Link href={`/selling/products/${p.id}`} className="-my-2 block py-2 font-medium"><span className="line-clamp-2"><T text={p.title} fallback={t('untitled')} /></span></Link>
                     <p className="data mt-0.5 mb-1.5 text-xs text-steel">{p.sku}</p>
                     <Price p={p} />
                     <div className="mt-1 flex flex-wrap items-center gap-x-3"><ProductStatusBadge status={p.status} /><span className="inline-flex items-center text-steel">{t('stock')}<span className="text-ink">{stockButton(p)}</span></span></div>

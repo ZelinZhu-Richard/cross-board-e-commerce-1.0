@@ -84,6 +84,7 @@ function Screen({ params, mode, result, categories, waysOut, names }: Props) {
           <UnderstandRequest key={params.q ?? ''} mode={mode} category={names.category} canRequest={canRequest} />
           {!params.asked && <div className="mb-6 empty:hidden"><FilterChips category={names.category} supplier={names.supplier} /></div>}
           <Results>
+            {result.items.length > 0 && <h2 className="sr-only">{t('list')}</h2>}
             {result.items.length ? <ComparableGrid products={result.items} mode={mode} /> : <NothingFound params={params} waysOut={waysOut} names={names} mode={mode} canRequest={canRequest} />}
             <Pager page={result.page} pageSize={result.pageSize} total={result.total} href={(page) => hrefOf('/market', change(params, { page }))} />
           </Results>

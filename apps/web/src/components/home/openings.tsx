@@ -3,7 +3,6 @@ import { useFormatter, useTranslations } from 'next-intl';
 import type { SupplierOverview } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
 import { BRAND } from '@/lib/brand';
-import { cn } from '@/lib/cn';
 import { useLiveMe } from '@/components/shell/header';
 import { Button } from '@/components/ui/button';
 import { T } from '@/components/ui/misc';
@@ -11,15 +10,15 @@ import { T } from '@/components/ui/misc';
 export function VisitorOpening() {
   const t = useTranslations('home.visitor');
   return (
-    <div className="grid grid-cols-1 gap-x-14 gap-y-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-end">
+    <div className="grid grid-cols-1 gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-end">
       {/* Chinese breaks between clauses, never inside a word. */}
-      <h1 className="text-[2.25rem] leading-[1.08] md:text-3xl xl:text-4xl">{t('title').split(/(?<=，)/).map((clause) => <span key={clause} className="inline-block">{clause}</span>)}</h1>
+      <h1 className="text-[2.5rem] leading-[1.06] md:text-4xl xl:text-[4.5rem] xl:leading-none">{t('title').split(/(?<=，)/).map((clause) => <span key={clause} className="inline-block">{clause}</span>)}</h1>
       <div>
-        <p className="max-w-prose">{t('body')}</p>
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <Button asChild><Link href="/market">{t('browse')}</Link></Button>
-          <Button asChild variant="secondary"><Link href="/rfqs/new">{t('request')}</Link></Button>
-          <Link href="/register?as=supplier" className="inline-flex min-h-11 items-center text-sm sm:px-3 font-medium text-navy underline-offset-4 hover:underline">{t('sell', { brand: BRAND })}</Link>
+        <p className="max-w-prose text-lg text-navy-tint">{t('body')}</p>
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <Button asChild className="bg-white text-navy hover:bg-navy-tint"><Link href="/market">{t('browse')}</Link></Button>
+          <Button asChild variant="secondary" className="border-line-strong bg-transparent text-white hover:border-white hover:bg-navy"><Link href="/rfqs/new">{t('request')}</Link></Button>
+          <Link href="/register?as=supplier" className="inline-flex min-h-11 items-center text-sm font-medium text-white underline-offset-4 hover:underline sm:px-3">{t('sell', { brand: BRAND })}</Link>
         </div>
       </div>
     </div>
@@ -67,7 +66,7 @@ export function SupplierOpening({ overview, listed }: { overview: SupplierOvervi
       {work ? (
         <ul className="divide-y self-start border-y">
           {work.map((w) => (
-            <li key={w.key}><Link href={w.href} className="flex min-h-12 items-baseline gap-4 py-3 hover:bg-mist"><span className={cn('data w-7 shrink-0 text-lg font-semibold', !w.n && 'font-normal text-steel')}>{format.number(w.n)}</span><span className={w.n ? 'font-medium' : 'text-steel'}>{t(`work.${w.key}`, { count: w.n })}</span></Link></li>
+            <li key={w.key}><Link href={w.href} className="flex min-h-12 items-baseline gap-4 py-3 hover:bg-mist"><span className="data w-7 shrink-0 text-lg font-semibold">{w.n > 0 && format.number(w.n)}</span><span className={w.n ? 'font-medium' : 'text-steel'}>{t(`work.${w.key}`, { count: w.n })}</span></Link></li>
           ))}
           {overview.lowStock.length > 0 && (
             <li className="py-3">

@@ -22,7 +22,7 @@ export function Description({ text, aiTranslated }: { text: LocalizedText; aiTra
           {own && <button type="button" onClick={() => setShowOriginal(!showOriginal)} className="inline-flex min-h-10 items-center text-sm font-medium text-navy underline underline-offset-4 hover:no-underline">{showOriginal ? t('showTranslation') : t('showOriginal')}</button>}
         </div>
       )}
-      {!text[locale] && <p className="mb-3 text-sm text-steel">{t('onlyIn', { language: LOCALE_META[shown].label })}</p>}
+      {!text[locale] && <p className="mb-3 text-sm text-steel">{t('onlyIn', { language: common(`languageNames.${shown}`) })}</p>}
       <p lang={LOCALE_META[shown].bcp47} className="max-w-prose whitespace-pre-line">{text[shown]}</p>
     </div>
   );

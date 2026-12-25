@@ -27,8 +27,8 @@ import { OrderStatusBadge } from './status';
 import { Timeline } from './timeline';
 import { useOrder } from './use-order';
 
-/** What the order itself does not say, read from its conversation and the supplier's storefront. */
-export interface OrderExtras { demo: boolean; designIsAi: boolean; specTranslations: Partial<Record<string, string>> }
+/** What the order itself does not say, read from its conversation. */
+export interface OrderExtras { demoBuyer: boolean; designIsAi: boolean; specTranslations: Partial<Record<string, string>> }
 
 const Block = ({ id, title, aside, children, className }: { id: string; title: string; aside?: ReactNode; children: ReactNode; className?: string }) => (
   <section aria-labelledby={id} className={className}><div className="mb-4 flex min-h-10 flex-wrap items-center justify-between gap-2 border-b-2 border-ink pb-1.5"><h2 id={id} className="text-lg">{title}</h2>{aside}</div>{children}</section>
@@ -127,7 +127,7 @@ export function OrderScreen({ id, extras }: { id: string; extras: OrderExtras })
   };
   const addressOpen = o.status === 'AWAITING_PAYMENT' || o.status === 'IN_PROGRESS';
   const canReview = buyer && o.status === 'DELIVERED' && o.items.some((i) => i.productId && !o.items.some((x) => x.productId === i.productId && x.reviewed));
-  const buyerName = <span className="flex flex-wrap items-center gap-2.5 font-semibold"><T text={o.buyer.names} fallback={o.buyer.name} />{extras.demo && <DemoBadge />}</span>;
+  const buyerName = <span className="flex flex-wrap items-center gap-2.5 font-semibold"><T text={o.buyer.names} fallback={o.buyer.name} />{extras.demoBuyer && <DemoBadge />}</span>;
   const party = (label: string, name: ReactNode) => <div className="flex flex-wrap items-baseline gap-x-2 text-sm"><dt className="text-steel">{label}</dt><dd>{name}</dd></div>;
   const chat = o.conversationId ? <Button asChild variant="secondary"><Link href={`/messages/${o.conversationId}`}><MessageSquareText className="size-4.5" aria-hidden />{t('openChat')}</Link></Button>
     : buyer ? <StartChat supplierOrgId={o.supplier.id} variant="secondary">{t('askSupplier')}</StartChat> : null;
@@ -141,7 +141,7 @@ export function OrderScreen({ id, extras }: { id: string; extras: OrderExtras })
           <div className="col-span-2 min-w-0 md:col-span-1 md:col-start-2 md:self-start">
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><OrderStatusBadge status={o.status} /><span className="data font-medium">{t('number', { number: o.number })}</span><span>{kinds(o.kind)}</span><span className="text-steel">{t('placedOn')} <Time value={o.createdAt} /></span>{o.quoteNumber && <span className="data text-steel">{t('fromQuote', { number: o.quoteNumber })}</span>}</p>
             <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1">
-              {o.mySide !== 'SUPPLIER' && party(t('supplier'), <SupplierName supplier={o.supplier} demo={extras.demo} />)}
+              {o.mySide !== 'SUPPLIER' && party(t('supplier'), <SupplierName supplier={o.supplier} />)}
               {!buyer && party(t('buyer'), buyerName)}
             </dl>
           </div>

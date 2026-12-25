@@ -13,7 +13,7 @@ export default async function EditProductPage({ params }: Props) {
   const { locale, id } = await params;
   setRequestLocale(locale);
   return sellerPage(locale, `/selling/products/${id}`, async () => {
-    const [product, categories] = await Promise.all([serverGetOr404<ManagedProduct>(`/manage/products/${encodeURIComponent(decodeURIComponent(id))}`), serverGet<CategoryNode[]>('/categories')]);
+    const [product, categories] = await Promise.all([serverGetOr404<ManagedProduct>(`/manage/products/${encodeURIComponent(id)}`), serverGet<CategoryNode[]>('/categories')]);
     return <ProductEditor key={product.id} initial={product} categories={categories} />;
   });
 }

@@ -9,6 +9,7 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Checkbox, Field, Input } from '@/components/ui/field';
 import { useToast } from '@/components/ui/feedback';
 import { Badge } from '@/components/ui/misc';
+import { useRowFocus } from '@/components/ui/use-row-focus';
 import { useCountryName } from './countries';
 import { Dialog } from './dialog';
 import { CountrySelect, FormFailure } from './form-parts';
@@ -33,11 +34,14 @@ export function AddressBook({ initial, shared }: { initial: Address[]; shared: b
   const [editing, setEditing] = useState<Address | 'new' | null>(null);
   const [removing, setRemoving] = useState<Address | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  useRowFocus();
   const refresh = () => client.invalidateQueries({ queryKey: ['addresses'] });
   const act = async (id: string, work: () => Promise<unknown>, done: string) => {
     setBusy(id);
     try { await work(); await refresh(); toast.ok(done); setRemoving(null); } catch (e) { toast.fail(e); void refresh(); } finally { setBusy(null); }
   };
+  // The server takes a whole address, so send the one it holds now and not the one this page was opened with.
+  const makeDefault = async (id: string) => { const now = (await api.get<Address[]>('/addresses')).find((x) => x.id === id); if (now) await api.patch(`/addresses/${id}`, { ...now, isDefault: true }); };
   const nameOf = (a: Address) => a.label || a.recipient;
   return (
     <Section id="addresses" title={t('title')} body={shared ? undefined : t('body')} action={<Button size="sm" variant="secondary" className="h-10" icon={<Plus className="size-4" aria-hidden />} onClick={() => setEditing('new')}>{t('add')}</Button>}>
@@ -48,7 +52,7 @@ export function AddressBook({ initial, shared }: { initial: Address[]; shared: b
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium"><span className="break-words">{a.recipient}</span>{a.label && <span className="text-sm font-normal text-steel">{a.label}</span>}{a.isDefault && <Badge>{t('isDefault')}</Badge>}</p>
                 <AddressLines a={a} />
-                {!a.isDefault && <Button size="sm" variant="quiet" className="mt-1 -ml-3 h-10" busy={busy === a.id} onClick={() => void act(a.id, () => api.patch(`/addresses/${a.id}`, { ...a, isDefault: true }), c('saved'))}>{t('makeDefault')}</Button>}
+                {!a.isDefault && <Button size="sm" variant="quiet" className="mt-1 -ml-3 h-10" busy={busy === a.id} onClick={() => void act(a.id, () => makeDefault(a.id), c('saved'))}>{t('makeDefault')}</Button>}
               </div>
               <div className="flex shrink-0"><IconButton label={t('editOne', { name: nameOf(a) })} onClick={() => setEditing(a)}><Pencil className="size-4.5" aria-hidden /></IconButton><IconButton label={t('removeOne', { name: nameOf(a) })} onClick={() => setRemoving(a)}><Trash2 className="size-4.5" aria-hidden /></IconButton></div>
             </li>

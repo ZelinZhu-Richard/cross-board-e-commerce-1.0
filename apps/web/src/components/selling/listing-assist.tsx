@@ -1,10 +1,11 @@
 'use client';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ChevronDown, LoaderCircle, PenLine, TriangleAlert } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { LOCALES, LOCALE_META, type ListingAssistResult, type Locale } from '@zelo/shared';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/cn';
+import { readerFirst } from '@/lib/locales';
 import { Button } from '@/components/ui/button';
 import { ErrorState, useToast } from '@/components/ui/feedback';
 import { Field, Textarea } from '@/components/ui/field';
@@ -20,6 +21,9 @@ const id = (p: Part) => `${p.field}.${p.locale}`;
 /** Turns rough notes into a draft and lays it beside what is already there. Each part is taken by its own click and can be put back. */
 export function ListingAssist({ form: f, edit, startOpen }: Pick<SectionProps, 'form' | 'edit'> & { startOpen: boolean }) {
   const t = useTranslations('selling.assist');
+  const names = useTranslations('common');
+  const order = readerFirst(useLocale());
+  const parts = [...PARTS].sort((a, b) => Number(a.field === 'description') - Number(b.field === 'description') || order.indexOf(a.locale) - order.indexOf(b.locale));
   const toast = useToast();
   const { config } = usePreferences();
   const [open, setOpen] = useState(startOpen);
@@ -90,10 +94,10 @@ export function ListingAssist({ form: f, edit, startOpen }: Pick<SectionProps, '
                 <>
                   <div className="mb-1 flex flex-wrap items-center justify-between gap-3"><p className="max-w-prose text-sm text-steel">{t('check')}</p><Button size="sm" variant="secondary" className="h-10" onClick={fillEmpty}>{t('fillEmpty')}</Button></div>
                   <ul className="divide-y">
-                    {PARTS.filter((p) => d[p.field][p.locale]).map((p) => {
+                    {parts.filter((p) => d[p.field][p.locale]).map((p) => {
                       const mine = f[p.field][p.locale];
                       const draft = d[p.field][p.locale]!;
-                      const label = t(p.field === 'title' ? 'titleIn' : 'descriptionIn', { language: LOCALE_META[p.locale].label });
+                      const label = t(p.field === 'title' ? 'titleIn' : 'descriptionIn', { language: names(`languageNames.${p.locale}`) });
                       const same = mine.trim() === draft.trim();
                       return (
                         <Compare key={id(p)} label={label} lang={LOCALE_META[p.locale].bcp47} mine={mine} draft={draft}

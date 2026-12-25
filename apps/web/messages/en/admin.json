@@ -111,6 +111,7 @@
     "joined": "Joined",
     "lastNote": "Current note:",
     "history": "History",
+    "older": "{count, plural, one {Show # older entry} other {Show # older entries}}",
     "decided": {
       "VERIFIED": "Verified",
       "REJECTED": "Rejected"
@@ -127,7 +128,7 @@
     "rejectBody": "The supplier can keep selling without the badge, and can send a new license number.",
     "rejected": "{name} was rejected",
     "revoke": "Remove badge",
-    "revokeNamed": "Remove the badge from {name}",
+    "revokeNamed": "Remove badge from {name}",
     "revokeTitle": "Remove the Verified badge from {name}?",
     "revokeBody": "The badge disappears from the storefront and all products at once. The supplier can send a new license number.",
     "revoked": "{name} no longer has the badge",
@@ -223,12 +224,12 @@
       "ABUSE": "Abusive behavior",
       "OTHER": "Something else"
     },
-    "by": "Reported by {name},",
+    "by": "Reported by {name}",
     "someone": "a deleted account",
     "open": "Open the page",
     "manage": "Manage",
     "resolve": "Mark as resolved",
-    "resolveNamed": "Mark the report about {name} as resolved",
+    "resolveNamed": "Mark as resolved: report about {name}",
     "resolveTitle": "Mark this report as resolved?",
     "resolveBody": "This closes the report and cannot be undone. It changes nothing about what was reported, and the reporter is not told.",
     "resolved": "Resolved",

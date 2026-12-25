@@ -41,8 +41,8 @@
     "buyer": "Maya",
     "supplier": "林伟",
     "languages": { "en": "英文", "zh": "中文" },
-    "wrote": "{name} 用{language}写",
-    "read": "{name} 看到的{language}",
+    "wrote": "{name}用{language}写",
+    "read": "{name}看到的{language}",
     "twin": "{language}为 {figure}",
     "ask": "咨询这款帽子",
     "quote": "双方看到的同一份报价",
@@ -65,8 +65,8 @@
     "count": "{count, number} 款"
   },
   "now": {
-    "title": "现货，一件也卖",
-    "body": "有库存，下单即可发货，一件起购。",
+    "title": "现货，一件起售",
+    "body": "有库存，下单后即可发货。",
     "all": "查看全部现货"
   },
   "bulk": {

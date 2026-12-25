@@ -33,6 +33,7 @@
   "login": {
     "title": "登录",
     "toContinue": "登录后即可继续访问刚才的页面。",
+    "toBuy": "登录后即可将该商品加入购物车，已选的规格和数量会保留。",
     "new": "还没有 {brand} 账户？<link>立即注册</link>",
     "submit": "登录",
     "forgot": "忘记密码？",
@@ -48,7 +49,7 @@
   "register": {
     "title": "注册账户",
     "have": "已有账户？<link>直接登录</link>",
-    "type": "您来这里是为了",
+    "type": "请选择账户类型",
     "typeHint": "一个账户只能选择一种身份，注册后不可更改。",
     "buyer": "采购",
     "buyerBody": "一件起买，也可大批订货或来图定制。",
@@ -241,7 +242,7 @@
       "PAYMENT_MADE": "买家已为订单 {number} 付款 {amount}（模拟）",
       "VERIFIED": "贵公司已通过认证",
       "REJECTED": "贵公司未通过认证",
-      "PRODUCT_BLOCKED": "“{title}”已被平台下架",
+      "PRODUCT_BLOCKED": "“{title}”已被平台封禁",
       "OTHER": "您有一条新动态。"
     },
     "payment": {

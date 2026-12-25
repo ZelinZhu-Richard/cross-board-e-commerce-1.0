@@ -68,7 +68,7 @@ function Screen({ params, result, categories, countries, category }: Props) {
   const me = useMe();
   const filters = <SupplierFilters categories={categories} countries={countries} />;
   return (
-    <div className="shell pt-10">
+    <div className="shell wrap-anywhere pt-10">
       <h1 className="text-2xl">{t('title')}</h1>
       <p className="mt-2 mb-7 max-w-prose text-steel">{t('body')}</p>
       <div className="mb-5 flex gap-2 md:gap-8"><SupplierSearch /><VerifiedOnly className="hidden shrink-0 md:flex" /><FilterSheet iconOnly show={t('show', { count: result.total })} className="md:hidden">{filters}</FilterSheet></div>
@@ -81,10 +81,7 @@ function Screen({ params, result, categories, countries, category }: Props) {
         {result.items.length ? (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {result.items.map((s) => (
-              <li key={s.id} className="flex min-w-0 flex-col">
-                <SupplierCard supplier={s} className="flex-1" />
-                {s.isDemo && <p className="mt-2 text-xs text-steel">{t('demoNote')}</p>}
-              </li>
+              <li key={s.id} className="min-w-0"><SupplierCard supplier={s} className="h-full" /></li>
             ))}
           </ul>
         ) : (

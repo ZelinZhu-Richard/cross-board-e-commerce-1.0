@@ -108,7 +108,7 @@
       }
     },
     "budget": "All AI features also share one daily limit for the whole site. When it is reached they pause until midnight UTC. Chat, quotes and orders keep working.",
-    "laterTitle": "Paid ideas for later",
+    "laterTitle": "What may cost money later",
     "later": "These are ideas, not promises. There is no price and no date, and nothing here can be bought today.",
     "ideas": {
       "ai": {
@@ -138,7 +138,7 @@
     },
     "numbers": {
       "title": "Every figure in a translation is checked",
-      "text": "Quantities, prices, percentages, sizes, weights, dates and production times in a translated message are compared with the original. Plain code does this, not AI. A figure that matches gets a brass underline.",
+      "text": "Quantities, prices, percentages, sizes, weights, dates and production times in a translated message are compared with the original. Plain code does this, not AI. A figure that matches gets a yellow underline.",
       "good": "All figures match",
       "bad": "A figure differs, so both sides are warned",
       "original": "Original",
@@ -311,7 +311,7 @@
         "a": "Each person signs in with their own account. Owners and managers can make an invite link in Settings. It works once and for 7 days. Send it yourself, because the site sends no email.\nEveryone in the company sees its conversations and orders. Only the owner can change roles or remove people."
       },
       "translation": {
-        "q": "What does the brass underline mean?",
+        "q": "What does the yellow underline mean?",
         "a": "The figure is the same in the original and in the translation. A red mark and a warning mean that a figure differs, so read the original before you answer. Touch or point at a figure to find it in the other text."
       },
       "wrong": {

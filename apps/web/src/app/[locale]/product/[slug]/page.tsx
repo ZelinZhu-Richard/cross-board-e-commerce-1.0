@@ -17,10 +17,10 @@ import { ReportButton } from '@/components/product/report-button';
 import { Reviews } from '@/components/product/reviews';
 import { productData, safeJson } from '@/components/product/structured-data';
 import { SupplierBlock } from '@/components/product/supplier-block';
+import { siteUrl } from '@/components/info/site-url';
 import { Badge, Rating, T, Verified } from '@/components/ui/misc';
 
 type Props = { params: Promise<{ locale: Locale; slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
-const ORIGIN = process.env.WEB_ORIGIN ?? 'http://localhost:3000';
 /** Asked for by both the metadata and the page; fetched, and counted as a view, once. */
 const getProduct = cache((slug: string) => serverGetOr404<ProductDetail>(`/products/${encodeURIComponent(slug)}`));
 const one = (v: string | string[] | undefined) => (typeof v === 'string' ? v : undefined);
@@ -31,7 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const title = pickText(p.title, locale);
   const text = pickText(p.description, locale).replace(/\s+/g, ' ');
   const description = text.length > 160 ? `${text.slice(0, 157)}…` : text || undefined;
-  const picture = p.images.find((i) => !i.isAi) ?? p.images[0];
+  // A shared link has no room for the AI label, so it only ever shows a photograph.
+  const picture = p.images.find((i) => !i.isAi);
   return {
     title, description,
     alternates: { canonical: `/${locale}/product/${p.slug}`, languages: Object.fromEntries(LOCALES.map((l) => [LOCALE_META[l].bcp47, `/${l}/product/${p.slug}`])) },
@@ -63,8 +64,8 @@ export default async function ProductPage({ params, searchParams }: Props) {
   return (
     <BuyProvider key={p.id} product={p} start={{ variantId: one(query.variant), quantity: toCount(one(query.quantity) ?? '') || undefined }}>
       {/* Search engines must not list example goods as real offers. */}
-      {!p.supplier.isDemo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(productData(p, locale, ORIGIN, `${ORIGIN}/${locale}/product/${p.slug}`)) }} />}
-      <div className="shell pt-3 lg:pt-5">
+      {!p.supplier.isDemo && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJson(productData(p, locale, siteUrl(), `${siteUrl()}/${locale}/product/${p.slug}`)) }} />}
+      <div className="shell wrap-anywhere pt-3 lg:pt-5">
         <nav aria-label={t('path')} className="mb-2 lg:mb-4">
           <ol className="flex flex-wrap text-sm text-steel">
             {p.categoryPath.map((c, i) => <li key={c.slug} className="flex items-center">{i > 0 && <span aria-hidden className="px-2">/</span>}<Link href={`/market?category=${c.slug}`} className="inline-flex min-h-10 items-center underline-offset-4 hover:text-ink hover:underline"><T text={c.names} /></Link></li>)}

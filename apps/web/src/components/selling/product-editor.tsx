@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Circle } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
-import { LOCALES, LOCALE_META, type CategoryNode, type Locale, type ManagedProduct, type ProductStatus } from '@zelo/shared';
+import { LOCALES, type CategoryNode, type Locale, type ManagedProduct, type ProductStatus } from '@zelo/shared';
 import { getPathname, Link } from '@/i18n/routing';
 import { ApiFailure, api } from '@/lib/api';
 import { cn } from '@/lib/cn';
@@ -12,6 +12,7 @@ import { useToast } from '@/components/ui/feedback';
 import { Badge } from '@/components/ui/misc';
 import { Dialog } from '@/components/ui/overlay';
 import { formatTime } from '@/components/ui/time';
+import { useRowFocus } from '@/components/ui/use-row-focus';
 import { useMe, usePreferences } from '@/components/shell/preferences';
 import { LeaveGuard } from './leave-guard';
 import { ListingAssist } from './listing-assist';
@@ -55,6 +56,7 @@ export function ProductEditor({ initial, categories }: { initial: ManagedProduct
   const [question, setQuestion] = useState<Question | null>(null);
   const [news, setNews] = useState<string | null>(null);
   const [focusFirst, setFocusFirst] = useState(0);
+  useRowFocus();
   const uploads = useUploads('PRODUCT', (file) => edit((f) => ({ photos: [...f.photos, newPhoto(file.url, file.isAi)] }), 'images'));
 
   const edit = useCallback<Edit>((change, ...fields) => {
@@ -83,6 +85,7 @@ export function ProductEditor({ initial, categories }: { initial: ManagedProduct
     if (!saved) return { form: f, moved: null };
     const now = await api.get<ManagedProduct>(`/manage/products/${saved.id}`);
     setStatus(now.status);
+    setSaved((x) => x && { ...x, blockReason: now.blockReason });
     if (changedBeyondStock(saved, now)) {
       const a = await ask('product');
       if (a === 'theirs') { load(now); draft.forget(); return null; }
@@ -150,8 +153,8 @@ export function ProductEditor({ initial, categories }: { initial: ManagedProduct
         {saved && (
           <div className="-mx-1 flex flex-wrap gap-1">
             {live && <Button asChild variant="quiet" size="sm" className="h-10"><Link href={`/product/${saved.slug}`}>{list('view')}</Link></Button>}
-            {(live || status === 'ARCHIVED') && <Button variant="quiet" size="sm" className="h-10" busy={busy === 'DRAFT'} disabled={!!busy} onClick={() => void move('DRAFT')}>{live ? list('unpublish') : list('restore')}</Button>}
-            {(live || status === 'DRAFT') && <Button variant="quiet" size="sm" className="h-10" busy={busy === 'ARCHIVED'} disabled={!!busy} onClick={() => void move('ARCHIVED')}>{list('archive')}</Button>}
+            {(live || status === 'ARCHIVED') && <Button variant="quiet" size="sm" className="h-10" busy={busy === 'DRAFT'} disabled={!!busy && busy !== 'DRAFT'} onClick={() => void move('DRAFT')}>{live ? list('unpublish') : list('restore')}</Button>}
+            {(live || status === 'DRAFT') && <Button variant="quiet" size="sm" className="h-10" busy={busy === 'ARCHIVED'} disabled={!!busy && busy !== 'ARCHIVED'} onClick={() => void move('ARCHIVED')}>{list('archive')}</Button>}
           </div>
         )}
       </div>
@@ -165,7 +168,8 @@ export function ProductEditor({ initial, categories }: { initial: ManagedProduct
       )}
 
       <div className="grid gap-x-14 lg:grid-cols-[minmax(0,1fr)_16rem]">
-        <div className="min-w-0">
+        {/* Saving puts the stored product in the form, so nothing may be typed until it is there. */}
+        <div className="min-w-0" inert={busy === 'save' || busy === 'publish'}>
           <PhotoEditor {...props} uploads={uploads} />
           <WordEditor {...props} categories={categories}><ListingAssist form={form} edit={edit} startOpen={!initial} /></WordEditor>
           <SpecEditor {...props} />
@@ -177,14 +181,14 @@ export function ProductEditor({ initial, categories }: { initial: ManagedProduct
           <div className="border-t pt-6 text-sm lg:sticky lg:top-36 lg:border-t-0 lg:pt-0">
             <h2 className="text-base">{live ? t('readyLive') : ready ? t('readyDone') : t('ready')}</h2>
             <ul className="mt-2">{NEEDS.map(([k, anchor]) => { const no = lacks(k); return <li key={k}><a href={`#${anchor}`} className="group flex min-h-10 items-center gap-2.5 lg:min-h-8">{no ? <Circle className="size-4 shrink-0 text-line-strong" aria-hidden /> : <Check className="size-4 shrink-0 text-ok" aria-hidden />}<span className={cn('group-hover:underline', !no && 'text-steel')}>{t(`needs.${k}`)}</span><span className="sr-only">{no ? c('no') : c('yes')}</span></a></li>; })}</ul>
-            {oneLanguage && <p className="mt-3 border-t pt-3 text-steel">{t('missingLanguage', { language: LOCALE_META[oneLanguage].label, other: LOCALE_META[LOCALES.find((l) => l !== oneLanguage)!].label })}</p>}
+            {oneLanguage && <p className="mt-3 border-t pt-3 text-steel">{t('missingLanguage', { language: c(`languageNames.${oneLanguage}`), other: c(`languageNames.${LOCALES.find((l) => l !== oneLanguage)!}`) })}</p>}
           </div>
         </aside>
       </div>
 
       <SaveBar said={said} dirty={dirty} state={<>{dirty ? t('unsaved') : saved ? t('allSaved') : t('notSavedYet')}{live && dirty && <span className="hidden sm:inline">. {t('liveNote')}</span>}</>}>
-        <Button variant={live || blocked ? 'primary' : 'secondary'} busy={busy === 'save'} disabled={!!busy || uploads.active} onClick={() => void save(false)}>{!saved || status === 'DRAFT' ? t('saveDraft') : c('save')}</Button>
-        {!live && !blocked && <Button busy={busy === 'publish'} disabled={!!busy || uploads.active} onClick={() => void save(true)}>{dirty && saved ? t('saveFirst') : t('publish')}</Button>}
+        <Button variant={live || blocked ? 'primary' : 'secondary'} busy={busy === 'save'} disabled={(!!busy && busy !== 'save') || uploads.active} onClick={() => void save(false)}>{!saved || status === 'DRAFT' ? t('saveDraft') : c('save')}</Button>
+        {!live && !blocked && <Button busy={busy === 'publish'} disabled={(!!busy && busy !== 'publish') || uploads.active} onClick={() => void save(true)}>{dirty && saved ? t('saveFirst') : t('publish')}</Button>}
       </SaveBar>
 
       <Dialog open={question?.kind === 'product'} onOpenChange={(o) => !o && question?.answer('stop')} title={conflict('title')} footer={<><Button variant="secondary" onClick={() => question?.answer('theirs')}>{conflict('theirs')}</Button><Button onClick={() => question?.answer('mine')}>{conflict('mine')}</Button></>}><p>{conflict('product')}</p></Dialog>

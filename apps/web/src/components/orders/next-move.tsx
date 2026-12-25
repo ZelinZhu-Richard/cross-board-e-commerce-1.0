@@ -46,7 +46,7 @@ export function NextMove({ order: o, onPay, onStage, onAddress, canReview }: { o
   }
   return (
     <section aria-live="polite" className={cn('flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-lg px-6 py-6', mine ? 'bg-navy text-white [&_:focus-visible]:outline-white' : o.status === 'CANCELLED' ? 'bg-alert-tint' : 'bg-mist')}>
-      <div className="min-w-0 flex-1 basis-72"><h2 id="next-move" tabIndex={-1} className="text-xl outline-none">{title}</h2>{body && <p className={cn('mt-1.5 max-w-prose text-sm break-words', mine ? 'text-navy-tint' : 'text-steel')}>{body}</p>}{o.payBy && <p className={cn('mt-1.5 max-w-prose text-sm', mine ? 'text-navy-tint' : 'text-steel')}>{b.rich('payBy', { date: () => <Time value={o.payBy!} format="full" /> })}</p>}</div>
+      <div className="min-w-0 flex-1 basis-72"><h2 id="next-move" tabIndex={-1} className="text-xl outline-none">{title}</h2>{body && <p className={cn('mt-1.5 max-w-prose text-sm wrap-anywhere', mine ? 'text-navy-tint' : 'text-steel')}>{body}</p>}{o.payBy && <p className={cn('mt-1.5 max-w-prose text-sm', mine ? 'text-navy-tint' : 'text-steel')}>{b.rich('payBy', { date: () => <Time value={o.payBy!} format="full" /> })}</p>}</div>
       {action && <div className="flex flex-wrap gap-2">{action}</div>}
     </section>
   );

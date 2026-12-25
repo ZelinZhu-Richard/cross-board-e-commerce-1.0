@@ -30,7 +30,10 @@
     "rfqs": "Quote requests",
     "designs": "Designs",
     "settings": "Settings",
-    "admin": "Administration"
+    "admin": "Administration",
+    "market": "Marketplace",
+    "work": "Your work",
+    "unread": "{count} new"
   },
   "modes": {
     "label": "How you want to buy",
@@ -41,11 +44,12 @@
   "search": "Search products and suppliers",
   "searchPlaceholder": {
     "retail": "Search bags, hats, shirts and shoes",
-    "wholesale": "Try “canvas totes, 500 pieces, ready in 20 days”",
+    "wholesale": "Canvas totes, 500 pieces, 20 days",
     "custom": "Describe what you want made"
   },
   "languageAndCurrency": "Language and currency",
   "language": "Language",
+  "languageNames": { "en": "English", "zh": "Chinese" },
   "currency": "Currency",
   "currencies": {
     "USD": "USD, US dollar",
@@ -85,6 +89,7 @@
     "moq": "Min. order {count, number}",
     "perPiece": "per piece"
   },
+  "aiShort": "AI",
   "aiImage": "AI concept",
   "aiImageHint": "Made by AI to show an idea. The real product may differ.",
   "aiText": "AI translated",
@@ -355,6 +360,8 @@
       "rfq": "Request quotes",
       "orders": "Orders",
       "openShop": "Open a storefront",
+      "products": "Your products",
+      "storefront": "Your storefront",
       "plans": "Plans",
       "supplierHelp": "Supplier help",
       "about": "About us",
@@ -407,6 +414,7 @@
     "minOrder": "Minimum order",
     "production": "Production",
     "answers": "Usually answers in",
+    "noProducts": "No products listed yet",
     "minutes": "{count, plural, one {# minute} other {# minutes}}",
     "hours": "{count, plural, one {# hour} other {# hours}}"
   }

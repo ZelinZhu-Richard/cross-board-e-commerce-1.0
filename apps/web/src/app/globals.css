@@ -57,11 +57,14 @@
   html { color: var(--color-ink); background: var(--color-white); -webkit-font-smoothing: antialiased; scroll-padding-top: 6rem; }
   body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.6; }
   h1, h2, h3 { font-weight: 600; font-stretch: 112%; letter-spacing: -0.015em; text-wrap: balance; }
-  :lang(zh) h1, :lang(zh) h2, :lang(zh) h3 { letter-spacing: 0; font-stretch: 100%; }
+  :lang(zh) h1, :lang(zh) h2, :lang(zh) h3 { letter-spacing: 0; font-stretch: 100%; word-break: keep-all; overflow-wrap: anywhere; }
+  /* The gap between Chinese and Latin letters or digits is drawn, not typed into the text. */
+  :lang(zh) { text-autospace: normal; }
   p { text-wrap: pretty; }
   button, [role='button'], label[for], summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   :focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; border-radius: var(--radius-sm); }
+  :is(.bg-navy, .bg-navy-deep) :focus-visible { outline-color: var(--color-white); }
   ::selection { background: var(--color-navy); color: white; }
 }
 

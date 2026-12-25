@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { LOCALES, LOCALE_META, type Locale } from '@zelo/shared';
+import { LOCALE_META, type Locale } from '@zelo/shared';
+import { readerFirst } from '@/lib/locales';
 import { toCount } from '@/lib/parse';
 import { Button, IconButton } from '@/components/ui/button';
 import { Field, Input, Select } from '@/components/ui/field';
@@ -20,6 +21,7 @@ const cell = 'h-10 px-2 text-sm';
 
 export function VariantEditor({ form: f, problems, edit, department, news }: SectionProps & { department: string | null; news: string | null }) {
   const t = useTranslations('selling.options');
+  const names = useTranslations('common');
   const err = useTranslations('selling.errors');
   const locale = useLocale() as Locale;
   const format = useFormatter();
@@ -55,7 +57,7 @@ export function VariantEditor({ form: f, problems, edit, department, news }: Sec
                 <li key={c.key}>
                   <div className="flex items-center gap-2">
                     <input type="color" aria-label={t('swatch', { n: i + 1 })} value={c.hex || '#cccccc'} onChange={(e) => setColor(c.key, { hex: e.target.value.toUpperCase() })} className="h-10 w-11 shrink-0 cursor-pointer rounded-md border border-line-strong bg-white p-1" />
-                    {LOCALES.map((l) => <Input key={l} lang={LOCALE_META[l].bcp47} aria-label={t('colorIn', { n: i + 1, language: LOCALE_META[l].label })} aria-invalid={problems[`colors.${i}`] && (l === 'en' || problems[`colors.${i}`] === 'colorName') ? true : undefined} placeholder={LOCALE_META[l].label} maxLength={40} value={c[l]} onChange={(e) => setColor(c.key, { [l]: e.target.value })} className={cell} />)}
+                    {readerFirst(locale).map((l) => <Input key={l} lang={LOCALE_META[l].bcp47} aria-label={t('colorIn', { n: i + 1, language: names(`languageNames.${l}`) })} aria-invalid={problems[`colors.${i}`] && (l === 'en' || problems[`colors.${i}`] === 'colorName') ? true : undefined} placeholder={names(`languageNames.${l}`)} maxLength={40} value={c[l]} onChange={(e) => setColor(c.key, { [l]: e.target.value })} className={cell} />)}
                     <IconButton label={t('removeColor', { name: colorName(c, i), count: f.variants.filter((v) => v.colorKey === c.key).length })} className="size-10" onClick={() => removeRows((v) => v.colorKey !== c.key, f.colors.filter((x) => x.key !== c.key))}><X className="size-4.5" /></IconButton>
                   </div>
                   {problems[`colors.${i}`] && <Trouble>{err(problems[`colors.${i}`]!)}</Trouble>}

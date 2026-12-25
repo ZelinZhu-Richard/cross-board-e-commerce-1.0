@@ -23,7 +23,7 @@ export default async function RequestsPage({ params }: Props) {
   const rows = await serverGet<RfqRow[]>('/rfqs');
   const start = <Button asChild><Link href="/rfqs/new">{t('new')}</Link></Button>;
   return (
-    <div className="shell py-8 md:py-10">
+    <div className="shell wrap-anywhere py-8 md:py-10">
       <PageHeading title={t('title')} actions={rows.length ? start : undefined} />
       {rows.length ? <RequestList initial={rows} /> : <EmptyState title={t('emptyTitle')} body={t('emptyBody')} action={start} />}
     </div>

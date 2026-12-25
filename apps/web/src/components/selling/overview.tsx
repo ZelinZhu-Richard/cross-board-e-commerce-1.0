@@ -3,7 +3,7 @@ import { type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { LOCALE_META, formatMoney, pickText, type Locale, type ManagedProductRow, type ManagedStorefront, type OrderDetail, type OrderRow, type OrderStage, type Page, type SupplierOverview } from '@zelo/shared';
+import { formatMoney, pickText, type Locale, type ManagedProductRow, type ManagedStorefront, type OrderDetail, type OrderRow, type OrderStage, type Page, type SupplierOverview } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
 import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
@@ -121,10 +121,10 @@ export function SellingOverview() {
         <Block title={t('shop')} action={<TextLink href="/selling/storefront">{t('editShop')}</TextLink>}>
           {shop.isError || published.isError ? <ErrorState error={shop.error ?? published.error} onRetry={() => { void shop.refetch(); void published.refetch(); }} />
             : !gaps ? <Skeleton className="h-32" />
-              : gaps.length ? <ul className="divide-y border-y">{gaps.map((g) => <li key={g}><Link href={GAP_LINK[g]} className="group flex min-h-11 items-center justify-between gap-3 py-2 text-sm"><span className="group-hover:underline">{t(`gaps.${g}`, { language: LOCALE_META[missing].label })}</span><ChevronRight className="size-4 shrink-0 text-steel" aria-hidden /></Link></li>)}</ul>
+              : gaps.length ? <ul className="divide-y border-y">{gaps.map((g) => <li key={g}><Link href={GAP_LINK[g]} className="group flex min-h-11 items-center justify-between gap-3 py-2 text-sm"><span className="group-hover:underline">{t(`gaps.${g}`, { language: c(`languageNames.${missing}`) })}</span><ChevronRight className="size-4 shrink-0 text-steel" aria-hidden /></Link></li>)}</ul>
                 : <p className="text-steel">{t('shopDone')}</p>}
         </Block>
-        <Block title={t('low')} note={o.lowStock.length ? t('lowBody') : undefined}>
+        <Block title={o.lowStock.length ? t('low') : t('stock')} note={o.lowStock.length ? t('lowBody') : undefined}>
           {o.lowStock.length ? <ul className="divide-y border-y">{o.lowStock.map((v) => <li key={v.variantId}><Link href={`/selling/products/${v.productId}#options`} className="group flex min-h-12 items-center justify-between gap-3 py-2 text-sm"><span className="min-w-0"><span className="block truncate group-hover:underline"><T text={v.title} fallback={list('untitled')} /></span><span className="data block text-xs text-steel">{v.sku}</span></span><span className={v.stock ? 'data shrink-0 font-medium' : 'data shrink-0 font-medium text-alert'}>{t('left', { count: v.stock })}</span></Link></li>)}</ul> : <p className="text-sm text-steel">{t('lowNone')}</p>}
         </Block>
         <Block title={t('answer')}><p>{answer ?? <span className="text-steel">{t('answerNone')}</span>}</p>{answer && <p className="mt-1 text-sm text-steel">{t('answerHint')}</p>}</Block>

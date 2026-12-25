@@ -30,7 +30,7 @@ export function ReportButton({ type, id, ownerId, className }: { type: ReportInp
   if (ownerId && me?.org?.id === ownerId) return null;
   const label = t(type === 'PRODUCT' ? 'product' : type === 'SUPPLIER' ? 'supplier' : type === 'MESSAGE' ? 'message' : 'review');
   const start = () => {
-    if (!me) { router.push(`/login?next=${encodeURIComponent(pathname)}`); return; }
+    if (!me) { router.push(`/login?next=${encodeURIComponent(pathname + window.location.search)}`); return; }
     setError(null);
     setOpen(true);
   };

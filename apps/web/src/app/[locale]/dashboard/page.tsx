@@ -18,7 +18,11 @@ async function Buyer() {
   const [overview, chats, rfqs, designs] = await Promise.all([serverGet<BuyerOverview>('/buying/overview'), serverGet<ConversationRow[]>('/conversations'), serverGet<RfqRow[]>('/rfqs'), serverGet<DesignRow[]>('/designs')]);
   // The overview lists orders without their payments and steps, and those decide whose turn it is.
   const orders = (await Promise.all(overview.activeOrders.map((o) => serverGet<OrderDetail>(`/orders/${o.id}`).catch(() => null)))).filter((o) => o !== null);
-  return <><LiveRefresh /><BuyerDashboard overview={overview} orders={orders} chats={chats} rfqs={rfqs} designs={designs} /></>;
+  // Only what is drawn goes to the browser: these lists can hold hundreds of rows. An empty list still means there is nothing at all.
+  const quoted = new Set(overview.openQuotes.map((q) => q.conversationId));
+  const open = rfqs.filter((r) => !r.closed);
+  const drawn = designs.flatMap((d) => { const v = d.versions.filter((x) => x.file).sort((a, b) => b.version - a.version)[0]; return v ? [{ ...d, versions: [v] }] : []; });
+  return <><LiveRefresh /><BuyerDashboard overview={overview} orders={orders} chats={chats.filter((c, i) => i < 5 || quoted.has(c.id))} rfqs={(open.length ? open : rfqs).slice(0, 4)} designs={(drawn.length ? drawn : designs).slice(0, 4)} /></>;
 }
 
 export default async function DashboardPage({ params }: Props) {

@@ -19,7 +19,7 @@ function Price({ p, mode }: { p: Product; mode: ShopMode }) {
   return <p className="text-lg leading-tight font-semibold"><Money amount={p.retailPrice ?? 0} currency={p.currency} approx /></p>;
 }
 
-export function ProductCard({ product: p, mode: forced, priority, className }: { product: Product; mode?: ShopMode; priority?: boolean; className?: string }) {
+export function ProductCard({ product: p, mode: forced, priority, inStore, className }: { product: Product; mode?: ShopMode; priority?: boolean; /** On the supplier's own page, where the name would only repeat. */ inStore?: boolean; className?: string }) {
   const t = useTranslations('common');
   const locale = useLocale() as Locale;
   const { mode: preferred } = usePreferences();
@@ -35,12 +35,12 @@ export function ProductCard({ product: p, mode: forced, priority, className }: {
         <h3 className="line-clamp-2 text-sm leading-snug font-medium [font-stretch:100%]"><Link href={`/product/${p.slug}`} className="after:absolute after:inset-0 group-hover:underline"><T text={p.title} /></Link></h3>
         <Price p={p} mode={mode} />
         <p className="text-xs text-steel">{mode === 'custom' ? (p.customizable ? t('card.customDays', { count: p.leadTimeMaxDays }) : t('card.notCustom')) : p.readyToShip ? t('card.ready') : t('card.madeIn', { count: p.leadTimeMaxDays })}</p>
-        <p className="mt-auto flex flex-wrap items-center gap-x-2 pt-1 text-xs text-steel"><span className="truncate"><T text={p.supplier.names} fallback={p.supplier.name} /></span>{p.supplier.verified && <Verified />}</p>
+        {!inStore && <p className="mt-auto flex flex-wrap items-center gap-x-2 pt-1 text-xs text-steel"><span className="truncate"><T text={p.supplier.names} fallback={p.supplier.name} /></span>{p.supplier.verified && <Verified />}</p>}
         {p.ratingCount > 0 && <Rating value={p.ratingAvg} count={p.ratingCount} />}
       </div>
     </article>
   );
 }
-export const ProductGrid = ({ products, mode, className }: { products: Product[]; mode?: ShopMode; className?: string }) => (
-  <ul className={cn('grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-3 lg:grid-cols-4', className)}>{products.map((p, i) => <li key={p.id} className="min-w-0"><ProductCard product={p} mode={mode} priority={i < 4} className="h-full" /></li>)}</ul>
+export const ProductGrid = ({ products, mode, inStore, className }: { products: Product[]; mode?: ShopMode; inStore?: boolean; className?: string }) => (
+  <ul className={cn('grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-3 lg:grid-cols-4', className)}>{products.map((p, i) => <li key={p.id} className="min-w-0"><ProductCard product={p} mode={mode} priority={i < 4} inStore={inStore} className="h-full" /></li>)}</ul>
 );

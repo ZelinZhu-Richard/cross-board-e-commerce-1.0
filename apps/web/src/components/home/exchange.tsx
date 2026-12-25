@@ -59,10 +59,11 @@ export function Exchange({ talk, product, heading }: { talk: Turn[]; product: Pr
   const q = EXAMPLE_QUOTE;
 
   return (
-    <section aria-labelledby={`${id}-title`} className={cn('grid grid-cols-1 gap-x-10 gap-y-6', product && 'lg:grid-cols-[15rem_minmax(0,1fr)]')}>
+    <section aria-labelledby={`${id}-title`} className={cn('grid grid-cols-1 gap-x-10 gap-y-5', product && 'lg:grid-cols-[17rem_minmax(0,1fr)]')}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 lg:col-span-full"><h2 id={`${id}-title`} className="text-xl">{heading}</h2><Badge>{t('example')}</Badge></div>
       {product && (
         <div className="flex gap-4 lg:flex-col">
-          {product.image && <img src={product.image.url.replace('w=1200&h=1200', 'w=600&h=600')} alt="" width={600} height={600} className="size-28 shrink-0 rounded-md bg-mist object-cover lg:aspect-square lg:size-auto lg:w-full" />}
+          {product.image && <div className="relative shrink-0 self-start lg:w-full"><img src={product.image.url.replace('w=1200&h=1200', 'w=600&h=600')} alt="" width={600} height={600} className="size-28 rounded-md bg-mist object-cover lg:aspect-square lg:size-auto lg:w-full" />{product.image.isAi && <Badge className="absolute bottom-2 left-2 bg-white">{c('aiImage')}</Badge>}</div>}
           <div className="min-w-0">
             <p className="text-sm leading-snug font-medium"><Link href={`/product/${product.slug}`} className="hover:underline"><T text={product.title} /></Link></p>
             {product.tierRange && <p className="mt-1 text-lg font-semibold"><MoneyRange min={product.tierRange.min} max={product.tierRange.max} currency={product.currency} /></p>}
@@ -72,7 +73,6 @@ export function Exchange({ talk, product, heading }: { talk: Turn[]; product: Pr
         </div>
       )}
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-3"><h2 id={`${id}-title`} className="text-lg">{heading}</h2><Badge>{t('example')}</Badge></div>
         <ol ref={box} className="relative border-t">
           {talk.map((turn, n) => (
             <li key={n} className="grid gap-y-3 border-b py-4 md:grid-cols-2 md:gap-x-20">

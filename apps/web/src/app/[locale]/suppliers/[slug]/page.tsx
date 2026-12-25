@@ -59,18 +59,18 @@ export default async function StorefrontPage({ params, searchParams }: Props) {
   const href = (next: { category?: string; page?: number }) => `/suppliers/${s.slug}${toQuery({ category: next.category, page: next.page && next.page > 1 ? next.page : null })}#products`;
   const policies = [['shipping', s.shippingPolicy], ['returns', s.returnPolicy]] as const;
   return (
-    <div className="shell pt-4 lg:pt-8">
+    <div className="shell wrap-anywhere pt-4 lg:pt-8">
       {own && <p className="mb-6 flex flex-wrap items-center gap-x-4 rounded-md bg-mist px-4 py-2 text-sm"><span>{t('store.own')}</span><Link href="/selling/storefront" className="inline-flex min-h-10 items-center font-medium text-navy underline underline-offset-4 hover:no-underline">{t('store.edit')}</Link></p>}
       <header className={s.bannerUrl ? 'grid items-center gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]' : 'max-w-3xl'}>
         <div className="min-w-0">
           <StoreMark name={name} logoUrl={s.logoUrl} accent={s.accentColor} className="size-14 text-lg" />
-          <h1 className="mt-5 text-2xl lg:text-3xl"><T text={s.names} fallback={s.name} /></h1>
+          <h1 className="mt-5 text-2xl break-normal lg:text-3xl"><T text={s.names} fallback={s.name} /></h1>
           {others.map((l) => <p key={l} lang={LOCALE_META[l].bcp47} className="mt-1.5 text-lg text-steel">{s.names[l]}</p>)}
           <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"><span>{placeOf(s, common, locale)}</span>{s.verified && <Verified />}<Rating value={s.ratingAvg} count={s.ratingCount} /></p>
           <p className="mt-4 max-w-prose text-lg"><T text={s.tagline} /></p>
           {makes.length > 0 && <p className="mt-1 text-sm text-steel">{t('store.makes', { list: format.list(makes) })}</p>}
           {s.isDemo && <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-steel"><Badge>{common('demo')}</Badge>{common('demoHint')}</p>}
-          <div className="mt-6 flex items-center gap-2"><StartChat supplierOrgId={s.id} size="lg" className="max-sm:flex-1">{t('store.chat')}</StartChat><SaveButton kind="suppliers" item={s} className="size-13 border border-line-strong" /></div>
+          <div className="mt-6 flex flex-wrap items-center gap-2"><StartChat supplierOrgId={s.id} size="lg" className="max-sm:flex-1">{t('store.chat')}</StartChat><SaveButton kind="suppliers" item={s} className="size-13 border border-line-strong" /></div>
         </div>
         {s.bannerUrl && <img src={imageAt(s.bannerUrl, 1200, 800)} srcSet={srcSetOf(s.bannerUrl, [600, 1000, 1600], 2 / 3)} sizes="(min-width: 64rem) 46rem, 100vw" alt="" width={1200} height={800} fetchPriority="high" className="aspect-2/1 w-full rounded-lg bg-mist object-cover max-lg:order-first lg:aspect-3/2" />}
       </header>
@@ -78,7 +78,7 @@ export default async function StorefrontPage({ params, searchParams }: Props) {
       <div className="mt-14 flex flex-col gap-16">
         <StoreFacts store={s} />
         {/* A short list says it all once, so best sellers only stand apart in a longer one. */}
-        {s.featured.length > 0 && s.featured.length < s.productCount && <section aria-labelledby="featured-title"><h2 id="featured-title" className="mb-5 text-xl">{t('store.featured')}</h2><ProductGrid products={s.featured} className={WRAP} /></section>}
+        {s.featured.length > 0 && s.featured.length < s.productCount && <section aria-labelledby="featured-title"><h2 id="featured-title" className="mb-5 text-xl">{t('store.featured')}</h2><ProductGrid inStore products={s.featured} className={WRAP} /></section>}
         <div className={s.galleryUrls.length ? 'grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]' : undefined}>
           <section aria-labelledby="about-title">
             <h2 id="about-title" className="mb-4 text-xl">{t('store.about')}</h2>
@@ -96,7 +96,7 @@ export default async function StorefrontPage({ params, searchParams }: Props) {
             </nav>
           )}
           {found.items.length > 0
-            ? <ProductGrid products={found.items} className={`${WRAP} lg:grid-cols-5`} />
+            ? <ProductGrid inStore products={found.items} className={`${WRAP} lg:grid-cols-5`} />
             : s.productCount === 0
               ? <EmptyState title={t('store.emptyTitle')} body={t('store.emptyBody')} action={<StartChat supplierOrgId={s.id} variant="secondary">{t('store.chat')}</StartChat>} />
               : <EmptyState title={t('store.emptyFilter')} action={<Button asChild variant="secondary"><Link href={href({})}>{t('store.showAll')}</Link></Button>} />}
@@ -104,7 +104,7 @@ export default async function StorefrontPage({ params, searchParams }: Props) {
         </section>
         <section aria-labelledby="policies-title" className="border-t pt-8">
           <h2 id="policies-title" className="mb-4 text-xl">{t('store.policies')}</h2>
-          <dl className="grid gap-x-12 gap-y-6 md:grid-cols-2">{policies.map(([k, text]) => <div key={k}><dt className="font-medium">{t(`store.${k}`)}</dt><dd className="mt-1.5 max-w-prose text-sm whitespace-pre-line"><T text={text} fallback={t('details.askDelivery')} /></dd></div>)}</dl>
+          <dl className="grid gap-x-12 gap-y-6 md:grid-cols-2">{policies.map(([k, text]) => <div key={k}><dt className="font-medium">{t(`store.${k}`)}</dt><dd className="mt-1.5 max-w-prose text-sm">{pickText(text, locale) ? <Description text={text} aiTranslated={[]} /> : t('details.askDelivery')}</dd></div>)}</dl>
         </section>
         {!own && <div className="border-t pt-3"><ReportButton type="SUPPLIER" id={s.id} /></div>}
       </div>

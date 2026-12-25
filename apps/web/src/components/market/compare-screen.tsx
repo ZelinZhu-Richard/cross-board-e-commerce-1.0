@@ -94,7 +94,7 @@ export function CompareScreen({ ids, products }: { ids: string[]; products: Prod
                     <IconButton label={t('remove', { product: pickText(p.title, locale) })} onClick={() => drop(p.id)} className="absolute top-1.5 right-1.5 bg-white/90 hover:bg-white"><X className="size-5" aria-hidden /></IconButton>
                     {p.image?.isAi && <AiBadge />}
                   </div>
-                  <Link href={`/product/${p.slug}`} className="mt-3 block text-base leading-snug font-semibold hover:underline"><T text={p.title} /></Link>
+                  <Link href={`/product/${p.slug}`} className="mt-1 block py-2 text-base leading-snug font-semibold hover:underline"><T text={p.title} /></Link>
                 </th>
               ))}
             </tr>
@@ -102,7 +102,7 @@ export function CompareScreen({ ids, products }: { ids: string[]; products: Prod
               <td className="hidden md:table-cell" />
               {products.map((p) => (
                 <td key={p.id} className="pt-2 pr-4 pb-6 align-top md:pr-6">
-                  <Link href={`/suppliers/${p.supplier.slug}`} className="inline-block py-1 text-steel underline-offset-2 hover:underline"><T text={p.supplier.names} fallback={p.supplier.name} /></Link>
+                  <Link href={`/suppliers/${p.supplier.slug}`} className="inline-block py-2 text-steel underline-offset-2 hover:underline"><T text={p.supplier.names} fallback={p.supplier.name} /></Link>
                   <p className="mb-3 flex flex-wrap items-center gap-2">{p.supplier.verified && <Verified />}{p.isDemo && <DemoBadge />}</p>
                   <StartChat productId={p.id} size="sm" variant="secondary" icon={null} className="h-auto min-h-10 w-full max-w-52 py-2 whitespace-normal">{t('ask')}</StartChat>
                 </td>

@@ -48,7 +48,7 @@ export function CartLineRow({ line, group, edit, error, onQuantity, onRemove }: 
       </div>
       <div className="col-start-2 flex items-start justify-between gap-3 md:col-start-3">
         <QuantityInput value={quantity} max={line.isSample ? MAX.sample : MAX.other} title={title} describedBy={line.issue || error ? noteId : undefined} invalid={!!line.issue || !!error} onChange={onQuantity} />
-        <IconButton label={t('removeLine', { title })} disabled={removing} className="md:-mr-2" onClick={() => { setRemoving(true); void onRemove().catch(() => setRemoving(false)); }}><Trash2 className="size-5" /></IconButton>
+        <IconButton label={t('removeLine', { title })} aria-disabled={removing || undefined} className="md:-mr-2" onClick={() => { if (removing) return; setRemoving(true); void onRemove().catch(() => setRemoving(false)); }}><Trash2 className="size-5" /></IconButton>
       </div>
       <p className={cn('col-start-2 font-semibold md:col-start-4 md:pt-2.5 md:text-right', updating && 'opacity-55')}>{line.issue === 'UNAVAILABLE' ? null : <Money amount={line.lineTotal} currency={group.currency} />}</p>
       {(line.issue || !!error) && (

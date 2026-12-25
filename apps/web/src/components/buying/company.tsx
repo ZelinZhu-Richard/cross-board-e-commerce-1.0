@@ -10,11 +10,11 @@ export function DemoBadge() {
   return <span title={t('demoHint')}><Badge>{t('demo')}</Badge></span>;
 }
 /** A supplier's name as a link, with what a buyer should know about it at a glance. */
-export function SupplierName({ supplier: s, demo, className }: { supplier: SupplierRef; demo: boolean; className?: string }) {
+export function SupplierName({ supplier: s, className }: { supplier: SupplierRef; className?: string }) {
   return (
     <span className={cn('flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1', className)}>
       <Link href={`/suppliers/${s.slug}`} className="-my-2.5 inline-block min-w-0 py-2.5 font-semibold underline-offset-4 hover:underline"><T text={s.names} fallback={s.name} /></Link>
-      {s.verified && <Verified />}{demo && <DemoBadge />}
+      {s.verified && <Verified />}{s.isDemo && <DemoBadge />}
     </span>
   );
 }

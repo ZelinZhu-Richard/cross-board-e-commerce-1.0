@@ -7,18 +7,20 @@ import { Button } from '@/components/ui/button';
 import { EmptyState, ErrorState, Skeleton, useToast } from '@/components/ui/feedback';
 import { Badge, PageHeading, T } from '@/components/ui/misc';
 import { Money } from '@/components/ui/money';
+import { useRowFocus } from '@/components/ui/use-row-focus';
 import { StartChat } from '@/components/chat/start-chat';
 import { CartLineRow } from './cart-line';
 import { SupplierName } from './company';
 import { GroupTotals } from './totals';
 import { groupKey, isBlocked, useCart } from './use-cart';
 
-export function CartScreen({ demo }: { demo: string[] }) {
+export function CartScreen() {
   const t = useTranslations('buying.cart');
   const cart = useCart();
   const router = useRouter();
   const toast = useToast();
   const [going, setGoing] = useState(false);
+  useRowFocus();
   if (cart.isPending) return <Skeleton className="h-96" />;
   if (!cart.data) return <ErrorState error={cart.error} onRetry={() => void cart.refetch()} />;
   const { groups } = cart.data;
@@ -41,7 +43,7 @@ export function CartScreen({ demo }: { demo: string[] }) {
           {groups.map((g) => (
             <section key={groupKey(g)} aria-labelledby={`g-${groupKey(g)}`}>
               <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink pb-2">
-                <h2 id={`g-${groupKey(g)}`} className="text-lg"><SupplierName supplier={g.supplier} demo={demo.includes(g.supplier.slug)} /></h2>
+                <h2 id={`g-${groupKey(g)}`} className="text-lg"><SupplierName supplier={g.supplier} /></h2>
                 <StartChat supplierOrgId={g.supplier.id} variant="quiet" size="sm" className="h-10">{t('ask')}</StartChat>
               </div>
               <ul className="divide-y">{g.lines.map((l) => <CartLineRow key={l.id} line={l} group={g} edit={cart.edits[l.id]} error={cart.errors[l.id]} onQuantity={(n) => cart.setQuantity(l.id, n)} onRemove={() => remove(l.id)} />)}</ul>

@@ -11,7 +11,7 @@ const FORMATS = {
 export type TimeFormat = keyof typeof FORMATS;
 
 export function formatTime(value: string | Date, format: TimeFormat, locale: string, timeZone?: string) {
-  return new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { ...FORMATS[format], timeZone }).format(new Date(value));
+  return new Intl.DateTimeFormat(locale === 'zh' ? 'zh-CN' : 'en-US', { ...FORMATS[format], ...(locale !== 'zh' && 'hour' in FORMATS[format] && { hour: 'numeric' }), timeZone }).format(new Date(value));
 }
 const never = () => () => undefined;
 /** Shows a moment in the reader's own time zone. The server does not know it, so it renders UTC first. */

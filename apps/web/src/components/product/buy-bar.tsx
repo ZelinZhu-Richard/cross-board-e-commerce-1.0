@@ -31,7 +31,7 @@ export function BuyBar() {
         {price !== null && <p className="leading-tight font-semibold"><Money amount={price} currency={p.currency} /> <span className="text-xs font-normal text-steel">{words.each}</span></p>}
         <p className="truncate text-xs text-steel">{[quantity && words.amount(quantity), variant?.options.color && pickText(variant.options.color, locale), variant?.options.size].filter(Boolean).join(', ')}</p>
       </div>
-      {buys ? <Button busy={busy === 'cart'} disabled={stock === 'SOLD_OUT'} onClick={() => void add()}>{t('add')}</Button> : <StartChat productId={p.id}>{mode === 'retail' ? t('ask') : t('chat')}</StartChat>}
+      {buys ? <Button busy={busy === 'cart'} disabled={stock === 'SOLD_OUT' || quantity === null} onClick={() => void add()}>{t('add')}</Button> : <StartChat productId={p.id}>{mode === 'retail' ? t('ask') : t('chat')}</StartChat>}
     </div>
   );
 }

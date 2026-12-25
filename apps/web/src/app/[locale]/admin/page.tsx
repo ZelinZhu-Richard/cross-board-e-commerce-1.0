@@ -55,7 +55,7 @@ export default async function AdminOverviewPage({ params }: Props) {
             <h3 className="border-b pb-2 text-sm font-medium text-steel">{t('toAnswer', { count: o.openReports })}</h3>
             <ul>{open.slice(0, SHOWN).map((x) => (
               <li key={x.id} className={waiting}>
-                <div className="min-w-0"><p className="font-medium">{r.has(`reasons.${x.reason}`) ? r(`reasons.${x.reason}`) : x.reason}</p><p className="data line-clamp-2 text-sm break-words text-steel">{r.has(`kinds.${x.targetType}`) ? r(`kinds.${x.targetType}`) : x.targetType}, <Time value={x.createdAt} />{x.detail && `: ${x.detail}`}</p></div>
+                <div className="min-w-0"><p className="font-medium">{r.has(`reasons.${x.reason}`) ? r(`reasons.${x.reason}`) : x.reason}</p><p className="data line-clamp-2 text-sm break-words text-steel">{r.has(`kinds.${x.targetType}`) ? r(`kinds.${x.targetType}`) : x.targetType}<Time value={x.createdAt} className="mx-3" />{x.detail}</p></div>
                 <Button asChild variant="secondary" size="sm" className="h-10"><Link href="/admin/reports">{t('check')}</Link></Button>
               </li>
             ))}</ul>

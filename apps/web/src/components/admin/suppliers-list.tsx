@@ -14,25 +14,31 @@ async function decide(s: AdminSupplierRow, status: 'VERIFIED' | 'REJECTED', note
   await api.post(`/admin/suppliers/${s.orgId}/decision`, { status, note: note || undefined, seen: { name: s.name, names: s.names, licenseNumber: s.licenseNumber } });
 }
 
+/** Older decisions stay a click away. */
+const RECENT = 3;
 function History({ entries }: { entries: AuditRow[] }) {
   const t = useTranslations('admin');
   const locale = useLocale() as Locale;
   if (!entries.length) return null;
-  return (
-    <div className="mt-4">
-      <h3 className="text-sm font-medium">{t('suppliers.history')}</h3>
+  const list = (shown: AuditRow[]) => (
       <ol className="mt-1.5 space-y-1.5 text-sm">
-        {entries.map((e) => {
+        {shown.map((e) => {
           const f = auditFacts(e, locale);
           const what = e.action === 'supplier.decision' ? t(`suppliers.decided.${f.to === 'VERIFIED' ? 'VERIFIED' : 'REJECTED'}`) : t(`audit.actions.${actionKey(e.action)}`);
           return (
             <li key={e.id} className="border-l-2 pl-3">
-              <p><span>{what}</span>{f.names && <span>: {t('audit.renamed', f.names)}</span>} <span className="data text-xs text-steel">{e.actor ?? t('audit.nobody')}, <Time value={e.createdAt} format="full" /></span></p>
+              <p><span>{what}</span>{f.names && <span className="ml-2">{t('audit.renamed', f.names)}</span>}<span className="data ml-3 inline-flex gap-x-3 text-xs text-steel"><span>{e.actor ?? t('audit.nobody')}</span><Time value={e.createdAt} format="full" /></span></p>
               {f.note && <p className="break-words whitespace-pre-wrap text-steel">{f.note}</p>}
             </li>
           );
         })}
       </ol>
+  );
+  return (
+    <div className="mt-4">
+      <h3 className="text-sm font-medium">{t('suppliers.history')}</h3>
+      {list(entries.slice(0, RECENT))}
+      {entries.length > RECENT && <details><summary className="inline-flex min-h-10 items-center rounded-sm text-sm font-medium text-navy underline-offset-4 hover:underline">{t('suppliers.older', { count: entries.length - RECENT })}</summary>{list(entries.slice(RECENT))}</details>}
     </div>
   );
 }

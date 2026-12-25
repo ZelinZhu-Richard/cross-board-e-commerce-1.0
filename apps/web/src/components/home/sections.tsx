@@ -9,8 +9,9 @@ import { useCountryName } from '@/components/market/use-country-name';
 import { useMe, usePreferences, type ShopMode } from '@/components/shell/preferences';
 import { Button } from '@/components/ui/button';
 import { Field, Textarea } from '@/components/ui/field';
-import { Badge, OrgMark, T, Verified } from '@/components/ui/misc';
+import { AiMark, Badge, OrgMark, T, Verified } from '@/components/ui/misc';
 import { Money, MoneyRange } from '@/components/ui/money';
+import { photoOf, varied } from './varied';
 
 const sized = (url: string, w: number, h = w) => url.replace('w=1200&h=1200', `w=${w}&h=${h}`);
 
@@ -36,7 +37,7 @@ export function Categories({ categories }: { categories: CategoryNode[] }) {
               {c.imageUrl && <img src={sized(c.imageUrl, 700, 875)} alt="" width={700} height={875} loading="lazy" className="aspect-4/5 w-full bg-mist object-cover" />}
               <span className="mt-3 flex items-baseline gap-2"><span className="text-lg font-semibold group-hover:underline"><T text={c.names} /></span><span className="data text-sm text-steel">{t('count', { count: c.productCount })}</span></span>
             </Link>
-            <ul className="mt-1 flex flex-wrap gap-x-4 pr-2">{c.children.filter((k) => k.productCount > 0).map((k) => <li key={k.id}><Link href={`/market?category=${k.slug}`} className="inline-flex min-h-10 items-center text-sm text-steel underline-offset-4 hover:text-ink hover:underline md:min-h-8"><T text={k.names} /></Link></li>)}</ul>
+            <ul className="mt-1 flex flex-wrap gap-x-4 pr-2">{c.children.filter((k) => k.productCount > 0).sort((a, b) => b.productCount - a.productCount).map((k, i) => <li key={k.id} className={cn(i >= 3 && 'max-md:hidden')}><Link href={`/market?category=${k.slug}`} className="inline-flex min-h-10 items-center text-sm text-steel underline-offset-4 hover:text-ink hover:underline md:min-h-8"><T text={k.names} /></Link></li>)}</ul>
           </li>
         ))}
       </ul>
@@ -44,13 +45,13 @@ export function Categories({ categories }: { categories: CategoryNode[] }) {
   );
 }
 
-export function Shelf({ title, body, products, href, link, mode, long }: { title: string; body?: string; products: Product[]; href?: string; link?: string; mode?: ShopMode; long?: boolean }) {
+export function Shelf({ title, body, products, href, link, mode }: { title: string; body?: string; products: Product[]; href?: string; link?: string; mode?: ShopMode }) {
   if (!products.length) return null;
   return (
     <section>
       <Heading title={title} body={body} href={href} link={link} />
       <ul className="grid grid-cols-2 gap-x-4 gap-y-9 md:grid-cols-3 lg:grid-cols-5">
-        {products.slice(0, long ? 10 : 5).map((p, i) => <li key={p.id} className={cn('min-w-0', i >= 6 && 'max-lg:hidden', !long && i === 4 && 'max-lg:hidden', !long && i === 3 && 'md:max-lg:hidden')}><ProductCard product={p} mode={mode} className="h-full" /></li>)}
+        {products.slice(0, 5).map((p, i) => <li key={p.id} className={cn('min-w-0', i === 4 && 'max-lg:hidden', i === 3 && 'md:max-lg:hidden')}><ProductCard product={p} mode={mode} className="h-full" /></li>)}
       </ul>
     </section>
   );
@@ -62,7 +63,7 @@ function BulkTable({ products, long }: { products: Product[]; long: boolean }) {
   const c = useTranslations('common');
   const format = useFormatter();
   const locale = useLocale() as Locale;
-  const rows = products.filter((p) => p.tierRange).slice(0, long ? 8 : 5);
+  const rows = varied(products.filter((p) => p.tierRange), locale, long ? 8 : 5);
   if (!rows.length) return null;
   const num = 'data py-3 pl-6 text-right whitespace-nowrap';
   return (
@@ -82,7 +83,7 @@ function BulkTable({ products, long }: { products: Product[]; long: boolean }) {
             <tr key={p.id} className="group relative border-b transition-colors hover:bg-mist">
               <td className="py-3">
                 <div className="flex items-center gap-4">
-                  {p.image && <img src={sized(p.image.url, 160)} alt="" loading="lazy" className="size-16 shrink-0 rounded-sm bg-mist object-cover" />}
+                  {p.image && <span className="relative size-16 shrink-0"><img src={sized(p.image.url, 160)} alt="" loading="lazy" className="size-16 rounded-sm bg-mist object-cover" />{p.image.isAi && <AiMark />}</span>}
                   <div className="min-w-0">
                     <Link href={`/product/${p.slug}`} className="line-clamp-2 font-medium after:absolute after:inset-0 group-hover:underline">{pickText(p.title, locale)}</Link>
                     <p className="text-xs text-steel"><T text={p.supplier.names} fallback={p.supplier.name} /><span className="data block md:hidden">{c('card.moq', { count: p.moq })}</span></p>
@@ -129,7 +130,7 @@ function MadeToOrder({ products }: { products: Product[] }) {
         {others.length > 0 && (
           <div className="mt-8 border-t pt-5">
             <p className="mb-3 text-sm">{t('start')} <Link href="/market?mode=custom" className="font-medium text-navy underline underline-offset-2">{t('all')}</Link></p>
-            <ul className="grid grid-cols-4 gap-2">{others.slice(0, 4).map((p) => p.image && <li key={p.id}><Link href={`/product/${p.slug}`} title={pickText(p.title, locale)} className="block"><img src={sized(p.image.url, 300)} alt={pickText(p.title, locale)} loading="lazy" className="aspect-square w-full rounded-sm bg-mist object-cover transition-opacity hover:opacity-85" /></Link></li>)}</ul>
+            <ul className="grid grid-cols-4 gap-2">{others.slice(0, 4).map((p) => p.image && <li key={p.id}><Link href={`/product/${p.slug}`} title={pickText(p.title, locale)} className="relative block"><img src={sized(p.image.url, 300)} alt={pickText(p.title, locale)} loading="lazy" className="aspect-square w-full rounded-sm bg-mist object-cover transition-opacity hover:opacity-85" />{p.image.isAi && <AiMark />}</Link></li>)}</ul>
           </div>
         )}
       </div>
@@ -139,16 +140,21 @@ function MadeToOrder({ products }: { products: Product[] }) {
 function AiLabel() { const t = useTranslations('common'); return <Badge className="absolute bottom-2 left-2 bg-white">{t('aiImage')}</Badge>; }
 
 /** One maker shown properly, the next few as a directory. */
-export function Makers({ suppliers, title, body }: { suppliers: SupplierCard[]; title?: string; body?: string }) {
+export function Makers({ suppliers, title, body, shown = new Set() }: { suppliers: SupplierCard[]; title?: string; body?: string; shown?: ReadonlySet<string> }) {
   const t = useTranslations('home.makers');
   const c = useTranslations('common');
   const format = useFormatter();
   const country = useCountryName();
   const locale = useLocale() as Locale;
-  const [lead, ...rest] = suppliers;
+  // Someone with work to show leads; a company that has not said anything about itself yet waits its turn.
+  const ready = suppliers.filter((s) => s.previewImages.length > 0 && pickText(s.tagline, locale));
+  const list = ready.length > 3 ? ready : suppliers;
+  const lead = list.find((s) => s.bannerUrl && !shown.has(photoOf(s.bannerUrl))) ?? list[0];
   if (!lead) return null;
+  const rest = list.filter((s) => s !== lead);
+  const photoFor = (s: SupplierCard) => s.previewImages.find((u) => !shown.has(photoOf(u))) ?? s.previewImages[0];
   const place = (s: SupplierCard) => placeText(s.city, country(s.country), locale);
-  const photo = lead.bannerUrl ?? lead.previewImages[0];
+  const photo = lead.bannerUrl ?? photoFor(lead);
   const demo = (s: SupplierCard) => s.isDemo && <Badge>{c('demo')}</Badge>;
   return (
     <section>
@@ -163,7 +169,7 @@ export function Makers({ suppliers, title, body }: { suppliers: SupplierCard[]; 
         <ul className="divide-y border-y">
           {rest.slice(0, 5).map((s) => (
             <li key={s.id} className="group relative flex items-center gap-4 py-3.5 transition-colors hover:bg-mist">
-              {s.previewImages[0] ? <img src={sized(s.previewImages[0], 160)} alt="" loading="lazy" className="size-14 shrink-0 rounded-sm bg-mist object-cover" /> : <OrgMark name={s.name} className="size-14" />}
+              {photoFor(s) ? <img src={sized(photoFor(s)!, 160)} alt="" loading="lazy" className="size-14 shrink-0 rounded-sm bg-mist object-cover" /> : <OrgMark name={pickText(s.names, locale) || s.name} logoUrl={s.logoUrl} className="size-14" />}
               <div className="min-w-0 flex-1">
                 <h3 className="text-base leading-snug"><Link href={`/suppliers/${s.slug}`} className="after:absolute after:inset-0 group-hover:underline"><T text={s.names} fallback={s.name} /></Link></h3>
                 <p className="truncate text-sm text-steel"><T text={s.tagline} /></p>
@@ -185,21 +191,29 @@ const ORDER = {
   custom: ['custom', 'makers', 'categories', 'bulk', 'now'],
 } as const satisfies Record<ShopMode, readonly string[]>;
 
-export function Browse({ feed }: { feed: HomeFeed }) {
+export function Browse({ feed, above = [] }: { feed: HomeFeed; above?: string[] }) {
   const t = useTranslations('home');
-  const { mode, me } = usePreferences();
-  const now = feed.readyToShip.filter((p) => p.retailPrice !== null);
-  // The made-to-order pictures are ones the shelf above has not shown.
-  const shown = new Set(now.slice(0, 10).map((p) => p.id));
-  const custom = [...feed.customizable.filter((p) => !shown.has(p.id)), ...feed.customizable.filter((p) => shown.has(p.id))].slice(0, 5);
-  const parts: Record<(typeof ORDER)[ShopMode][number], ReactNode> = {
-    categories: <Categories categories={feed.categories} />,
-    now: <Shelf title={t('now.title')} body={t('now.body')} products={now} href="/market?mode=retail&readyToShip=true" link={t('now.all')} mode="retail" long={mode === 'retail' && !me} />,
-    bulk: <BulkTable products={feed.bulk} long={mode === 'wholesale'} />,
-    custom: <MadeToOrder products={custom} />,
-    makers: <Makers suppliers={feed.suppliers} />,
+  const locale = useLocale() as Locale;
+  const { mode } = usePreferences();
+  // Each part leaves out photographs that stand higher on the page.
+  const shown = new Set(above);
+  const see = (urls: (string | null | undefined)[]) => { for (const u of urls) shown.add(photoOf(u)); };
+  const draw: Record<(typeof ORDER)[ShopMode][number], () => ReactNode> = {
+    categories: () => { see(feed.categories.map((c) => c.imageUrl)); return <Categories categories={feed.categories} />; },
+    now: () => {
+      const now = varied(feed.readyToShip.filter((p) => p.retailPrice !== null), locale, 5, shown);
+      see(now.map((p) => p.image?.url));
+      return <Shelf title={t('now.title')} body={t('now.body')} products={now} href="/market?mode=retail&readyToShip=true" link={t('now.all')} mode="retail" />;
+    },
+    bulk: () => <BulkTable products={feed.bulk} long={mode === 'wholesale'} />,
+    custom: () => {
+      const custom = varied(feed.customizable, locale, 5, shown);
+      see(custom.map((p) => p.image?.url));
+      return <MadeToOrder products={custom} />;
+    },
+    makers: () => <Makers suppliers={feed.suppliers} shown={shown} />,
   };
-  return <div className="flex flex-col gap-20 md:gap-24">{ORDER[mode].map((k) => <div key={k}>{parts[k]}</div>)}</div>;
+  return <div className="flex flex-col gap-20 md:gap-28">{ORDER[mode].map((k) => <div key={k}>{draw[k]()}</div>)}</div>;
 }
 
 /** For signed-in people: what they looked at, small, because they already know it. */
@@ -212,7 +226,7 @@ export function Recent({ products }: { products: Product[] }) {
       <ul className="grid grid-cols-1 gap-x-8 border-t sm:grid-cols-2 lg:grid-cols-4">
         {products.slice(0, 8).map((p, i) => (
           <li key={p.id} className={cn('group relative flex min-w-0 items-center gap-3 border-b py-3', i >= 4 && 'max-sm:hidden')}>
-            {p.image && <img src={sized(p.image.url, 160)} alt="" className="size-14 shrink-0 rounded-sm bg-mist object-cover" />}
+            {p.image && <span className="relative size-14 shrink-0"><img src={sized(p.image.url, 160)} alt="" className="size-14 rounded-sm bg-mist object-cover" />{p.image.isAi && <AiMark />}</span>}
             <div className="min-w-0">
               <Link href={`/product/${p.slug}`} className="block truncate text-sm font-medium after:absolute after:inset-0 group-hover:underline"><T text={p.title} /></Link>
               <p className="text-sm text-steel">{p.retailPrice !== null ? <Money amount={p.retailPrice} currency={p.currency} /> : p.tierRange && <MoneyRange min={p.tierRange.min} max={p.tierRange.max} currency={p.currency} />}</p>

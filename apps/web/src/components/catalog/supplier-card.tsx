@@ -1,6 +1,6 @@
 'use client';
 import { useFormatter, useLocale, useTranslations } from 'next-intl';
-import { placeText, type Locale, type SupplierCard as Supplier } from '@zelo/shared';
+import { pickText, placeText, type Locale, type SupplierCard as Supplier } from '@zelo/shared';
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/cn';
 import { Badge, OrgMark, Rating, T, Verified } from '@/components/ui/misc';
@@ -11,6 +11,7 @@ export function SupplierCard({ supplier: s, className }: { supplier: Supplier; c
   const t = useTranslations('common');
   const locale = useLocale() as Locale;
   const format = useFormatter();
+  const images = [...new Set(s.previewImages)].slice(0, 3);
   const facts: [string, string][] = [];
   if (s.minOrderQty) facts.push([t('card.minOrder'), format.number(s.minOrderQty)]);
   if (s.leadTimeMinDays !== null && s.leadTimeMaxDays !== null) facts.push([t('card.production'), t('units.dayRange', { min: s.leadTimeMinDays, max: s.leadTimeMaxDays })]);
@@ -18,16 +19,16 @@ export function SupplierCard({ supplier: s, className }: { supplier: Supplier; c
   return (
     <article className={cn('relative flex flex-col gap-4 rounded-lg border bg-white p-5 transition-colors hover:border-navy', className)}>
       <div className="flex items-start gap-3">
-        <OrgMark name={s.name} logoUrl={s.logoUrl} />
+        <OrgMark name={pickText(s.names, locale) || s.name} logoUrl={s.logoUrl} />
         <div className="min-w-0 flex-1">
           <h3 className="text-base leading-snug"><Link href={`/suppliers/${s.slug}`} className="after:absolute after:inset-0"><T text={s.names} fallback={s.name} /></Link></h3>
           <p className="flex flex-wrap items-center gap-x-2 text-xs text-steel"><span>{placeText(s.city, t.has(`countries.${s.country}`) ? t(`countries.${s.country}`) : s.country, locale)}</span>{s.verified && <Verified />}{s.isDemo && <Badge>{t('demo')}</Badge>}</p>
         </div>
         <SaveButton kind="suppliers" item={s} className="relative z-10 -mt-1.5 -mr-1.5" />
       </div>
-      <p className="line-clamp-2 text-sm"><T text={s.tagline} /></p>
-      {s.previewImages.length > 0 && <div className="grid grid-cols-3 gap-1.5">{s.previewImages.slice(0, 3).map((u) => <img key={u} src={u.replace('w=1200&h=1200', 'w=300&h=300')} alt="" loading="lazy" className="aspect-square w-full rounded-sm object-cover" />)}</div>}
-      <dl className="mt-auto grid grid-cols-3 gap-3 border-t pt-3">{facts.map(([k, v]) => <div key={k}><dt className="text-xs text-steel">{k}</dt><dd className="data text-sm font-medium">{v}</dd></div>)}</dl>
+      <p className="line-clamp-2 text-sm empty:hidden"><T text={s.tagline} /></p>
+      {images.length > 0 ? <div className="grid grid-cols-3 gap-1.5">{images.map((u) => <img key={u} src={u.replace('w=1200&h=1200', 'w=300&h=300')} alt="" loading="lazy" className="aspect-square w-full rounded-sm bg-mist object-cover" />)}</div> : s.productCount === 0 && <p className="text-sm text-steel">{t('card.noProducts')}</p>}
+      {facts.length > 0 && <dl className="mt-auto grid grid-cols-3 gap-3 border-t pt-3">{facts.map(([k, v]) => <div key={k}><dt className="text-xs text-steel">{k}</dt><dd className="data text-sm font-medium">{v}</dd></div>)}</dl>}
       {s.ratingCount > 0 && <Rating value={s.ratingAvg} count={s.ratingCount} />}
     </article>
   );

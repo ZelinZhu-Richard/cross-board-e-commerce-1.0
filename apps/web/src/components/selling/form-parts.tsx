@@ -1,7 +1,8 @@
 'use client';
 import { type ReactNode } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { LOCALES, LOCALE_META, type Locale } from '@zelo/shared';
+import { LOCALE_META, type Locale } from '@zelo/shared';
+import { readerFirst } from '@/lib/locales';
 import { Field, Input, Textarea } from '@/components/ui/field';
 
 /** One part of a long form. The id is what checklists and other pages link to. */
@@ -18,19 +19,20 @@ export function Section({ id, title, body, aside, children }: { id: string; titl
 }
 export const Trouble = ({ children }: { children: ReactNode }) => <p role="alert" className="text-xs font-medium text-alert">{children}</p>;
 
-/** The same field in English and Chinese, next to each other. */
+/** The same field in both languages, next to each other, the writer's own first. */
 export function LanguagePair({ label, value, onChange, error, hint, rows, maxLength, optional, disabled, placeholder, extra }: {
   label: string; value: Record<Locale, string>; onChange: (locale: Locale, text: string) => void; error?: string | null; hint?: string; rows?: number; maxLength: number; optional?: boolean; disabled?: boolean; placeholder?: string; extra?: (locale: Locale) => ReactNode;
 }) {
   const c = useTranslations('common');
   const locale = useLocale();
+  const order = readerFirst(locale);
   // The complaint is about both together, so it sits on the first empty one.
-  const bad = error ? (LOCALES.find((l) => !value[l].trim()) ?? LOCALES[0]) : null;
+  const bad = error ? (order.find((l) => !value[l].trim()) ?? order[0]) : null;
   return (
     <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
-      {LOCALES.map((l) => (
+      {order.map((l) => (
         <div key={l} className="flex flex-col gap-2">
-          <Field className="flex-1" label={<>{label} <span lang={LOCALE_META[l].bcp47} className="ml-1 font-normal text-steel">{LOCALE_META[l].label}</span></>} optional={optional ? c('optional') : undefined} hint={hint} error={bad === l ? error : null}>
+          <Field className="flex-1" label={<>{label} <span className="ml-1 font-normal text-steel">{c(`languageNames.${l}`)}</span></>} optional={optional ? c('optional') : undefined} hint={hint} error={bad === l ? error : null}>
             {rows ? <Textarea lang={LOCALE_META[l].bcp47} rows={rows} className="flex-1" maxLength={maxLength} disabled={disabled} value={value[l]} onChange={(e) => onChange(l, e.target.value)} />
               : <Input lang={LOCALE_META[l].bcp47} maxLength={maxLength} disabled={disabled} placeholder={l === locale ? placeholder : undefined} value={value[l]} onChange={(e) => onChange(l, e.target.value)} />}
           </Field>

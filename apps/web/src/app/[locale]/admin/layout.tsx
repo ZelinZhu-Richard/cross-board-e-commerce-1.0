@@ -10,7 +10,8 @@ export default async function AdminLayout({ children, params }: { children: Reac
   return (
     <div className="shell grid gap-x-10 gap-y-6 pt-6 md:pt-8 lg:grid-cols-[12rem_minmax(0,1fr)]">
       <AdminNav waiting={{ suppliers: o.pendingSuppliers, reports: o.openReports }} />
-      <div className="min-w-0">{children}</div>
+      {/* Company names can be one very long word. */}
+      <div className="min-w-0 max-lg:wrap-anywhere">{children}</div>
     </div>
   );
 }

@@ -59,7 +59,7 @@ export function RegisterForm({ next, startAs, inviteToken }: { next: string | nu
         </fieldset>
       )}
       {!inviteToken && type && (
-        <Field key={type} label={t('fields.companyName')} optional={type === 'BUYER' ? c('optional') : undefined} hint={type === 'SUPPLIER' ? t('register.companySupplierHint') : t('register.companyBuyerHint')} error={f.error('companyName')}>
+        <Field label={t('fields.companyName')} optional={type === 'BUYER' ? c('optional') : undefined} hint={type === 'SUPPLIER' ? t('register.companySupplierHint') : t('register.companyBuyerHint')} error={f.error('companyName')}>
           <Input name="companyName" autoComplete="organization" maxLength={120} />
         </Field>
       )}
