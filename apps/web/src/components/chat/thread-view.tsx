@@ -105,7 +105,7 @@ export function ThreadView({ thread, conversation: c, showBoth, jumpTo, onReply,
     document.getElementById(`m-${jumpTo}`)?.scrollIntoView({ block: 'center' });
   }, [jumpTo, messages, first, loadOlder]);
 
-  if (thread.isLoading) return <div className="flex flex-1 flex-col justify-end gap-4 p-6" aria-label={t('loading')}>{[60, 40, 70].map((w, i) => <Skeleton key={w} className={cn('h-16', i === 1 && 'self-end')} />)}</div>;
+  if (thread.isLoading) return <div role="status" className="flex flex-1 flex-col justify-end gap-4 p-6" aria-label={t('loading')}>{[60, 40, 70].map((w, i) => <Skeleton key={w} className={cn('h-16', i === 1 && 'self-end')} />)}</div>;
   if (thread.error && !messages.length) return <div className="flex-1 p-6"><ErrorState error={thread.error} onRetry={thread.reload} /></div>;
 
   let day = '';

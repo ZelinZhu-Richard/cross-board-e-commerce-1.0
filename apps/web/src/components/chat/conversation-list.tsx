@@ -27,13 +27,15 @@ function Row({ row: r, active }: { row: ConversationRow; active: boolean }) {
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline justify-between gap-2"><span className="truncate text-sm font-semibold"><T text={r.other.names} fallback={r.other.name} /></span><Time value={r.lastMessageAt} format={isToday(r.lastMessageAt) ? 'time' : 'day'} className="shrink-0 text-xs text-steel" /></span>
         {r.subject !== r.other.name && r.subject !== me.org?.name && <span className="block truncate text-xs text-steel">{r.subject}</span>}
-        <span className="mt-1 flex items-center gap-2"><span className={cn('min-w-0 flex-1 truncate text-sm', r.unread ? 'font-medium' : 'text-steel')}>{m?.senderOrgId === me.org?.id && m?.text ? t('you', { text: words }) : words}</span>{r.stage !== 'TALKING' && !r.unread && <Badge tone={r.stage === 'ORDERED' ? 'ok' : 'neutral'}>{t(`stages.${r.stage}`)}</Badge>}{r.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-navy px-1.5 text-xs font-semibold text-white" aria-label={t('unread', { count: r.unread })}>{r.unread > 99 ? '99+' : r.unread}</span>}</span>
+        <span className="mt-1 flex items-center gap-2"><span className={cn('min-w-0 flex-1 truncate text-sm', r.unread ? 'font-medium' : 'text-steel')}>{m?.senderOrgId === me.org?.id && m?.text ? t('you', { text: words }) : words}</span>{r.stage !== 'TALKING' && !r.unread && <Badge tone={r.stage === 'ORDERED' ? 'ok' : 'neutral'}>{t(`stages.${r.stage}`)}</Badge>}{r.unread > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-navy px-1.5 text-xs font-semibold text-white"><span aria-hidden>{r.unread > 99 ? '99+' : r.unread}</span><span className="sr-only">{t('unread', { count: r.unread })}</span></span>}</span>
       </span>
     </Link>
   );
 }
 
 export function ConversationList({ activeId, className }: { activeId?: string; className?: string }) {
+  // Beside an open conversation, the conversation is the subject of the page.
+  const Title = activeId ? 'h2' : 'h1';
   const t = useTranslations('chat.list');
   const me = useMe()!;
   const [text, setText] = useState('');
@@ -44,7 +46,7 @@ export function ConversationList({ activeId, className }: { activeId?: string; c
   return (
     <div className={cn('flex min-h-0 flex-col', className)}>
       <div className="flex flex-col gap-3 border-b px-4 py-3">
-        <div className="flex items-center justify-between"><h1 className="text-lg">{t('title')}</h1><button aria-pressed={archived} onClick={() => setArchived(!archived)} className="min-h-8 rounded-sm px-2 text-sm text-navy hover:bg-navy-tint">{archived ? t('showActive') : t('showArchived')}</button></div>
+        <div className="flex items-center justify-between"><Title className="text-lg">{t('title')}</Title><button aria-pressed={archived} onClick={() => setArchived(!archived)} className="min-h-8 rounded-sm px-2 text-sm text-navy hover:bg-navy-tint">{archived ? t('showActive') : t('showArchived')}</button></div>
         <div className="relative"><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-steel" aria-hidden /><input type="search" value={text} onChange={(e) => setText(e.target.value)} aria-label={t('search')} placeholder={t('search')} className="h-10 w-full rounded-md border border-line-strong pr-2 pl-9 text-base md:text-sm" /></div>
       </div>
       <nav aria-label={t('title')} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
