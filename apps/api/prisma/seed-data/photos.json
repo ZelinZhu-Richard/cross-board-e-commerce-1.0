@@ -1,0 +1,766 @@
+[
+  {
+    "id": "burgundy-leather-backpack",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1622560480654-d96214fdc887",
+    "credit": "Wiser by the Mile",
+    "sourcePage": "https://unsplash.com/photos/red-leather-backpack-on-white-wall-SwWCo1k92M4",
+    "alt_en": "Burgundy leather backpack against a pale pink-white wall",
+    "alt_zh": "浅粉白色背景前的酒红色皮革双肩包",
+    "colors": [
+      "burgundy"
+    ],
+    "description": "Burgundy grained-leather backpack, three-quarter view. Rounded top, dark main zip, front pocket with zip, elasticated side pocket, top carry handle. Small blind-embossed shield/ribbon mark (no text) on the upper front."
+  },
+  {
+    "id": "black-minimal-backpack",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1581605405669-fcdf81165afa",
+    "credit": "Luis Quintero",
+    "sourcePage": "https://unsplash.com/photos/person-in-black-jacket-holding-black-backpack-8TSqJoI-NVs",
+    "alt_en": "Hand holding a plain black backpack against a white wall",
+    "alt_zh": "手提纯黑色双肩包，白色墙面背景",
+    "colors": [
+      "black"
+    ],
+    "description": "Plain matte black backpack held up by its top loop by a hand in a black sleeve. Zipped main compartment and one zipped front pocket. Exact material not certain (looks like coated fabric or soft leather). No visible branding."
+  },
+  {
+    "id": "black-flap-backpack",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1680039211156-66c721b87625",
+    "credit": "Marina Zaharkina",
+    "sourcePage": "https://unsplash.com/photos/a-black-leather-backpack-on-a-yellow-background-iFelMiWMuO4",
+    "alt_en": "Black leather-look flap backpack on a bright yellow background",
+    "alt_zh": "亮黄色背景上的黑色皮质翻盖双肩包",
+    "colors": [
+      "black"
+    ],
+    "description": "Small structured backpack in smooth black (slightly blue-black) leather or leather-look material. Front flap with a single vertical strap through a black chain-link keeper, top handle. Bright yellow background. No visible branding."
+  },
+  {
+    "id": "charcoal-woven-backpack",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1591534577302-1696205bb2bc",
+    "credit": "Yucel M",
+    "sourcePage": "https://unsplash.com/photos/black-backpack-on-white-textile-S1mSsru32QM",
+    "alt_en": "Charcoal grey woven-fabric backpack standing on white bedding",
+    "alt_zh": "白色床品上的炭灰色织物双肩包",
+    "colors": [
+      "charcoal grey",
+      "black"
+    ],
+    "description": "Rounded daypack in charcoal-grey melange woven fabric with a horizontal silver-toned zip pocket on the front and a black zip pull. Standing on white bedding, blurred bedroom behind. No visible branding."
+  },
+  {
+    "id": "white-cotton-tote",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1621466550398-ac8062907657",
+    "credit": "luciano paris",
+    "sourcePage": "https://unsplash.com/photos/white-paper-bag-on-brown-grass-B7BS0hw3Yg0",
+    "alt_en": "Blank white cotton tote bag lying on pine needles",
+    "alt_zh": "平铺在松针上的空白白色棉布托特包",
+    "colors": [
+      "white"
+    ],
+    "description": "Blank white fabric tote bag (cotton-type weave, visibly creased) with short self-fabric handles, flat on dark brown pine needles with a pine cone. No print."
+  },
+  {
+    "id": "kraft-brown-shopper-tote",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1544816155-12df9643f363",
+    "credit": "Kelly Sikkema",
+    "sourcePage": "https://unsplash.com/photos/beige-eco-bag-1Pgq9ZpIatI",
+    "alt_en": "Plain tan reusable shopper tote on a light grey-blue background",
+    "alt_zh": "浅灰蓝背景上的素面棕褐色环保购物袋",
+    "colors": [
+      "tan",
+      "khaki"
+    ],
+    "description": "Plain tan-brown boxy reusable shopper with side gusset, bound edges and khaki webbing handles. Looks like non-woven or coated fabric. Light grey-blue background. No print."
+  },
+  {
+    "id": "tan-canvas-duffel",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1448582649076-3981753123b5",
+    "credit": "Erol Ahmed",
+    "sourcePage": "https://unsplash.com/photos/brown-duffel-bag-beside-white-and-brown-wooden-chair-9XiN0r2NWSM",
+    "alt_en": "Tan canvas duffel bag on a wooden floor beside a white chair",
+    "alt_zh": "木地板上白色椅子旁的棕褐色帆布旅行袋",
+    "colors": [
+      "tan",
+      "khaki brown"
+    ],
+    "description": "Soft barrel duffel in tan-brown canvas-type fabric with matching web straps and handles, silver-toned hardware and a zip end. Wooden floor, white moulded chair beside it. No visible branding."
+  },
+  {
+    "id": "dark-brown-leather-duffel",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1525103504173-8dc1582c7430",
+    "credit": "Jed Owen",
+    "sourcePage": "https://unsplash.com/photos/brown-leather-duffel-bag-in-middle-on-gray-asphalt-road-PpzBE1hWeGI",
+    "alt_en": "Dark brown leather duffel bag on an empty road",
+    "alt_zh": "空旷公路上的深棕色皮革旅行袋",
+    "colors": [
+      "dark brown",
+      "reddish brown"
+    ],
+    "description": "Long, low weekender duffel in dark reddish-brown pull-up leather with contrast tan stitching, two rolled handles and metal rings. Placed on the yellow centre line of an asphalt road, blurred background. No visible branding."
+  },
+  {
+    "id": "black-camera-crossbody",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1620786514669-06e2340fce71",
+    "credit": "Maryam Nemati",
+    "sourcePage": "https://unsplash.com/photos/black-sling-bag-on-white-surface-hWs4qKwJkD4",
+    "alt_en": "Black leather crossbody camera bag with long strap on white",
+    "alt_zh": "白色背景上的黑色皮质斜挎相机包，配长肩带",
+    "colors": [
+      "black"
+    ],
+    "description": "Compact rectangular camera-style crossbody in smooth black leather or leather-look material. Exposed gold/silver-toned zips on top and front, long adjustable strap with rose-gold-toned buckle. Clean white background. No visible branding."
+  },
+  {
+    "id": "cognac-multi-pocket-crossbody",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1657603738389-951c374b740c",
+    "credit": "Fauzan Fathullah",
+    "sourcePage": "https://unsplash.com/photos/a-brown-leather-purse-hLwkfi3oPp0",
+    "alt_en": "Cognac brown leather multi-pocket crossbody bag on a light background",
+    "alt_zh": "浅色背景上的干邑棕皮革多口袋斜挎包",
+    "colors": [
+      "cognac brown"
+    ],
+    "description": "Slim rectangular crossbody/waist-style bag in cognac-brown smooth leather with contrast stitching, one large zipped front pocket, one flap pocket and a detachable strap with dark metal clips. Light grey-white background. No visible branding."
+  },
+  {
+    "id": "beige-barrel-shoulder-bag",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1786872814428-1f0d8d685217",
+    "credit": "Volodymyr Kozhevnikov",
+    "sourcePage": "https://unsplash.com/photos/beige-leather-bag-with-coral-FYWNzQnXgsk",
+    "alt_en": "Beige leather barrel shoulder bag on a wood block with coral",
+    "alt_zh": "木块上的米色皮革圆筒单肩包，旁有珊瑚装饰",
+    "colors": [
+      "beige",
+      "light tan"
+    ],
+    "description": "Small barrel-shaped shoulder/crossbody bag in smooth light-beige leather with a centre seam and matching strap. Styled on a wood block with pieces of coral against a warm brown backdrop. No visible branding."
+  },
+  {
+    "id": "dark-brown-leather-satchel",
+    "category": "bags",
+    "url": "https://images.unsplash.com/photo-1603219527847-24c87f552a77",
+    "credit": "Alexandr Sadkov",
+    "sourcePage": "https://unsplash.com/photos/black-leather-sling-bag-on-brown-wooden-round-table-BnG4KWAzt9c",
+    "alt_en": "Dark brown leather satchel with two buckles on a wooden stool",
+    "alt_zh": "木凳上的深棕色双扣皮革公文包",
+    "colors": [
+      "dark brown",
+      "tan stitching"
+    ],
+    "description": "Structured briefcase-style satchel in dark brown leather with contrast tan stitching and raw tan edges, two buckled straps with silver-toned buckles, top handle and side rings. On a wooden stool, off-white wall. A very faint blind-embossed mark on the flap, only visible when enlarged."
+  },
+  {
+    "id": "white-flat-brim-cap",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1691256676359-20e5c6d4bc92",
+    "credit": "personalgraphic.com",
+    "sourcePage": "https://unsplash.com/photos/a-white-baseball-cap-on-a-gray-background-ozdzzeBu4Go",
+    "alt_en": "Blank white flat-brim cap, front view on grey",
+    "alt_zh": "灰色背景上的空白白色平檐帽正面",
+    "colors": [
+      "white"
+    ],
+    "description": "Blank white structured cap with a flat brim, seen straight from the front. Stitched eyelets and covered top button. Mid-grey studio background. No logo."
+  },
+  {
+    "id": "mustard-yellow-baseball-cap",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1645266729222-17cd32e06fd0",
+    "credit": "sonu kumar",
+    "sourcePage": "https://unsplash.com/photos/a-yellow-baseball-cap-on-a-white-background-8XZBP38QJFM",
+    "alt_en": "Mustard yellow baseball cap on a white background",
+    "alt_zh": "白色背景上的芥末黄色棒球帽",
+    "colors": [
+      "mustard yellow"
+    ],
+    "description": "Plain mustard/golden-yellow twill baseball cap with curved brim, stitched eyelets and a brown strap at the back. Pure white background; the cap sits at the RIGHT of a wide frame, so crop toward the right. No logo."
+  },
+  {
+    "id": "white-black-trucker-cap",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1678721938524-1a3ee398de2a",
+    "credit": "Fabio T.",
+    "sourcePage": "https://unsplash.com/photos/a-black-and-white-trucker-hat-on-a-white-background-SJmPgqY4Hrk",
+    "alt_en": "Blank trucker cap with white front and black mesh and brim",
+    "alt_zh": "白色前片、黑色网眼与帽檐的空白卡车帽",
+    "colors": [
+      "white",
+      "black"
+    ],
+    "description": "Blank trucker cap: white foam-type front panel, black mesh back, black stitched brim. Very light grey background. No logo."
+  },
+  {
+    "id": "oatmeal-linen-look-cap",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1656166229825-8bb5c3214111",
+    "credit": "Benjamin R.",
+    "sourcePage": "https://unsplash.com/photos/a-hat-on-a-persons-head-gcZcCqpGEw0",
+    "alt_en": "Oatmeal woven baseball cap on a dark background",
+    "alt_zh": "深色背景上的燕麦色织纹棒球帽",
+    "colors": [
+      "oatmeal",
+      "light beige"
+    ],
+    "description": "Six-panel cap with curved brim in an oatmeal/light-beige plain-woven fabric that looks like linen or a linen blend. Resting on a dark navy chair, dark background. No logo."
+  },
+  {
+    "id": "white-mesh-trucker-cap",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1588850561407-ed78c282e89b",
+    "credit": "Mediamodifier",
+    "sourcePage": "https://unsplash.com/photos/white-baseball-cap-on-white-surface-t8HiP3e5abg",
+    "alt_en": "All-white blank mesh-back trucker cap",
+    "alt_zh": "纯白色空白网眼卡车帽",
+    "colors": [
+      "white"
+    ],
+    "description": "All-white blank trucker cap with smooth foam-type front, mesh back and curved stitched brim, on a white background. No logo."
+  },
+  {
+    "id": "yellow-cable-knit-pom-beanie",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1576529598261-96e376f6aabb",
+    "credit": "Kerim Ayar",
+    "sourcePage": "https://unsplash.com/photos/yellow-knit-bubble-cap-WWpJViNdatc",
+    "alt_en": "Yellow cable-knit beanie with pom-pom on white",
+    "alt_zh": "白色背景上的黄色麻花针织毛球帽",
+    "colors": [
+      "yellow"
+    ],
+    "description": "Bright yellow chunky cable-knit beanie with ribbed hem and matching yarn pom-pom. Pure white background. No label."
+  },
+  {
+    "id": "magenta-ribbed-knit-beanie",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1565058528605-670489ab6f6c",
+    "credit": "Diane Helentjaris",
+    "sourcePage": "https://unsplash.com/photos/pink-knit-cap-a6FTTn_TZFo",
+    "alt_en": "Magenta pink chunky ribbed beanie held on a hand",
+    "alt_zh": "手托玫红色粗罗纹针织帽",
+    "colors": [
+      "magenta pink"
+    ],
+    "description": "Chunky rib-knit beanie with a deep fold-up cuff in magenta pink yarn, balanced on an open hand (child-size or small in appearance). Light grey background. No label."
+  },
+  {
+    "id": "butterfly-print-bucket-hat",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1618371814506-44f47062e695",
+    "credit": "Brock Wegner",
+    "sourcePage": "https://unsplash.com/photos/woman-in-blue-t-shirt-holding-baby-in-white-and-red-onesie-3K3_ZbRRyz0",
+    "alt_en": "Person wearing a white butterfly-print bucket hat, face hidden",
+    "alt_zh": "佩戴白色蝴蝶印花渔夫帽的人物，面部被遮挡",
+    "colors": [
+      "white",
+      "orange",
+      "blue"
+    ],
+    "description": "White bucket hat with multicolour orange, blue and brown butterfly print, worn by a crouching person in a blue top whose face is fully hidden by the hat; tattooed hand visible. Grey studio background. No logo."
+  },
+  {
+    "id": "slate-green-bucket-hat",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1627680925143-57883fb665b5",
+    "credit": "Aedrian Salazar",
+    "sourcePage": "https://unsplash.com/photos/woman-in-white-red-and-blue-stripe-shirt-wearing-blue-hat-UVHB7rkWIYc",
+    "alt_en": "Slate green-grey cotton bucket hat held in front of the wearer's face",
+    "alt_zh": "灰绿色棉质渔夫帽，遮住佩戴者面部",
+    "colors": [
+      "slate green",
+      "grey"
+    ],
+    "description": "Plain grey-green soft fabric bucket hat with stitched brim, tilted toward the camera and covering the wearer's face. Wearer in a red/white striped top, dark red and navy corrugated wall. No logo."
+  },
+  {
+    "id": "brown-crochet-straw-sun-hat",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1718909603336-62fb533e6027",
+    "credit": "Michael Schofield",
+    "sourcePage": "https://unsplash.com/photos/a-straw-hat-sitting-on-top-of-a-bed-6Tiy9BBCRKM",
+    "alt_en": "Brown woven straw sun hat with tie band on white fabric",
+    "alt_zh": "白色布面上的棕色编织草帽，配系带",
+    "colors": [
+      "brown",
+      "natural straw"
+    ],
+    "description": "Wide upturned-brim sun hat in brown crocheted raffia-type straw with a thin matching tie cord around the crown. On white bedding in sunlight. No logo."
+  },
+  {
+    "id": "tan-straw-fedora-striped-band",
+    "category": "hats",
+    "url": "https://images.unsplash.com/photo-1725398807874-948f9721aad9",
+    "credit": "Rohit Tandon",
+    "sourcePage": "https://unsplash.com/photos/a-hat-sitting-on-top-of-a-white-bench-smzjPbRZcyk",
+    "alt_en": "Tan woven straw fedora with navy, red and cream striped band",
+    "alt_zh": "棕褐色编织草礼帽，配藏青、红、米色条纹帽带",
+    "colors": [
+      "tan",
+      "navy",
+      "red",
+      "cream"
+    ],
+    "description": "Short-brim fedora in tan woven straw-type material with a grosgrain-type band striped in navy, red and cream. On a white ledge in strong sun, very dark blue background. No readable logo."
+  },
+  {
+    "id": "white-crewneck-tee",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1651761179569-4ba2aa054997",
+    "credit": "mockupbee",
+    "sourcePage": "https://unsplash.com/photos/a-white-shirt-on-a-white-background-4rUYuwJ2vGw",
+    "alt_en": "Blank white crew-neck T-shirt laid flat on light grey",
+    "alt_zh": "浅灰背景上平铺的空白白色圆领T恤",
+    "colors": [
+      "white"
+    ],
+    "description": "Blank white short-sleeve crew-neck T-shirt, flat lay, front view, light grey background. No print or label."
+  },
+  {
+    "id": "heather-blue-tee",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1564584217132-2271feaeb3c5",
+    "credit": "Cristofer Maximilian",
+    "sourcePage": "https://unsplash.com/photos/hanged-grey-shirt-on-white-wall-AqLIkOzWDAk",
+    "alt_en": "Light heather-blue T-shirt on a wooden hanger",
+    "alt_zh": "木衣架上的浅麻蓝色T恤",
+    "colors": [
+      "light heather blue"
+    ],
+    "description": "Light blue heathered (slub-look) knit T-shirt, crew neck, rolled short sleeves, on a wooden hanger against a pale wall. Small black inner-neck tag with a single letter C, only visible when enlarged."
+  },
+  {
+    "id": "white-polo-shirt",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1671438118097-479e63198629",
+    "credit": "Mediamodifier",
+    "sourcePage": "https://unsplash.com/photos/a-white-polo-shirt-hanging-on-a-clothes-rack-F5i3PZXYkvY",
+    "alt_en": "Plain white short-sleeve polo shirt on a hanger",
+    "alt_zh": "衣架上的素面白色短袖Polo衫",
+    "colors": [
+      "white"
+    ],
+    "description": "Blank white short-sleeve polo with ribbed collar and two-button placket, on a hanger in front of a bamboo ladder rack; bright room with dried grasses. No logo."
+  },
+  {
+    "id": "olive-corduroy-polo",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1771919331453-9a52362d8909",
+    "credit": "Christian Agbede",
+    "sourcePage": "https://unsplash.com/photos/man-wearing-a-green-collared-shirt-with-dark-sleeves-yvHUKW3G7iI",
+    "alt_en": "Olive green ribbed-corduroy polo worn over a navy long-sleeve top",
+    "alt_zh": "叠穿在藏青长袖上的橄榄绿灯芯绒Polo衫",
+    "colors": [
+      "olive green",
+      "navy"
+    ],
+    "description": "Oversized boxy polo in olive-green fine-wale corduroy-type fabric with green buttons, worn over navy long sleeves. Cropped at the chin, no recognisable face. No logo."
+  },
+  {
+    "id": "grey-linen-v-neck-shirt",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1693443688057-85f57b872a3c",
+    "credit": "tian dayong",
+    "sourcePage": "https://unsplash.com/photos/a-t-shirt-hanging-on-a-clothes-line-maHb1ki_X3o",
+    "alt_en": "Grey linen-look short-sleeve shirt with notched V-neck",
+    "alt_zh": "灰色亚麻质感V领短袖衫",
+    "colors": [
+      "grey"
+    ],
+    "description": "Loose short-sleeve pullover shirt in grey melange linen-look fabric with a notched V-neck. On a wooden hanger hung from a branch, beige backdrop with stones. Plain neck tag only."
+  },
+  {
+    "id": "off-white-linen-henley",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1713881587420-113c1c43e28a",
+    "credit": "tian dayong",
+    "sourcePage": "https://unsplash.com/photos/a-white-shirt-hanging-on-a-clothes-line-S4f4apZd-hA",
+    "alt_en": "Off-white linen-look short-sleeve shirt with band collar",
+    "alt_zh": "米白色亚麻质感立领短袖衫",
+    "colors": [
+      "off-white"
+    ],
+    "description": "Short-sleeve pullover shirt in off-white linen-look fabric with a small band collar, short buttoned placket and side vents. On a wooden hanger from a branch, light neutral backdrop. No branding."
+  },
+  {
+    "id": "blue-grey-linen-button-shirt",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1713881842156-3d9ef36418cc",
+    "credit": "tian dayong",
+    "sourcePage": "https://unsplash.com/photos/a-blue-shirt-hanging-on-a-clothes-line-SI7Hmk8MXQU",
+    "alt_en": "Pale blue-grey linen-look shirt with Chinese knot buttons",
+    "alt_zh": "浅蓝灰色亚麻质感盘扣短袖衬衫",
+    "colors": [
+      "pale blue-grey"
+    ],
+    "description": "Short-sleeve full-button shirt in pale blue-grey melange linen-look fabric, stand collar, Chinese-style knotted (pankou) buttons, curved hem. On a wooden hanger from a branch, light neutral backdrop. No branding."
+  },
+  {
+    "id": "navy-linen-shirt",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1713881649391-a1c8ddaf83cd",
+    "credit": "tian dayong",
+    "sourcePage": "https://unsplash.com/photos/a-blue-shirt-hanging-on-a-clothes-line-8UsQoiJLNNQ",
+    "alt_en": "Navy linen-look collarless short-sleeve shirt",
+    "alt_zh": "藏青色亚麻质感无领短袖衫",
+    "colors": [
+      "navy"
+    ],
+    "description": "Collarless short-sleeve shirt in navy linen-look fabric with centre-front seam, one button at the neck and a stepped/layered hem. On a wooden hanger from a branch, light neutral backdrop. Plain neck tag only."
+  },
+  {
+    "id": "cream-linen-collarless-shirt",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1713881676551-b16f22ce4719",
+    "credit": "tian dayong",
+    "sourcePage": "https://unsplash.com/photos/a-white-shirt-hanging-on-a-clothes-line-lziP7ZPtghg",
+    "alt_en": "Cream linen-look collarless short-sleeve shirt with gathered hem",
+    "alt_zh": "米色亚麻质感无领收褶下摆短袖衫",
+    "colors": [
+      "cream"
+    ],
+    "description": "Collarless short-sleeve top in cream linen-look fabric with overlapping front panels and a gathered bubble hem. On a wooden hanger from a branch, light neutral backdrop. No branding."
+  },
+  {
+    "id": "oxford-dress-shirts-trio",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1603251579431-8041402bdeda",
+    "credit": "Nimble Made",
+    "sourcePage": "https://unsplash.com/photos/white-and-purple-clothes-hangers-_PFanxhwe4o",
+    "alt_en": "White, light blue and lilac pink dress shirts on wooden hangers",
+    "alt_zh": "木衣架上的白色、浅蓝色与淡紫粉色正装衬衫",
+    "colors": [
+      "white",
+      "light blue",
+      "lilac pink"
+    ],
+    "description": "Three collared dress shirts (white, light blue, lilac pink) in fine woven cotton-type fabric, hanging side by side, cropped to collars and shoulders. Tan background. Oxford weave not confirmed. No visible label."
+  },
+  {
+    "id": "red-plaid-overshirt",
+    "category": "shirts",
+    "url": "https://images.unsplash.com/photo-1687275160744-ef140bf5529c",
+    "credit": "Ihor Rapita",
+    "sourcePage": "https://unsplash.com/photos/a-red-and-white-plaid-shirt-hanging-on-a-clothes-rack--M_hSW-KnWY",
+    "alt_en": "Red, white and black plaid overshirt on a wooden hanger",
+    "alt_zh": "木衣架上的红白黑格纹衬衫外套",
+    "colors": [
+      "red",
+      "white",
+      "black"
+    ],
+    "description": "Oversized shirt-jacket (overshirt) in brushed flannel/wool-look plaid of red, white, grey and black, with two flap chest pockets and silver-toned snap-style buttons. On a wooden hanger on a chrome rail, other garments blurred to the left. Small dark neck tag, not readable."
+  },
+  {
+    "id": "multicolour-chunky-sneakers",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1560769629-975ec94e6a86",
+    "credit": "Irene Kredenets",
+    "sourcePage": "https://unsplash.com/photos/pair-of-white-and-orange-athletic-shoes-on-white-box-dwKiHoqqxk8",
+    "alt_en": "Pair of multicolour chunky sneakers with red laces on white",
+    "alt_zh": "白色背景上的多色厚底运动鞋，配红色鞋带",
+    "colors": [
+      "off-white",
+      "purple",
+      "mint",
+      "orange",
+      "red"
+    ],
+    "description": "Pair of retro chunky trainers in off-white, grey mesh, purple, mint and orange panels with red laces and thick white sole; one shoe on a white box, one leaning. White/light grey background. No visible logo."
+  },
+  {
+    "id": "taupe-white-low-sneakers",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1603808033192-082d6919d3e1",
+    "credit": "Mojtaba Fahiminia",
+    "sourcePage": "https://unsplash.com/photos/a-pair-of-white-and-brown-shoes-on-a-table-t4g1gctAaKk",
+    "alt_en": "White and taupe low-top sneakers with orange heel tab",
+    "alt_zh": "白色拼灰褐色低帮休闲鞋，配橙色后跟",
+    "colors": [
+      "white",
+      "taupe",
+      "orange"
+    ],
+    "description": "Pair of low-top cupsole sneakers, white and taupe leather-look upper, orange heel tab, white laces and sole; one upright showing the outsole. Orange and sand backdrop. Tiny moulded maker name on the outsole, only visible when enlarged."
+  },
+  {
+    "id": "white-chunky-sneakers",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1612905468542-585ca599afbc",
+    "credit": "Bear Bear",
+    "sourcePage": "https://unsplash.com/photos/person-wearing-white-nike-air-force-1-low-bzYvnk6SoIQ",
+    "alt_en": "All-white chunky lace-up sneakers worn on grass",
+    "alt_zh": "草地上穿着的纯白色厚底系带运动鞋",
+    "colors": [
+      "white"
+    ],
+    "description": "All-white leather-look lace-up sneakers with sculpted chunky sole, worn by a person sitting on green grass (ankles only). No visible logo. The Unsplash page slug mentions a Nike model, but no Nike mark is visible in the photo."
+  },
+  {
+    "id": "tan-suede-bit-loafers",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1676121270762-47c8d3a7b9d5",
+    "credit": "Nelibar Shoes",
+    "sourcePage": "https://unsplash.com/photos/a-pair-of-brown-suede-loafers-with-gold-hardwares-KOavcW0p7oc",
+    "alt_en": "Tan suede loafers with gold metal bit, top view",
+    "alt_zh": "浅棕色麂皮金属扣乐福鞋俯视图",
+    "colors": [
+      "tan brown",
+      "gold"
+    ],
+    "description": "Pair of tan-brown suede loafers with gold-toned horsebit hardware and dark perforated insoles, top-down on an off-white surface. No readable branding."
+  },
+  {
+    "id": "brown-leather-penny-loafers",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1777987601447-266e128de448",
+    "credit": "Husien Bisky",
+    "sourcePage": "https://unsplash.com/photos/a-pair-of-brown-leather-loafers-on-a-stool-xPpfEQe0ZiY",
+    "alt_en": "Brown leather penny loafers on a black stool",
+    "alt_zh": "黑色凳子上的棕色皮革便士乐福鞋",
+    "colors": [
+      "chestnut brown"
+    ],
+    "description": "Pair of burnished chestnut-brown smooth leather penny loafers with dark soles, on a black round stool against a grey studio backdrop. No visible branding."
+  },
+  {
+    "id": "dark-brown-lace-up-boots",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1608256246200-53e635b5b65f",
+    "credit": "Zac Wolff",
+    "sourcePage": "https://unsplash.com/photos/brown-leather-lace-up-boots-esxf7PJmExQ",
+    "alt_en": "Dark brown leather lace-up cap-toe boots",
+    "alt_zh": "深棕色皮革系带短靴",
+    "colors": [
+      "dark brown"
+    ],
+    "description": "Pair of dark brown leather lace-up ankle boots with stitched cap toe, silver-toned eyelets and hooks, low black heel. White surface, dark backdrop. No visible branding."
+  },
+  {
+    "id": "black-zip-ankle-boot",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1605732440685-d0654d81aa30",
+    "credit": "mostafa mahmoudi",
+    "sourcePage": "https://unsplash.com/photos/black-leather-boot-on-white-table-KKsB-eOAjVo",
+    "alt_en": "Black leather ankle boot with side zips",
+    "alt_zh": "黑色皮质侧拉链短靴",
+    "colors": [
+      "black"
+    ],
+    "description": "Single black smooth leather or leather-look ankle boot, side profile, two silver-toned exposed zips and a low block heel. White table, pale pinkish-white backdrop. No visible branding."
+  },
+  {
+    "id": "brown-chelsea-boots",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1777987601423-f350ac29b3e9",
+    "credit": "Husien Bisky",
+    "sourcePage": "https://unsplash.com/photos/a-pair-of-brown-leather-chelsea-boots-on-wood-ju-B5nlGXzE",
+    "alt_en": "Brown leather Chelsea boots on a wood slab",
+    "alt_zh": "木板上的棕色皮革切尔西靴",
+    "colors": [
+      "dark brown",
+      "black"
+    ],
+    "description": "Pair of burnished dark-brown leather Chelsea boots with black/dark-brown elastic side panels and pull tabs, on a live-edge wood slab, grey background. No visible branding."
+  },
+  {
+    "id": "burgundy-platform-sandals",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1562273138-f46be4ebdf33",
+    "credit": "Irene Kredenets",
+    "sourcePage": "https://unsplash.com/photos/pair-of-maroon-wedges-DDqxX0-7vKE",
+    "alt_en": "Burgundy leather cross-strap platform sandals",
+    "alt_zh": "酒红色皮革交叉带厚底凉鞋",
+    "colors": [
+      "burgundy",
+      "natural wood"
+    ],
+    "description": "Pair of burgundy leather sandals with crossed front straps, buckled slingback and light wood-look platform soles; second shoe cropped at the right edge. Pale pink background. No visible branding."
+  },
+  {
+    "id": "black-brown-toe-post-sandals",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1585120824848-8a5cd41493d2",
+    "credit": "Kushagrta Roy",
+    "sourcePage": "https://unsplash.com/photos/black-and-brown-leather-sandals--JM9hYDw8iY",
+    "alt_en": "Black leather toe-post sandals with brown strap",
+    "alt_zh": "黑色皮革夹趾凉鞋，配棕色绑带",
+    "colors": [
+      "black",
+      "brown"
+    ],
+    "description": "Pair of flat black leather or leather-look toe-post sandals with a wide brown strap across the instep, on white-painted wicker/cane slats. No visible branding."
+  },
+  {
+    "id": "brown-leather-derby-shoes",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1625357165350-bdbcb6d7d524",
+    "credit": "Ty Feague",
+    "sourcePage": "https://unsplash.com/photos/brown-leather-lace-up-shoes-87V27nw0sS0",
+    "alt_en": "Brown leather lace-up derby shoes, top view",
+    "alt_zh": "棕色皮革系带德比鞋俯视图",
+    "colors": [
+      "brown"
+    ],
+    "description": "Pair of brown smooth leather lace-up dress shoes (derby style) with dark laces, seen from above on a pale green-white surface with strong shadows. No visible branding."
+  },
+  {
+    "id": "teal-wingtip-brogues",
+    "category": "shoes",
+    "url": "https://images.unsplash.com/photo-1571859856639-d54ab2c18ba0",
+    "credit": "Irene Kredenets",
+    "sourcePage": "https://unsplash.com/photos/green-wingtip-shoes-screensho-8j4DiAOBAMo",
+    "alt_en": "Teal green leather wingtip brogues with a white box",
+    "alt_zh": "蓝绿色皮革翼尖布洛克鞋与白色方盒",
+    "colors": [
+      "teal green",
+      "brown"
+    ],
+    "description": "Teal-green leather wingtip brogues with perforated detailing, brown laces and stacked wood-look heel; one shoe posed in a tilted white box, second cropped at the right. Light grey background. No visible branding."
+  },
+  {
+    "id": "thread-spools-industrial-machine",
+    "category": "factory",
+    "url": "https://images.unsplash.com/photo-1783070610671-1cc98dffba42",
+    "credit": "PJ Wallace",
+    "sourcePage": "https://unsplash.com/photos/colorful-spools-of-thread-on-an-industrial-sewing-machine-KAMaLRggG9g",
+    "alt_en": "Coloured thread cones on an industrial sewing or embroidery machine",
+    "alt_zh": "工业缝纫或刺绣设备上的彩色线筒",
+    "colors": [
+      "orange",
+      "blue",
+      "grey"
+    ],
+    "description": "Orange, gold, blue and green thread cones on a rack of an industrial sewing/embroidery machine; surroundings blurred and nearly monochrome. No people."
+  },
+  {
+    "id": "sewing-pinstripe-fabric",
+    "category": "factory",
+    "url": "https://images.unsplash.com/photo-1673201229733-69d19c5c4a87",
+    "credit": "Collab Media",
+    "sourcePage": "https://unsplash.com/photos/a-woman-using-a-sewing-machine-to-sew-clothes-upKXvfgKABY",
+    "alt_en": "Hands sewing pinstripe fabric on an industrial machine",
+    "alt_zh": "双手在工业缝纫机上缝制细条纹面料",
+    "colors": [
+      "white",
+      "blue",
+      "navy"
+    ],
+    "description": "Close-up of hands guiding navy/black pinstripe fabric through a white and blue industrial sewing machine on a white table. No face visible."
+  },
+  {
+    "id": "textile-finishing-line",
+    "category": "factory",
+    "url": "https://images.unsplash.com/photo-1655122878062-a9e885391a1b",
+    "credit": "Lalit Kumar",
+    "sourcePage": "https://unsplash.com/photos/a-large-room-with-blue-machines-uDoezY1cPLY",
+    "alt_en": "Large teal textile processing machine in a factory hall",
+    "alt_zh": "工厂车间内的大型蓝绿色纺织加工设备",
+    "colors": [
+      "teal",
+      "grey"
+    ],
+    "description": "Large teal fabric-processing line with a web of pale blue-grey cloth running through it, in a clean modern factory hall. No people. Exact machine type not confirmed."
+  },
+  {
+    "id": "hands-at-sewing-machine",
+    "category": "factory",
+    "url": "https://images.unsplash.com/photo-1773511237767-0e324389922a",
+    "credit": "Phil Hearing",
+    "sourcePage": "https://unsplash.com/photos/hands-operating-a-sewing-machine-on-fabric-9m6eykr9_vU",
+    "alt_en": "Hands feeding cream fabric through a sewing machine",
+    "alt_zh": "双手将米白色布料送入缝纫机",
+    "colors": [
+      "cream",
+      "white"
+    ],
+    "description": "Close-up of hands feeding thick cream fabric under a sewing machine presser foot, warm light. No face visible."
+  },
+  {
+    "id": "leather-pattern-tracing",
+    "category": "factory",
+    "url": "https://images.unsplash.com/photo-1787070534639-8fc823677aff",
+    "credit": "Cohen Berg",
+    "sourcePage": "https://unsplash.com/photos/person-tracing-shoe-pattern-on-leather-an44PeEll_w",
+    "alt_en": "Hands tracing a shoe pattern onto leather",
+    "alt_zh": "双手在皮料上描画鞋样纸版",
+    "colors": [
+      "tan",
+      "beige"
+    ],
+    "description": "Close-up of a craftsperson's hands holding a paper shoe pattern on a piece of tan suede-side leather, pen in hand, wooden workbench. No face visible."
+  },
+  {
+    "id": "yarn-spools-textile-mill",
+    "category": "factory",
+    "url": "https://images.unsplash.com/photo-1675176785803-bffbbb0cd2f4",
+    "credit": "Kevin Limbri",
+    "sourcePage": "https://unsplash.com/photos/a-row-of-machines-that-are-next-to-each-other-mBXQCNKbq7E",
+    "alt_en": "Row of white yarn spools on textile mill machinery",
+    "alt_zh": "纺织厂设备上成排的白色纱筒",
+    "colors": [
+      "white",
+      "grey"
+    ],
+    "description": "Row of large white yarn packages on textile machinery, shallow focus, muted grey-green tones. No people."
+  },
+  {
+    "id": "rainbow-folded-fabrics",
+    "category": "fabric",
+    "url": "https://images.unsplash.com/photo-1640746942093-cec8e647596d",
+    "credit": "Moonstarious Project",
+    "sourcePage": "https://unsplash.com/photos/a-stack-of-bright-colored-cloths-on-a-white-surface-H7I8mOX3K8s",
+    "alt_en": "Stack of folded plain fabrics in rainbow colours",
+    "alt_zh": "叠放整齐的彩虹色素面面料",
+    "colors": [
+      "red",
+      "orange",
+      "yellow",
+      "teal",
+      "blue",
+      "navy"
+    ],
+    "description": "Neatly folded stack of plain fabric in red, orange, yellow, teal, blue and navy on a light grey-white surface."
+  },
+  {
+    "id": "blue-white-fabric-stacks",
+    "category": "fabric",
+    "url": "https://images.unsplash.com/photo-1705250466297-90035b3a2b26",
+    "credit": "Victor Volkov",
+    "sourcePage": "https://unsplash.com/photos/a-bunch-of-folded-cloths-are-stacked-on-top-of-each-other-memVwP598cA",
+    "alt_en": "Stacks of rolled fabric in mint, light blue, white and royal blue",
+    "alt_zh": "薄荷绿、浅蓝、白色与宝蓝色的成卷面料堆叠",
+    "colors": [
+      "mint green",
+      "light blue",
+      "white",
+      "royal blue"
+    ],
+    "description": "Wall of rolled/folded plain knit-look fabric, end-on, in columns of mint, light blue, white and royal blue."
+  },
+  {
+    "id": "natural-fabric-rolls",
+    "category": "fabric",
+    "url": "https://images.unsplash.com/photo-1621882844178-fa8129633ce4",
+    "credit": "Kaja Reichardt",
+    "sourcePage": "https://unsplash.com/photos/white-rolled-paper-on-brown-wooden-surface-aR_A9IDRhfg",
+    "alt_en": "Rolls of natural beige and brown coarse-woven fabric",
+    "alt_zh": "天然米色与棕色粗纹布卷",
+    "colors": [
+      "beige",
+      "natural",
+      "brown"
+    ],
+    "description": "Stacked rolls of coarse natural-tone woven fabric (burlap/linen look) with frayed edges and cardboard cores, seen end-on. The Unsplash slug calls it paper, but fraying woven cloth is visible."
+  }
+]

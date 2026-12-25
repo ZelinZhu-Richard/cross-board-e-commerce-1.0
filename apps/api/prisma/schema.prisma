@@ -1,0 +1,886 @@
+// Zelo data model.
+// Rules that hold everywhere:
+//  - money is integer minor units (cents, fen) next to an explicit currency
+//  - conversations belong to two organisations, never to two people
+//  - original text is never overwritten; translations live beside it
+//  - AI output is stored as a draft or suggestion; only a person's action changes a deal
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  runtime             = "nodejs"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------- people
+
+enum PlatformRole {
+  USER
+  ADMIN
+}
+
+enum OrgType {
+  BUYER
+  SUPPLIER
+}
+
+enum MemberRole {
+  OWNER
+  MANAGER
+  AGENT
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  name         String
+  passwordHash String?
+  locale       String       @default("en")
+  currency     String       @default("USD")
+  platformRole PlatformRole @default(USER)
+  isDemo       Boolean      @default(false)
+  disabledAt   DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  sessions      Session[]
+  memberships   Membership[]
+  messages      Message[]
+  readStates    ReadState[]
+  notifications Notification[]
+  addresses     Address[]
+  savedProducts SavedProduct[]
+  savedSuppliers SavedSupplier[]
+  recentViews   RecentView[]
+  cartItems     CartItem[]
+  reviews       Review[]
+}
+
+/// tokenHash is the SHA-256 of an opaque random cookie value.
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  orgId      String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model Organization {
+  id        String   @id @default(cuid())
+  type      OrgType
+  slug      String   @unique
+  name      String
+  /// Display name per locale, e.g. {"en": "...", "zh": "..."}. Falls back to name.
+  names     Json     @default("{}")
+  country   String   @default("US")
+  city      String?
+  isDemo    Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members               Membership[]
+  invites               Invite[]
+  supplier              SupplierProfile?
+  products              Product[]
+  buyerConversations    Conversation[]    @relation("BuyerConversations")
+  supplierConversations Conversation[]    @relation("SupplierConversations")
+  rfqs                  Rfq[]
+  buyerOrders           Order[]           @relation("BuyerOrders")
+  supplierOrders        Order[]           @relation("SupplierOrders")
+  messages              Message[]
+  savedBy               SavedSupplier[]
+  designApprovals       DesignApproval[]
+}
+
+model Membership {
+  id        String       @id @default(cuid())
+  userId    String
+  orgId     String
+  role      MemberRole   @default(AGENT)
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, orgId])
+  @@index([orgId])
+}
+
+model Invite {
+  id         String       @id @default(cuid())
+  orgId      String
+  tokenHash  String       @unique
+  role       MemberRole   @default(AGENT)
+  createdBy  String
+  expiresAt  DateTime
+  acceptedAt DateTime?
+  createdAt  DateTime     @default(now())
+  org        Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+}
+
+model SupplierProfile {
+  orgId              String             @id
+  status             VerificationStatus @default(UNVERIFIED)
+  statusNote         String?
+  verifiedAt         DateTime?
+  licenseNumber      String?
+  /// {"en": "...", "zh": "..."}
+  tagline            Json               @default("{}")
+  about              Json               @default("{}")
+  shippingPolicy     Json               @default("{}")
+  returnPolicy       Json               @default("{}")
+  foundedYear        Int?
+  employees          Int?
+  monthlyCapacity    Int?
+  capacityUnit       String             @default("pcs")
+  leadTimeMinDays    Int?
+  leadTimeMaxDays    Int?
+  minOrderQty        Int?
+  /// "OEM", "ODM", "SAMPLES", "LOGO", "PACKAGING", "SMALL_BATCH"
+  capabilities       String[]
+  /// Claimed by the supplier, shown as claims: "BSCI", "ISO 9001", "GOTS"
+  certifications     String[]
+  exportMarkets      String[]
+  bannerUrl          String?
+  logoUrl            String?
+  galleryUrls        String[]
+  accentColor        String             @default("#12254A")
+  featuredProductIds String[]
+  org                Organization       @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+}
+
+model Address {
+  id         String   @id @default(cuid())
+  userId     String
+  label      String?
+  recipient  String
+  phone      String
+  line1      String
+  line2      String?
+  city       String
+  region     String?
+  postalCode String
+  country    String
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------- catalogue
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+  /// Taken down by an administrator.
+  BLOCKED
+}
+
+enum TextSource {
+  HUMAN
+  AI
+}
+
+model Category {
+  id        String     @id @default(cuid())
+  slug      String     @unique
+  parentId  String?
+  /// {"en": "Backpacks", "zh": "双肩包"}
+  names     Json
+  imageUrl  String?
+  sortOrder Int        @default(0)
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryTree")
+  products  Product[]
+}
+
+model Product {
+  id               String        @id @default(cuid())
+  slug             String        @unique
+  orgId            String
+  categoryId       String
+  status           ProductStatus @default(DRAFT)
+  sku              String
+  currency         String        @default("USD")
+  /// Price of one unit bought at retail. Null = wholesale only.
+  retailPrice      Int?
+  samplePrice      Int?
+  /// Minimum quantity for wholesale tiers and quotes.
+  moq              Int           @default(1)
+  leadTimeMinDays  Int           @default(7)
+  leadTimeMaxDays  Int           @default(30)
+  readyToShip      Boolean       @default(false)
+  customizable     Boolean       @default(false)
+  weightGrams      Int?
+  shipFrom         String        @default("CN")
+  retailShipping   Int           @default(0)
+  /// [{"key":"material","en":"Material","zh":"材质","value_en":"...","value_zh":"..."}]
+  specs            Json          @default("[]")
+  tags             String[]
+  ratingAvg        Float         @default(0)
+  ratingCount      Int           @default(0)
+  soldCount        Int           @default(0)
+  isDemo           Boolean       @default(false)
+  publishedAt      DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  org           Organization         @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  category      Category             @relation(fields: [categoryId], references: [id])
+  translations  ProductTranslation[]
+  images        ProductImage[]
+  variants      ProductVariant[]
+  priceTiers    PriceTier[]
+  savedBy       SavedProduct[]
+  recentViews   RecentView[]
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  conversations Conversation[]
+  reviews       Review[]
+
+  @@unique([orgId, sku])
+  @@index([status, publishedAt])
+  @@index([categoryId])
+}
+
+model ProductTranslation {
+  id          String     @id @default(cuid())
+  productId   String
+  locale      String
+  title       String
+  description String
+  source      TextSource @default(HUMAN)
+  updatedAt   DateTime   @updatedAt
+  product     Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, locale])
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  url       String
+  alt       Json    @default("{}")
+  credit    String?
+  /// AI pictures are always labelled in the interface.
+  isAi      Boolean @default(false)
+  sortOrder Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model ProductVariant {
+  id         String      @id @default(cuid())
+  productId  String
+  sku        String
+  /// {"color":{"en":"Navy","zh":"藏青","hex":"#1B2A4A"},"size":"L"}
+  options    Json
+  /// Added to the unit price, may be negative.
+  priceDelta Int         @default(0)
+  stock      Int         @default(0)
+  sortOrder  Int         @default(0)
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@unique([productId, sku])
+}
+
+model PriceTier {
+  id        String  @id @default(cuid())
+  productId String
+  minQty    Int
+  unitPrice Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, minQty])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  productId String
+  userId    String
+  orderId   String?
+  rating    Int
+  body      String
+  locale    String
+  /// {"zh": "..."}
+  bodyTranslations Json @default("{}")
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order     Order?   @relation(fields: [orderId], references: [id])
+
+  @@unique([productId, userId, orderId])
+  @@index([productId, createdAt])
+}
+
+model SavedProduct {
+  userId    String
+  productId String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+}
+
+model SavedSupplier {
+  userId    String
+  orgId     String
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  org       Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@id([userId, orgId])
+}
+
+model RecentView {
+  userId    String
+  productId String
+  viewedAt  DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([userId, viewedAt])
+}
+
+// ---------------------------------------------------------------- chat
+
+enum MessageKind {
+  TEXT
+  FILE
+  PRODUCT
+  RFQ
+  SPEC
+  QUOTE
+  SAMPLE_REQUEST
+  DESIGN
+  ORDER
+  SYSTEM
+}
+
+enum TranslationStatus {
+  PENDING
+  DONE
+  /// A figure in the translation does not match the original.
+  NEEDS_REVIEW
+  FAILED
+  /// No AI key configured, or the daily budget is spent.
+  UNAVAILABLE
+}
+
+model Conversation {
+  id             String    @id @default(cuid())
+  buyerOrgId     String
+  supplierOrgId  String
+  subject        String
+  productId      String?
+  rfqId          String?
+  /// Last sequence number handed out; bumped under a row lock when a message is saved.
+  lastSeq        Int       @default(0)
+  lastMessageAt  DateTime  @default(now())
+  archivedAt     DateTime?
+  isDemo         Boolean   @default(false)
+  createdAt      DateTime  @default(now())
+
+  buyerOrg    Organization    @relation("BuyerConversations", fields: [buyerOrgId], references: [id], onDelete: Cascade)
+  supplierOrg Organization    @relation("SupplierConversations", fields: [supplierOrgId], references: [id], onDelete: Cascade)
+  product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  rfq         Rfq?            @relation(fields: [rfqId], references: [id], onDelete: SetNull)
+  messages    Message[]
+  readStates  ReadState[]
+  files       FileAsset[]
+  specs       SpecRevision[]
+  quotes      Quote[]
+  designs     Design[]
+  orders      Order[]
+
+  @@unique([rfqId, supplierOrgId])
+  @@index([buyerOrgId, lastMessageAt])
+  @@index([supplierOrgId, lastMessageAt])
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  conversationId String
+  /// Gap-free per conversation: how clients order messages and find what they missed.
+  seq            Int
+  /// Made by the sender's device; makes retries safe.
+  clientId       String
+  kind           MessageKind @default(TEXT)
+  senderId       String?
+  senderOrgId    String?
+  /// Exactly what the person typed. Never changed.
+  text           String?
+  locale         String?
+  /// Canonical figures found in the original, for highlighting.
+  figures        Json        @default("[]")
+  /// Points at the quote, spec, design, order, product or RFQ a card shows.
+  refId          String?
+  /// Card or system-event details that do not live elsewhere.
+  payload        Json        @default("{}")
+  replyToId      String?
+  createdAt      DateTime    @default(now())
+
+  conversation Conversation         @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User?                @relation(fields: [senderId], references: [id], onDelete: SetNull)
+  senderOrg    Organization?        @relation(fields: [senderOrgId], references: [id], onDelete: SetNull)
+  replyTo      Message?             @relation("Replies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]            @relation("Replies")
+  translations MessageTranslation[]
+  files        FileAsset[]
+
+  @@unique([conversationId, seq])
+  @@unique([conversationId, clientId])
+}
+
+model MessageTranslation {
+  id            String            @id @default(cuid())
+  messageId     String
+  locale        String
+  status        TranslationStatus @default(PENDING)
+  text          String?
+  /// Set when a person fixes the translation. The machine version stays in text.
+  correctedText String?
+  correctedBy   String?
+  /// Result of the figure check: {"missing": [...], "unexpected": [...]}
+  figureIssues  Json?
+  model         String?
+  attempts      Int               @default(0)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  message       Message           @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, locale])
+}
+
+model ReadState {
+  conversationId String
+  userId         String
+  lastReadSeq    Int          @default(0)
+  updatedAt      DateTime     @updatedAt
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, userId])
+}
+
+enum FilePurpose {
+  CHAT
+  DESIGN
+  PRODUCT
+  STOREFRONT
+}
+
+/// CHAT and DESIGN files are private to their conversation. PRODUCT and STOREFRONT files are public.
+model FileAsset {
+  id             String        @id @default(cuid())
+  purpose        FilePurpose
+  storageKey     String        @unique
+  name           String
+  mime           String
+  size           Int
+  width          Int?
+  height         Int?
+  isAi           Boolean       @default(false)
+  uploaderId     String?
+  orgId          String?
+  conversationId String?
+  messageId      String?
+  createdAt      DateTime      @default(now())
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message        Message?      @relation(fields: [messageId], references: [id], onDelete: SetNull)
+  designVersions DesignVersion[]
+
+  @@index([conversationId])
+}
+
+// ---------------------------------------------------------------- deals
+
+model Rfq {
+  id           String         @id @default(cuid())
+  number       String         @unique
+  buyerOrgId   String
+  createdById  String
+  title        String
+  /// SpecFields, see packages/shared
+  fields       Json
+  details      String
+  locale       String
+  closesAt     DateTime?
+  closedAt     DateTime?
+  createdAt    DateTime       @default(now())
+  buyerOrg     Organization   @relation(fields: [buyerOrgId], references: [id], onDelete: Cascade)
+  conversations Conversation[]
+
+  @@index([buyerOrgId, createdAt])
+}
+
+/// The agreed requirement sheet. Each save is a new version; nothing is edited in place.
+model SpecRevision {
+  id             String       @id @default(cuid())
+  conversationId String
+  version        Int
+  fields         Json
+  /// Values in the other languages, same shape as fields, keyed by locale.
+  translations   Json         @default("{}")
+  locale         String
+  source         TextSource   @default(HUMAN)
+  createdById    String
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, version])
+}
+
+enum QuoteStatus {
+  OPEN
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  EXPIRED
+}
+
+model Quote {
+  id                String          @id @default(cuid())
+  number            String          @unique
+  conversationId    String
+  status            QuoteStatus     @default(OPEN)
+  currentRevision   Int             @default(1)
+  acceptedRevisionId String?        @unique
+  acceptedById      String?
+  acceptedAt        DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  conversation      Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  revisions         QuoteRevision[]
+  order             Order?
+
+  @@index([conversationId])
+}
+
+/// An offer or counteroffer. Immutable once saved.
+model QuoteRevision {
+  id              String   @id @default(cuid())
+  quoteId         String
+  version         Int
+  proposedByOrgId String
+  createdById     String
+  currency        String
+  /// [{"description": "...", "quantity": 1500, "unitPrice": 450}]
+  items           Json
+  /// [{"kind": "MOLD"|"SAMPLE"|"PACKAGING"|"CUSTOM", "label": "...", "amount": 12000}]
+  fees            Json     @default("[]")
+  shippingCost    Int      @default(0)
+  incoterm        String   @default("FOB")
+  incotermPlace   String?
+  leadTimeDays    Int
+  validUntil      DateTime
+  /// [{"label": "DEPOSIT", "percent": 30}, {"label": "BALANCE", "percent": 70}]
+  milestones      Json
+  note            String?
+  noteLocale      String?
+  noteTranslations Json    @default("{}")
+  subtotal        Int
+  total           Int
+  createdAt       DateTime @default(now())
+  quote           Quote    @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@unique([quoteId, version])
+}
+
+model Design {
+  id             String          @id @default(cuid())
+  conversationId String
+  title          String
+  createdById    String
+  createdAt      DateTime        @default(now())
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  versions       DesignVersion[]
+
+  @@index([conversationId])
+}
+
+enum DesignVersionStatus {
+  GENERATING
+  READY
+  FAILED
+}
+
+model DesignVersion {
+  id              String              @id @default(cuid())
+  designId        String
+  version         Int
+  baseVersionId   String?
+  instructions    String
+  locale          String
+  instructionTranslations Json        @default("{}")
+  status          DesignVersionStatus @default(GENERATING)
+  error           String?
+  fileId          String?
+  referenceFileIds String[]
+  /// AI for generated pictures, HUMAN for an uploaded drawing or photo.
+  source          TextSource          @default(AI)
+  createdById     String
+  createdAt       DateTime            @default(now())
+  design          Design              @relation(fields: [designId], references: [id], onDelete: Cascade)
+  file            FileAsset?          @relation(fields: [fileId], references: [id], onDelete: SetNull)
+  approvals       DesignApproval[]
+  orders          Order[]
+
+  @@unique([designId, version])
+}
+
+model DesignApproval {
+  versionId String
+  orgId     String
+  userId    String
+  createdAt DateTime      @default(now())
+  version   DesignVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  org       Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@id([versionId, orgId])
+}
+
+// ---------------------------------------------------------------- buying
+
+model CartItem {
+  id        String         @id @default(cuid())
+  userId    String
+  productId String
+  variantId String
+  quantity  Int
+  isSample  Boolean        @default(false)
+  createdAt DateTime       @default(now())
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, variantId, isSample])
+}
+
+enum OrderKind {
+  RETAIL
+  SAMPLE
+  WHOLESALE
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  IN_PROGRESS
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model Order {
+  id              String         @id @default(cuid())
+  number          String         @unique
+  kind            OrderKind
+  status          OrderStatus    @default(AWAITING_PAYMENT)
+  /// Orders placed in one checkout share this.
+  checkoutId      String?
+  buyerOrgId      String
+  supplierOrgId   String
+  placedById      String
+  conversationId  String?
+  quoteId         String?        @unique
+  designVersionId String?
+  /// Snapshot of the agreed spec at acceptance.
+  specSnapshot    Json?
+  currency        String
+  subtotal        Int
+  fees            Json           @default("[]")
+  shippingCost    Int            @default(0)
+  total           Int
+  shippingAddress Json?
+  leadTimeDays    Int?
+  carrier         String?
+  trackingNumber  String?
+  cancelReason    String?
+  isDemo          Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  buyerOrg      Organization   @relation("BuyerOrders", fields: [buyerOrgId], references: [id])
+  supplierOrg   Organization   @relation("SupplierOrders", fields: [supplierOrgId], references: [id])
+  conversation  Conversation?  @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  quote         Quote?         @relation(fields: [quoteId], references: [id])
+  designVersion DesignVersion? @relation(fields: [designVersionId], references: [id], onDelete: SetNull)
+  items         OrderItem[]
+  events        OrderEvent[]
+  payments      Payment[]
+  reviews       Review[]
+
+  @@index([buyerOrgId, createdAt])
+  @@index([supplierOrgId, createdAt])
+  @@index([checkoutId])
+}
+
+model OrderItem {
+  id          String          @id @default(cuid())
+  orderId     String
+  productId   String?
+  variantId   String?
+  /// Snapshot, so later product edits never change an order.
+  title       Json
+  options     Json            @default("{}")
+  imageUrl    String?
+  quantity    Int
+  unitPrice   Int
+  lineTotal   Int
+  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+}
+
+enum OrderStage {
+  PLACED
+  PAID
+  DESIGN_APPROVED
+  SAMPLE_PRODUCTION
+  SAMPLE_APPROVED
+  PRODUCTION
+  INSPECTION
+  PACKING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+model OrderEvent {
+  id        String     @id @default(cuid())
+  orderId   String
+  stage     OrderStage
+  note      String?
+  actorId   String?
+  createdAt DateTime   @default(now())
+  order     Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, stage])
+}
+
+enum PaymentStatus {
+  DUE
+  PAID
+  REFUNDED
+  VOID
+}
+
+/// Version one never moves money: provider is always SIMULATED.
+model Payment {
+  id             String        @id @default(cuid())
+  orderId        String
+  sequence       Int
+  label          String
+  amount         Int
+  currency       String
+  status         PaymentStatus @default(DUE)
+  provider       String        @default("SIMULATED")
+  /// Sent by the client so a double click pays once.
+  idempotencyKey String?       @unique
+  paidAt         DateTime?
+  createdAt      DateTime      @default(now())
+  order          Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, sequence])
+}
+
+/// One row per checkout click, so a repeated request returns the same orders.
+model CheckoutRequest {
+  id             String   @id @default(cuid())
+  userId         String
+  idempotencyKey String
+  createdAt      DateTime @default(now())
+
+  @@unique([userId, idempotencyKey])
+}
+
+// ---------------------------------------------------------------- platform
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  /// The interface turns type + params into a sentence in the reader's language.
+  type      String
+  params    Json      @default("{}")
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model AiUsage {
+  id           String   @id @default(cuid())
+  feature      String
+  model        String
+  userId       String?
+  orgId        String?
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  images       Int      @default(0)
+  /// Millionths of a US dollar.
+  costMicros   Int      @default(0)
+  ok           Boolean  @default(true)
+  latencyMs    Int?
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([orgId, createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  action    String
+  target    String?
+  detail    Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Report {
+  id         String    @id @default(cuid())
+  reporterId String
+  targetType String
+  targetId   String
+  reason     String
+  detail     String?
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([resolvedAt, createdAt])
+}

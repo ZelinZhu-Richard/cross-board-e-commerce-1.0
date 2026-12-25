@@ -1,0 +1,82 @@
+@import 'tailwindcss';
+
+/*
+ * Zelo design tokens.
+ * Navy does the talking, white does the resting. Brass is reserved for one job:
+ * marking a figure (quantity, price, size, date) that was checked across languages.
+ * Do not use it for decoration.
+ */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-ink: #0b1b36;
+  --color-navy: #16305c;
+  --color-navy-deep: #0d1f40;
+  --color-navy-tint: #e8edf5;
+  --color-steel: #55647b;
+  --color-line: #dbe2eb;
+  --color-line-strong: #8492a8;
+  --color-mist: #f4f6f9;
+  --color-brass: #8a5200;
+  --color-brass-tint: #fff1d6;
+  --color-ok: #14654a;
+  --color-ok-tint: #e3f3ec;
+  --color-alert: #a8231b;
+  --color-alert-tint: #fdecea;
+
+  --font-sans: var(--font-archivo), 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', system-ui, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 2.75rem;
+  --text-3xl--line-height: 1.1;
+  --text-4xl: 3.75rem;
+  --text-4xl--line-height: 1.02;
+
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --shadow-float: 0 12px 32px -8px rgb(11 27 54 / 0.22);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  * { border-color: var(--color-line); }
+  html { color: var(--color-ink); background: var(--color-white); -webkit-font-smoothing: antialiased; scroll-padding-top: 6rem; }
+  body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.6; }
+  h1, h2, h3 { font-weight: 600; font-stretch: 112%; letter-spacing: -0.015em; text-wrap: balance; }
+  :lang(zh) h1, :lang(zh) h2, :lang(zh) h3 { letter-spacing: 0; font-stretch: 100%; }
+  p { text-wrap: pretty; }
+  button, [role='button'], label[for], summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-navy); outline-offset: 2px; border-radius: var(--radius-sm); }
+  ::selection { background: var(--color-navy); color: white; }
+}
+
+@layer components {
+  /* Page column. Wide enough for a five-across product grid. */
+  .shell { width: 100%; max-width: 84rem; margin-inline: auto; padding-inline: 1rem; }
+  @media (min-width: 48rem) { .shell { padding-inline: 2rem; } }
+  /* Condensed tabular numerals for tables, prices and spec rows. */
+  .data { font-stretch: 88%; font-variant-numeric: tabular-nums; }
+  /* A figure that was matched between the original and the translation. */
+  .fig { font-weight: 600; font-variant-numeric: tabular-nums; border-radius: 2px; box-shadow: inset 0 -0.4em 0 var(--color-brass-tint); color: inherit; }
+  .fig[data-lit='true'] { box-shadow: inset 0 -1.3em 0 var(--color-brass-tint); color: var(--color-brass); }
+  .fig[data-bad='true'] { box-shadow: inset 0 -1.3em 0 var(--color-alert-tint); color: var(--color-alert); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

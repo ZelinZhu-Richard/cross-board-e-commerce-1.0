@@ -1,0 +1,39 @@
+import path from 'node:path';
+import { existsSync } from 'node:fs';
+import { z } from 'zod';
+
+const rootEnv = path.join(import.meta.dirname, '../../../../.env');
+if (process.env.NODE_ENV !== 'test' && existsSync(rootEnv)) process.loadEnvFile(rootEnv);
+
+const flag = z.enum(['true', 'false']).default('false').transform((v) => v === 'true');
+
+export const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  DATABASE_URL: z.string().min(1),
+  REDIS_URL: z.string().min(1),
+  /** Keeps several environments apart on one Redis. */
+  REDIS_PREFIX: z.string().default('zelo'),
+  /** Allowed browser origins, comma separated. */
+  WEB_ORIGIN: z.string().default('http://localhost:3000').transform((v) => v.split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean)),
+  API_PORT: z.coerce.number().default(4000),
+  STORAGE_DIR: z.string().default(path.join(import.meta.dirname, '../../../../storage')),
+  DEMO_LOGIN: flag,
+  /** openai, or fake for automated tests. */
+  AI_PROVIDER: z.enum(['openai', 'fake']).default('openai'),
+  OPENAI_API_KEY: z.string().trim().default(''),
+  /** Point at any OpenAI-compatible service. Empty uses OpenAI. */
+  AI_BASE_URL: z.string().default(''),
+  AI_TRANSLATE_MODEL: z.string().default('gpt-6-luna'),
+  AI_ASSIST_MODEL: z.string().default('gpt-6.2-sol'),
+  AI_IMAGE_MODEL: z.string().default('gpt-image-2.6-flare'),
+  AI_IMAGE_QUALITY: z.enum(['low', 'medium', 'high']).default('medium'),
+  AI_DAILY_BUDGET_USD: z.coerce.number().min(0).default(5),
+});
+export type Env = z.output<typeof envSchema>;
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const env = envSchema.parse(source);
+  if (env.NODE_ENV === 'production' && env.AI_PROVIDER === 'fake') throw new Error('AI_PROVIDER=fake is for tests only');
+  return env;
+}
+export const ENV = Symbol('ENV');

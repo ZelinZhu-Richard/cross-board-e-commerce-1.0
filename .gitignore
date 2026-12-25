@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+*.log
+
+# secrets: only the example file is ever committed
+.env
+.env.*
+!.env.example
+
+# local uploads and test output
+/storage/
+**/.storage/
+test-results/
+playwright-report/
+.test-artifacts/
+.claude/settings.local.json
+
+# generated code
+apps/api/src/generated/
