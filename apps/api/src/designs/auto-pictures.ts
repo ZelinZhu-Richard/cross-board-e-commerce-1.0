@@ -15,7 +15,7 @@ import { AT_ONCE, pictureAnswer, pictureFacts, pictureSystem, REFERENCES } from 
 
 export const AUTO_PICTURE_QUEUE = 'auto-picture';
 /** `by` wrote the message that set it off. Their company, and no other, pays for reading it and for what is drawn. */
-export interface LookJob { conversationId: string; seq: number; by: { userId: string; orgId: string }; rfq?: boolean; /** Read twice already, because the designs changed meanwhile. */ again?: boolean }
+export interface LookJob { conversationId: string; seq: number; by: { userId: string; orgId: string }; rfq?: boolean; /** How often the chat was read for this message, each time paid for. */ readings?: number }
 /** People write in bursts. Looking only after a pause means one picture for five quick messages, not five. */
 const QUIET = 5000;
 /** One picture at a time: the next is decided once it is known what the one before was drawn from. */
@@ -27,6 +27,8 @@ const IN_FULL = 5;
 const REQUESTS = 12;
 /** After this many failures in a row a design is left to the people, who have a button for it. */
 const FAILURES = 2;
+/** Paid readings for one message. Without a limit the other side could keep this company paying by adding designs. */
+const READINGS = 3;
 /** What a picture can show of the requirement sheet. */
 const VISIBLE = ['product', 'dimensions', 'materials', 'colors', 'logo', 'notes'];
 
@@ -74,7 +76,7 @@ export class AutoPictures implements OnModuleInit {
     return pending ? 'wait' : 'no';
   }
 
-  /** 'wait' while a picture of this conversation is still being drawn, or its money is not settled. 'again' when this reading was paid for and came too late. */
+  /** 'wait' while a picture of this conversation is still being drawn, or its money is not settled. 'again' when the chat was read, and paid for, but the picture has to be decided once more. */
   async look(job: LookJob): Promise<'done' | 'wait' | 'again'> {
     const { conversationId, by } = job;
     if (await this.outdated(job)) return 'done';
@@ -124,9 +126,9 @@ export class AutoPictures implements OnModuleInit {
     });
     // Reading takes a few seconds. If the description went on meanwhile, this answer is already old.
     if (!draw.length || (await this.outdated(job))) return 'done';
-    // The other side's look, or a person, was faster: decide again with that picture in view. Only once, or the other
-    // side could keep this company paying for readings by adding designs.
-    if (!job.again && (await count()) !== before) return 'again';
+    // The other side's look, or a person, was faster: decide again with that picture in view. Only the
+    // first time, so that designs added on the other side cannot hold the picture back.
+    if (!job.readings && (await count()) !== before) return 'again';
 
     const done = new Set<string>();
     for (const d of draw.slice(0, AT_ONCE)) {
@@ -146,7 +148,7 @@ export class AutoPictures implements OnModuleInit {
         throw e;
       });
       // The rest is decided again once the money for the pictures in progress is settled.
-      if (made === 'wait') return 'wait';
+      if (made === 'wait') return 'again';
     }
     return 'done';
   }
@@ -177,7 +179,11 @@ export class AutoPictureWorker extends WorkerHost {
     try {
       const result = await this.pictures.look(job.data);
       if (result === 'done' || Date.now() - job.timestamp > PATIENCE) return;
-      if (result === 'again') await job.updateData({ ...job.data, again: true });
+      if (result === 'again') {
+        const readings = (job.data.readings ?? 0) + 1;
+        if (readings >= READINGS) return;
+        await job.updateData({ ...job.data, readings });
+      }
     } catch (e) {
       // Nobody asked for this picture, so nobody is told that it did not come. The next message is another chance.
       this.log.warn(`look ${job.data.conversationId}: ${e instanceof AppError ? e.code : (e as Error).message}`);

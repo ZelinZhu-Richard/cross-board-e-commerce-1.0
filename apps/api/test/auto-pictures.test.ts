@@ -299,6 +299,18 @@ describe('what it must not do', () => {
     expect((await versions()).filter((v) => v.automatic).map((v) => v.title)).toEqual(['Pouch']);
   });
 
+  it('stops paying for readings when the other side is always faster', async () => {
+    const slow = vi.spyOn(t.app.get(DesignsService), 'drawFromChat').mockResolvedValue('wait');
+    const before = looks();
+    await say(buyer, 'AI-DRAW(Pouch: Green pouch)');
+    await until(() => looks() === before + 3);
+    await quiet();
+    await nothingFor();
+    slow.mockRestore();
+    expect(looks()).toBe(before + 3);
+    expect(await versions()).toEqual([]);
+  });
+
   it('never draws beside a picture the other side has just started', async () => {
     const service = t.app.get(DesignsService);
     const [a, b] = [buyer, supplier].map((u) => ({ userId: u.me.id, orgId: u.me.org!.id }));
