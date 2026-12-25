@@ -1,5 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { STAGE_ACTOR, type addressSchema, type advanceStageSchema, type CartView, type NotificationType, type OrderDetail, type OrderRow, type OrderStage, type OrderStatus, type Page, type SystemEvent } from '@zelo/shared';
+import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from '@nestjs/common';
+import { STAGE_ACTOR, UNPAID_HOURS, UNPAID_REASON, type addressSchema, type advanceStageSchema, type CartView, type NotificationType, type OrderDetail, type OrderRow, type OrderStage, type OrderStatus, type Page, type SystemEvent } from '@zelo/shared';
 import type { z } from 'zod';
 import type { Actor, OrgActor } from '../auth/session.js';
 import { ChatService } from '../chat/chat.service.js';
@@ -20,7 +20,8 @@ interface ListQuery { side?: 'buying' | 'selling'; status?: OrderStatus; page: n
 const states = (message: string) => new AppError('ORDER_STATE', message);
 
 @Injectable()
-export class OrdersService {
+export class OrdersService implements OnApplicationBootstrap, OnApplicationShutdown {
+  private timer?: NodeJS.Timeout;
   private readonly log = new Logger('Orders');
   constructor(private readonly prisma: PrismaService, private readonly chat: ChatService, private readonly notifications: NotificationService, private readonly cart: CartService) {}
 
@@ -134,18 +135,51 @@ export class OrdersService {
   cancel(actor: OrgActor, id: string, reason: string) {
     return this.change(actor, id, null, async (tx, o) => {
       if (!canCancel(o)) throw states('The order can no longer be cancelled');
-      const stock = new Map<string, number>();
-      for (const i of o.items) if (i.variantId && tookStock(i.options)) stock.set(i.variantId, (stock.get(i.variantId) ?? 0) + i.quantity);
-      await holdProducts(tx, [...stock.keys()]);
-      // A variant deleted since has no shelf to go back to.
-      for (const [variantId, n] of [...stock].sort(([a], [b]) => (a < b ? -1 : 1))) await tx.productVariant.updateMany({ where: { id: variantId }, data: { stock: { increment: n } } });
-      const refunded = (await tx.payment.updateMany({ where: { orderId: id, status: 'PAID' }, data: { status: 'REFUNDED' } })).count > 0;
-      await tx.payment.updateMany({ where: { orderId: id, status: 'DUE' }, data: { status: 'VOID' } });
-      const events: { stage: OrderStage; note?: string; actorId: string }[] = [{ stage: 'CANCELLED', note: reason, actorId: actor.userId }];
-      if (refunded) events.push({ stage: 'REFUNDED', actorId: actor.userId });
-      await tx.order.update({ where: { id }, data: { status: 'CANCELLED', cancelReason: reason, events: { create: events } } });
+      await this.close(tx, o, reason, actor.userId);
       return { notice: { type: 'ORDER_UPDATED', params: { stage: 'CANCELLED', reason } }, line: { event: 'ORDER_CANCELLED', key: 'cancel', params: { reason } } };
     });
+  }
+
+  /** Puts the goods back on the shelf and closes the payments. The caller holds the order's row lock. */
+  private async close(tx: Tx, o: OrderDetailData, reason: string, actorId: string | null) {
+    const stock = new Map<string, number>();
+    for (const i of o.items) if (i.variantId && tookStock(i.options)) stock.set(i.variantId, (stock.get(i.variantId) ?? 0) + i.quantity);
+    await holdProducts(tx, [...stock.keys()]);
+    // A variant deleted since has no shelf to go back to.
+    for (const [variantId, n] of [...stock].sort(([a], [b]) => (a < b ? -1 : 1))) await tx.productVariant.updateMany({ where: { id: variantId }, data: { stock: { increment: n } } });
+    const refunded = (await tx.payment.updateMany({ where: { orderId: o.id, status: 'PAID' }, data: { status: 'REFUNDED' } })).count > 0;
+    await tx.payment.updateMany({ where: { orderId: o.id, status: 'DUE' }, data: { status: 'VOID' } });
+    const events: { stage: OrderStage; note?: string; actorId: string | null }[] = [{ stage: 'CANCELLED', note: actorId ? reason : undefined, actorId }];
+    if (refunded) events.push({ stage: 'REFUNDED', actorId });
+    await tx.order.update({ where: { id: o.id }, data: { status: 'CANCELLED', cancelReason: reason, events: { create: events } } });
+  }
+
+  // ---------------------------------------------------------------- unpaid orders
+
+  onApplicationBootstrap() {
+    this.timer = setInterval(() => void this.releaseUnpaid().catch((e: Error) => this.log.error(`unpaid orders: ${e.message}`)), 10 * 60_000);
+    this.timer.unref();
+  }
+  onApplicationShutdown() { clearInterval(this.timer); }
+
+  /** An order from the cart takes its goods off sale at once. When nobody pays, they go back after UNPAID_HOURS. Safe to run twice at a time. */
+  async releaseUnpaid(now = new Date()): Promise<number> {
+    const overdue = { status: 'AWAITING_PAYMENT', quoteId: null, isDemo: false, createdAt: { lt: new Date(now.getTime() - UNPAID_HOURS * 3_600_000) } } as const;
+    const rows = await this.prisma.order.findMany({ where: overdue, select: { id: true }, orderBy: { createdAt: 'asc' }, take: 200 });
+    let released = 0;
+    for (const { id } of rows) {
+      const o = await this.prisma.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM "Order" WHERE id = ${id} FOR UPDATE`;
+        const order = await tx.order.findFirst({ where: { id, ...overdue }, include: detailInclude });
+        if (order) await this.close(tx, order, UNPAID_REASON, null);
+        return order;
+      }, TX_OPTIONS);
+      if (!o) continue;
+      released++;
+      const params = { number: o.number, stage: 'CANCELLED', reason: UNPAID_REASON };
+      for (const r of await Promise.allSettled([o.buyerOrgId, o.supplierOrgId].map((org) => this.notifications.toOrg(org, 'ORDER_UPDATED', params, `/orders/${o.id}`)))) if (r.status === 'rejected') this.log.warn(String(r.reason));
+    }
+    return released;
   }
 
   setAddress(actor: OrgActor, id: string, address: z.output<typeof addressSchema>) {

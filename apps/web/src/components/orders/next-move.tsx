@@ -1,8 +1,9 @@
 'use client';
 import { useLocale, useTranslations } from 'next-intl';
-import { formatMoney, pickText, type Locale, type OrderDetail, type PaymentView } from '@zelo/shared';
+import { formatMoney, pickText, UNPAID_HOURS, UNPAID_REASON, type Locale, type OrderDetail, type PaymentView } from '@zelo/shared';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
+import { Time } from '@/components/ui/time';
 import { canSkipSample, nextMove } from './order-flow';
 import type { StageAsk } from './stage-dialog';
 
@@ -22,7 +23,7 @@ export function NextMove({ order: o, onPay, onStage, onAddress, canReview }: { o
   const act = 'bg-white text-navy hover:bg-navy-tint';
   if (!move) {
     title = o.status === 'CANCELLED' ? t('cancelledTitle') : t('doneTitle');
-    body = o.status === 'CANCELLED' ? (o.cancelReason && b('cancelledBecause', { reason: o.cancelReason })) : o.mySide === 'BUYER' ? (canReview ? t('doneBuyerReview') : t('doneBuyer')) : t('doneSupplier');
+    body = o.status === 'CANCELLED' ? (o.cancelReason === UNPAID_REASON ? b('cancelledUnpaid', { hours: UNPAID_HOURS }) : o.cancelReason && b('cancelledBecause', { reason: o.cancelReason })) : o.mySide === 'BUYER' ? (canReview ? t('doneBuyerReview') : t('doneBuyer')) : t('doneSupplier');
   } else if (move.kind === 'UNKNOWN') title = t('designUnknown');
   else if (move.kind === 'PAY') {
     const label = p.has(`labels.${move.payment.label}`) ? p(`labels.${move.payment.label}`) : move.payment.label;
@@ -45,7 +46,7 @@ export function NextMove({ order: o, onPay, onStage, onAddress, canReview }: { o
   }
   return (
     <section aria-live="polite" className={cn('flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-lg px-6 py-6', mine ? 'bg-navy text-white [&_:focus-visible]:outline-white' : o.status === 'CANCELLED' ? 'bg-alert-tint' : 'bg-mist')}>
-      <div className="min-w-0 flex-1 basis-72"><h2 id="next-move" tabIndex={-1} className="text-xl outline-none">{title}</h2>{body && <p className={cn('mt-1.5 max-w-prose text-sm break-words', mine ? 'text-navy-tint' : 'text-steel')}>{body}</p>}</div>
+      <div className="min-w-0 flex-1 basis-72"><h2 id="next-move" tabIndex={-1} className="text-xl outline-none">{title}</h2>{body && <p className={cn('mt-1.5 max-w-prose text-sm break-words', mine ? 'text-navy-tint' : 'text-steel')}>{body}</p>}{o.payBy && <p className={cn('mt-1.5 max-w-prose text-sm', mine ? 'text-navy-tint' : 'text-steel')}>{b.rich('payBy', { date: () => <Time value={o.payBy!} format="full" /> })}</p>}</div>
       {action && <div className="flex flex-wrap gap-2">{action}</div>}
     </section>
   );

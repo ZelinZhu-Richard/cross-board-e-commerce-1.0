@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ConversationDetail, MessagePage, QuoteInput, QuoteView, RfqDetail, RfqRow, SpecView } from '@zelo/shared';
 import { ChatService } from '../src/chat/chat.service.js';
 import { collect, startTestApp, until, type TestApp, type TestUser } from './harness.js';
+import { DealTranslator } from '../src/deals/deal-translator.js';
 
 let t: TestApp;
 let buyer: TestUser;
@@ -324,6 +325,17 @@ describe('rfqs', () => {
     expect((await messages(english, theirs))[1]!.translations).toEqual({});
     expect(((await english.get(`/conversations/${theirs}`)).body as ConversationDetail).rfqId).toBeNull();
     expectCode(await english.get(`/conversations/${id}`), 404, 'NOT_FOUND');
+  });
+
+  it('translates after a restart what was saved but never queued', async () => {
+    const r = await send([supplier], { details: 'Restarted server', fields: { product: 'Canvas pouch', quantity: 300 } });
+    const id = threadOf(r, supplier);
+    const sheet = async () => (await t.prisma.specRevision.findFirstOrThrow({ where: { conversationId: id } }));
+    await until(async () => (await sheet()).translations && Object.keys((await sheet()).translations as object).length);
+    // As a crash between saving and queueing leaves it.
+    await t.prisma.specRevision.updateMany({ where: { conversationId: id }, data: { translations: {} } });
+    await t.app.get(DealTranslator).onApplicationBootstrap();
+    await until(async () => ((await sheet()).translations as { zh?: { product?: string } }).zh?.product);
   });
 
   it('compares quotes across currencies and shows the original', async () => {

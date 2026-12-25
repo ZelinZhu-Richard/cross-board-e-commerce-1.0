@@ -281,7 +281,9 @@
     "keep": "Keep order",
     "cancelDone": "Order cancelled",
     "cancelledBecause": "Reason: {reason}",
-    "adminView": "You are looking at this order as an administrator. Only the two companies can change it, and their chat, details and design stay private."
+    "adminView": "You are looking at this order as an administrator. Only the two companies can change it, and their chat, details and design stay private.",
+    "cancelledUnpaid": "Nobody paid within {hours, number} hours, so the order was closed and the goods are on sale again.",
+    "payBy": "Unpaid orders are cancelled on <date></date>, and the goods go back on sale."
   },
   "move": {
     "mine": {
@@ -449,7 +451,8 @@
       "DESIGN": "Design",
       "ORDER": "Order",
       "SYSTEM": "Update",
-      "TEXT": "Message"
+      "TEXT": "Message",
+      "NONE": "No messages yet"
     },
     "startTitle": "Start with one product or one question",
     "startBody": "Buy a single piece, or send several suppliers the same request and compare their quotes. Everything you start is followed on this page."

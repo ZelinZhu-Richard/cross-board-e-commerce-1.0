@@ -276,7 +276,7 @@
       },
       "cancel": {
         "q": "Can I cancel an order?",
-        "a": "Yes, with a reason, until production starts. For a sample it is until the sample is started, and for products from the cart until packing starts. Open the order to cancel it. After that, talk to the supplier in the chat."
+        "a": "Yes, with a reason, until production starts. For a sample it is until the sample is started, and for products from the cart until packing starts. Open the order to cancel it. After that, talk to the supplier in the chat.\nAn order from the cart that is not paid within 48 hours is cancelled automatically."
       },
       "review": {
         "q": "Who can write a review?",

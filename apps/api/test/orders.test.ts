@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { BuyerOverview, CartView, NotificationView, OrderDetail, OrderRow, Page } from '@zelo/shared';
 import { RedisService } from '../src/core/redis.js';
+import { OrdersService } from '../src/orders/orders.service.js';
 import { stageFlow } from '../src/orders/stages.js';
 import { collect, startTestApp, until, type TestApp, type TestUser } from './harness.js';
 
@@ -405,6 +406,29 @@ describe('cancelling', () => {
     expect(await stockOf(p.v[0]!)).toBe(10);
     expect(await view(b, o!.id)).toMatchObject({ status: 'CANCELLED', stage: 'REFUNDED', cancelReason: 'Changed plans', canCancel: false, payments: [{ status: 'REFUNDED' }], events: [{ stage: 'PLACED' }, { stage: 'PAID' }, { stage: 'CANCELLED', note: 'Changed plans' }, { stage: 'REFUNDED' }] });
     expect((await pay(b, o!)).body.code).toBe('ORDER_STATE');
+  });
+
+  it('closes a cart order nobody paid for two days, once, and puts the goods back on sale', async () => {
+    const b = await buyer();
+    const p = await product({ variants: [{ stock: 10 }] });
+    const [late] = await buy(b, [p.v[0]!, 4]);
+    const [paid] = await buy(b, [p.v[0]!, 1]);
+    const [fresh] = await buy(b, [p.v[0]!, 2]);
+    const { order: quoted } = await customOrder(b);
+    await pay(b, paid!).expect(201);
+    expect(late!.payBy).toBe(new Date(Date.parse(late!.createdAt) + 48 * 3_600_000).toISOString());
+    expect((await view(b, paid!.id)).payBy).toBeNull();
+    const long = new Date(Date.now() - 49 * 3_600_000);
+    await t.prisma.order.updateMany({ where: { id: { in: [late!.id, paid!.id, quoted.id] } }, data: { createdAt: long } });
+    const orders = t.app.get(OrdersService);
+    // Two servers sweep at the same time, and the buyer tries to pay in that moment.
+    const [x, y] = await Promise.all([orders.releaseUnpaid(), orders.releaseUnpaid()]);
+    expect(x + y).toBe(1);
+    expect(await view(b, late!.id)).toMatchObject({ status: 'CANCELLED', cancelReason: 'UNPAID', payBy: null, payments: [{ status: 'VOID' }] });
+    expect((await pay(b, late!)).body.code).toBe('ORDER_STATE');
+    expect(await stockOf(p.v[0]!)).toBe(7);
+    expect([(await view(b, paid!.id)).status, (await view(b, fresh!.id)).status, (await view(b, quoted.id)).status]).toEqual(['IN_PROGRESS', 'AWAITING_PAYMENT', 'AWAITING_PAYMENT']);
+    for (const who of [b, supplier]) expect(((await who.get('/notifications')).body as NotificationView[]).some((m) => m.type === 'ORDER_UPDATED' && m.href === `/orders/${late!.id}` && m.params.reason === 'UNPAID')).toBe(true);
   });
 
   it('leaves made-to-order stock alone', async () => {

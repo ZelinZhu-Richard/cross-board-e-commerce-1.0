@@ -1,5 +1,5 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { detectLocale, isLocale, SPEC_TEXT_FIELDS, type Locale, type SpecFields, type SpecView } from '@zelo/shared';
 import type { Job, Queue } from 'bullmq';
 import type { AiActor } from '../ai/ai.service.js';
@@ -41,7 +41,7 @@ class Batch {
 
 /** Fills in the other languages of spec fields and quote notes after they are saved. */
 @Injectable()
-export class DealTranslator {
+export class DealTranslator implements OnApplicationBootstrap {
   private readonly log = new Logger('DealTranslate');
   constructor(@InjectQueue(DEAL_TRANSLATE_QUEUE) private readonly queue: Queue<DealTranslateJob>, private readonly prisma: PrismaService, private readonly translation: TranslationService, private readonly chat: ChatService) {}
 
@@ -51,6 +51,20 @@ export class DealTranslator {
     void this.queue
       .add('translate', job, { attempts: 4, backoff: { type: 'exponential', delay: 2000 }, removeOnComplete: true, removeOnFail: true })
       .catch((e: Error) => this.log.error(`queue unavailable: ${e.message}`));
+  }
+
+  /**
+   * Picks up what a crash or restart left untranslated in the last day. What is already there is skipped,
+   * so doing this again costs nothing for finished records.
+   */
+  async onApplicationBootstrap() {
+    const recent = { createdAt: { gt: new Date(Date.now() - 86_400_000) } };
+    const [specs, notes] = await Promise.all([
+      this.prisma.specRevision.findMany({ where: { ...recent, translations: { equals: {} } }, select: { id: true, createdById: true }, orderBy: { createdAt: 'desc' }, take: 200 }),
+      this.prisma.quoteRevision.findMany({ where: { ...recent, note: { not: null }, noteTranslations: { equals: {} } }, select: { id: true, createdById: true }, orderBy: { createdAt: 'desc' }, take: 200 }),
+    ]).catch(() => [[], []]);
+    for (const x of specs) this.enqueue({ kind: 'spec', ids: [x.id], actor: { userId: x.createdById } });
+    for (const x of notes) this.enqueue({ kind: 'quote-note', ids: [x.id], actor: { userId: x.createdById } });
   }
 
   /** Languages people in any of these companies read. */

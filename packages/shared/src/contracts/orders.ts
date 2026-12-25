@@ -49,6 +49,9 @@ export const checkoutSchema = z.object({
 export type CheckoutInput = z.input<typeof checkoutSchema>;
 
 export type OrderKind = 'RETAIL' | 'SAMPLE' | 'WHOLESALE';
+/** Orders from the cart that nobody pays are cancelled after this long, so the goods can be sold again. */
+export const UNPAID_HOURS = 48;
+export const UNPAID_REASON = 'UNPAID';
 export type OrderStatus = 'AWAITING_PAYMENT' | 'IN_PROGRESS' | 'SHIPPED' | 'DELIVERED' | 'CANCELLED';
 export const ORDER_STAGES = ['PLACED', 'PAID', 'DESIGN_APPROVED', 'SAMPLE_PRODUCTION', 'SAMPLE_APPROVED', 'PRODUCTION', 'INSPECTION', 'PACKING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'REFUNDED'] as const;
 export type OrderStage = (typeof ORDER_STAGES)[number];
@@ -92,7 +95,10 @@ export interface OrderDetail extends OrderRow {
   leadTimeDays: number | null;
   carrier: string | null;
   trackingNumber: string | null;
+  /** What the person who cancelled wrote, or UNPAID_REASON when the platform did. */
   cancelReason: string | null;
+  /** An order from the cart holds stock until then. Null once it is paid, and for orders made from a quote. */
+  payBy: string | null;
   events: { stage: OrderStage; note: string | null; actorName: string | null; at: string }[];
   payments: PaymentView[];
   conversationId: string | null;
