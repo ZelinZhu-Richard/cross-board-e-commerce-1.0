@@ -164,7 +164,7 @@ test.describe('on a bad connection', () => {
   test('a translation that finishes while the connection is down is there when it returns', async () => {
     const t = await tab(buyer, 'zh');
     let done = false;
-    await t.page.route(/\/messages\?/, async (route) => {
+    await t.page.route(/\/api\/.*\/messages\?/, async (route) => {
       const answer = await route.fetch();
       const page = (await answer.json()) as MessagePage;
       for (const m of page.items) if (m.text === 'We can make 700 pieces.') m.translations = { zh: { locale: 'zh', status: done ? 'DONE' : 'PENDING', text: done ? '我们可以做700个。' : null, machineText: null, correctedBy: null, correctedByOrgId: null, figures: [], issues: null } };
@@ -230,7 +230,7 @@ test.describe('on a bad connection', () => {
     let deaf = false;
     let cut = () => {};
     await t.page.routeWebSocket(/socket\.io/, (ws) => { if (deaf) { void ws.close({ code: 1001 }); return; } const server = ws.connectToServer(); cut = () => { void ws.close({ code: 1001 }); void server.close({ code: 1001 }); }; });
-    await t.page.route(/\/messages\?/, (route) => (deaf ? route.abort() : route.continue()));
+    await t.page.route(/\/api\/.*\/messages\?/, (route) => (deaf ? route.abort() : route.continue()));
     await t.go();
     await expect(t.log.getByText('Switch 2')).toBeVisible();
     deaf = true; cut();
