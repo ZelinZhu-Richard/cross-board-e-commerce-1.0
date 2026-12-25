@@ -56,7 +56,7 @@ function Presence({ c, online }: { c: ConversationDetail; online: boolean }) {
   const typing = name && t('typing', { name });
   return (
     <>
-      <p className="truncate text-xs text-steel" aria-hidden={!!typing}>{typing || (online ? t('onlineNow') : c.product ? <T text={c.product.title} fallback={c.subject} /> : c.subject === c.supplier.name ? '' : c.subject)}</p>
+      <p className="min-w-0 truncate text-xs text-steel" aria-hidden={!!typing}>{typing || (online ? t('onlineNow') : c.product ? <T text={c.product.title} fallback={c.subject} /> : c.subject === c.supplier.name ? '' : c.subject)}</p>
       <span role="status" className="sr-only">{typing}</span>
     </>
   );
@@ -109,7 +109,7 @@ function Loaded({ c }: { c: ConversationDetail }) {
       <section aria-label={other.name} className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-16 shrink-0 items-center gap-1 border-b px-2 md:px-4">
           <Link href="/messages" aria-label={t('back')} className="grid size-11 place-items-center rounded-md hover:bg-navy-tint lg:hidden"><ArrowLeft className="size-5" aria-hidden /></Link>
-          <div className="min-w-0 flex-1 px-1"><div className="flex items-center gap-2"><h1 className="truncate text-base leading-tight"><T text={other.names} fallback={other.name} /></h1>{(c.mySide === 'BUYER' ? c.supplier.isDemo : c.isDemo) && <DemoBadge className="shrink-0" />}</div><Presence c={c} online={online} /></div>
+          <div className="min-w-0 flex-1 px-1"><h1 className="truncate text-base leading-tight"><T text={other.names} fallback={other.name} /></h1><div className="flex items-center gap-2">{(c.mySide === 'BUYER' ? c.supplier.isDemo : c.isDemo) && <DemoBadge className="shrink-0" />}<Presence c={c} online={online} /></div></div>
           <IconButton label={showBoth ? t('showOne') : t('showBoth')} aria-pressed={showBoth} className="aria-pressed:bg-navy-tint aria-pressed:text-navy" onClick={both}><Languages className="size-5" /></IconButton>
           <IconButton label={c.archived ? t('unarchive') : t('archive')} className="hidden sm:inline-flex" onClick={() => void archive()}>{c.archived ? <ArchiveRestore className="size-5" /> : <Archive className="size-5" />}</IconButton>
           {!wide && <button ref={panelToggle} onClick={() => setSheet(true)} className="flex h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-navy hover:bg-navy-tint"><PanelRight className="size-5" aria-hidden />{t('deal')}</button>}
