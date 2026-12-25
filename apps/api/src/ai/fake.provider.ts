@@ -18,7 +18,7 @@ export class FakeAiProvider implements AiProvider {
     if (queued instanceof Error) throw queued;
     if (queued !== undefined) return { data: req.schema.parse(queued), usage };
     if (req.name === 'translation') {
-      const text = /<message>\n([\s\S]*)\n<\/message>/.exec(req.user)?.[1] ?? '';
+      const text = (JSON.parse(req.user) as { message: string }).message;
       if (text.includes('AI-DOWN')) throw new AiProviderError('FAILED', 'fake outage');
       const out = text.includes('AI-WRONG-NUMBER') ? text.replace(/\d+/g, (d) => `${d}0`) : text;
       return { data: req.schema.parse({ translation: `[translated] ${out}` }), usage };

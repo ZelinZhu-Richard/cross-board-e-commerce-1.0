@@ -1,13 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { detectLocale, extractFigures, type ConversationDetail, type ConversationRow, type MessageHit, type MessageKind, type MessagePage, type MessageView, type Participant, type SystemEvent, type sendMessageSchema, type startConversationSchema } from '@zelo/shared';
+import { checkFigures, detectLocale, extractFigures, type ConversationDetail, type ConversationRow, type MessageHit, type MessageKind, type MessagePage, type MessageView, type Participant, type SystemEvent, type sendMessageSchema, type startConversationSchema } from '@zelo/shared';
 import type { z } from 'zod';
 import type { OrgActor } from '../auth/session.js';
+import { AuditService } from '../core/audit.js';
 import { AppError, notFound } from '../core/errors.js';
 import { isUniqueViolation, PrismaService, type Tx } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
 import { asLocale, imageView, supplierRef, supplierRefSelect, text, titleOf } from '../core/views.js';
 import { designInclude, designView, quoteInclude, quoteView, specView } from '../deals/deal-views.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { NotificationService } from '../notifications/notifications.js';
 import { RealtimeService } from '../realtime/realtime.service.js';
 import { AccessService } from './access.js';
@@ -33,7 +34,7 @@ export class ChatService {
   private readonly log = new Logger('Chat');
   constructor(
     private readonly prisma: PrismaService, private readonly redis: RedisService, private readonly access: AccessService, private readonly views: MessageViews,
-    private readonly translator: MessageTranslator, private readonly realtime: RealtimeService, private readonly notifications: NotificationService,
+    private readonly translator: MessageTranslator, private readonly realtime: RealtimeService, private readonly notifications: NotificationService, private readonly audit: AuditService,
   ) {}
 
   // ---------------------------------------------------------------- writing
@@ -308,8 +309,15 @@ export class ChatService {
   async correct(actor: OrgActor, messageId: string, locale: 'en' | 'zh', corrected: string) {
     const { m, conversation } = await this.messageFor(actor, messageId);
     if (!m.text || m.locale === locale) throw new AppError('VALIDATION', 'Nothing to correct');
-    const row = await this.prisma.messageTranslation.upsert({ where: { messageId_locale: { messageId, locale } }, create: { messageId, locale, status: 'DONE', correctedText: corrected, correctedBy: actor.userId }, update: { status: 'DONE', correctedText: corrected, correctedBy: actor.userId } });
-    const view = translationView(row, actor.name);
+    const before = await this.prisma.messageTranslation.findUnique({ where: { messageId_locale: { messageId, locale } } });
+    // One side may not rewrite the other side's correction. They can reply instead.
+    if (before?.correctedBy && !(await this.prisma.membership.count({ where: { userId: before.correctedBy, orgId: actor.org.id } }))) throw new AppError('CONFLICT', 'The other company already corrected this translation');
+    // People get the same number check as the machine; a mismatch stays visible to both sides.
+    const check = checkFigures(m.text, asLocale(m.locale) ?? 'en', corrected, locale);
+    const data = { status: check.ok ? ('DONE' as const) : ('NEEDS_REVIEW' as const), correctedText: corrected, correctedBy: actor.userId, figureIssues: check.ok ? Prisma.DbNull : (JSON.parse(JSON.stringify({ missing: check.missing, unexpected: check.unexpected })) as Prisma.InputJsonObject) };
+    const row = await this.prisma.messageTranslation.upsert({ where: { messageId_locale: { messageId, locale } }, create: { messageId, locale, ...data }, update: data });
+    await this.audit.write(actor.userId, 'translation.correct', messageId, { locale, before: before?.correctedText ?? before?.text ?? null, after: corrected });
+    const view = translationView(row, { name: actor.name, orgId: actor.org.id });
     this.realtime.toConversation(conversation, 'translation:update', { conversationId: conversation.id, messageId, translation: view });
     return view;
   }

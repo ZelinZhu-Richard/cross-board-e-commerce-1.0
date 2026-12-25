@@ -8,7 +8,8 @@ import { RedisIoAdapter } from './realtime/redis-io.adapter.js';
 export function configureApp(app: NestExpressApplication): RedisIoAdapter {
   const env = app.get<Env>(ENV);
   app.setGlobalPrefix('api');
-  app.set('trust proxy', 1);
+  // Only believe forwarded addresses from machines on a private network, so visitors cannot fake their IP.
+  app.set('trust proxy', env.TRUST_PROXY);
   app.disable('x-powered-by');
   app.useBodyParser('json', { limit: '256kb' });
   app.use(cookieParser());

@@ -8,18 +8,20 @@ import type { Prisma } from '../generated/prisma/client.js';
 
 export const messageInclude = {
   sender: { select: { id: true, name: true } },
+  conversation: { select: { buyerOrgId: true, supplierOrgId: true } },
   translations: true,
   files: { orderBy: { createdAt: 'asc' } },
   replyTo: { select: { id: true, seq: true, text: true, sender: { select: { name: true } } } },
 } as const satisfies Prisma.MessageInclude;
 export type MessageRow = Prisma.MessageGetPayload<{ include: typeof messageInclude }>;
 
-export function translationView(t: Prisma.MessageTranslationGetPayload<object>, correctorName: string | null = null): TranslationView {
+export function translationView(t: Prisma.MessageTranslationGetPayload<object>, corrector: { name: string; orgId: string | null } | null = null): TranslationView {
   const locale = asLocale(t.locale) ?? 'en';
   const shown = t.correctedText ?? t.text;
   return {
-    locale, status: t.status, text: shown, machineText: t.text, correctedBy: t.correctedText ? (correctorName ?? '') : null,
-    figures: shown ? extractFigures(shown, locale) : [], issues: t.correctedText ? null : ((t.figureIssues as TranslationView['issues']) ?? null),
+    locale, status: t.status, text: shown, machineText: t.text, correctedBy: t.correctedText ? (corrector?.name ?? '') : null, correctedByOrgId: t.correctedText ? (corrector?.orgId ?? null) : null,
+    figures: shown ? extractFigures(shown, locale) : [], // Kept for corrections too: a person can also type a wrong number.
+    issues: (t.figureIssues as TranslationView['issues']) ?? null,
   };
 }
 
@@ -48,7 +50,7 @@ export class MessageViews {
       some(refs('DESIGN'), (ids) => p.designVersion.findMany({ where: { id: { in: ids } }, select: { id: true, design: { include: designInclude } } })),
       some(refs('ORDER'), (ids) => p.order.findMany({ where: { id: { in: ids } }, select: { id: true, number: true, status: true, total: true, currency: true } })),
     ]);
-    const orgIds = [...new Set(rows.map((r) => r.senderOrgId).filter((x): x is string => !!x))];
+    const orgIds = [...new Set(rows.flatMap((r) => [r.conversation.buyerOrgId, r.conversation.supplierOrgId]))];
     const { names, orgOf } = await this.people([
       ...specs.map((s) => s.createdById), ...quotes.flatMap((q) => q.revisions.map((r) => r.createdById)), ...versions.flatMap((v) => v.design.versions.map((x) => x.createdById)),
       ...rows.flatMap((r) => r.translations.map((t) => t.correctedBy)),
@@ -78,7 +80,7 @@ export class MessageViews {
     return rows.map((r): MessageView => ({
       id: r.id, conversationId: r.conversationId, seq: r.seq, clientId: r.clientId, kind: r.kind, sender: r.sender, senderOrgId: r.senderOrgId, text: r.text, locale: asLocale(r.locale),
       figures: r.figures as unknown as Figure[],
-      translations: Object.fromEntries(r.translations.map((t) => [t.locale, translationView(t, t.correctedBy ? names.get(t.correctedBy) : null)])) as Partial<Record<Locale, TranslationView>>,
+      translations: Object.fromEntries(r.translations.map((t) => [t.locale, translationView(t, t.correctedBy ? { name: names.get(t.correctedBy) ?? '', orgId: orgOf.get(t.correctedBy) ?? null } : null)])) as Partial<Record<Locale, TranslationView>>,
       files: r.files.map(fileView), card: card(r),
       system: r.kind === 'SYSTEM' ? { event: (r.payload as { event: SystemEvent }).event, params: (r.payload as { params?: Record<string, string | number> }).params ?? {} } : null,
       replyTo: r.replyTo ? { id: r.replyTo.id, seq: r.replyTo.seq, senderName: r.replyTo.sender?.name ?? null, excerpt: (r.replyTo.text ?? '').slice(0, 140) } : null,

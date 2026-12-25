@@ -6,7 +6,7 @@ import { ENV, type Env } from '../core/env.js';
 import { secretToken, sha256 } from '../core/ids.js';
 import { PrismaService } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
-import { orgRoom, RealtimeService, userRoom, type ZeloServer } from './realtime.service.js';
+import { orgRoom, RealtimeService, sessionRoom, userRoom, type ZeloServer } from './realtime.service.js';
 
 interface TicketData { userId: string; orgId: string | null; name: string; sessionId: string }
 
@@ -36,20 +36,29 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
       if (origin && !this.env.WEB_ORIGIN.includes(origin)) return next(new Error('ORIGIN'));
       const ticket: unknown = socket.handshake.auth.ticket;
       if (typeof ticket !== 'string' || !ticket) return next(new Error('TICKET'));
-      this.redis.client.getdel(this.redis.key('ticket', sha256(ticket))).then(
-        (raw) => {
-          if (!raw) return next(new Error('TICKET'));
-          Object.assign(socket.data, JSON.parse(raw));
-          next();
-        },
-        () => next(new Error('UNAVAILABLE')),
-      );
+      this.redeem(ticket).then((data) => {
+        if (!data) return next(new Error('TICKET'));
+        Object.assign(socket.data, data);
+        next();
+      }, () => next(new Error('UNAVAILABLE')));
     });
   }
 
+  private async redeem(ticket: string): Promise<TicketData | null> {
+    const raw = await this.redis.client.getdel(this.redis.key('ticket', sha256(ticket)));
+    const data = raw ? (JSON.parse(raw) as TicketData) : null;
+    return data && (await this.stillAllowed(data)) ? data : null;
+  }
+  /** Signed in, not disabled, and still in the company whose room they are in. */
+  private async stillAllowed({ userId, orgId, sessionId }: TicketData) {
+    return (await this.prisma.session.count({ where: { id: sessionId, userId, expiresAt: { gt: new Date() }, user: { disabledAt: null, ...(orgId ? { memberships: { some: { orgId } } } : {}) } } })) > 0;
+  }
+
   async handleConnection(socket: Socket) {
-    const { userId, orgId } = socket.data as TicketData;
-    await socket.join(orgId ? [userRoom(userId), orgRoom(orgId)] : [userRoom(userId)]);
+    const { userId, orgId, sessionId } = socket.data as TicketData;
+    await socket.join([userRoom(userId), sessionRoom(sessionId), ...(orgId ? [orgRoom(orgId)] : [])]);
+    // Checked again after joining: a removal in between disconnects by room and would have missed this socket.
+    if (!(await this.stillAllowed(socket.data as TicketData).catch(() => false))) { socket.disconnect(true); return; }
     await this.realtime.markOnline(userId, socket.id).catch((e: Error) => this.log.warn(e.message));
     this.beats.set(socket.id, setInterval(() => void this.beat(socket), 30_000));
     if (orgId) await this.announce(orgId, true);
@@ -68,10 +77,9 @@ export class RealtimeGateway implements OnGatewayInit, OnGatewayConnection, OnGa
 
   /** Refresh presence and drop sockets whose session ended elsewhere. */
   private async beat(socket: Socket) {
-    const { userId, sessionId } = socket.data as TicketData;
+    const { userId } = socket.data as TicketData;
     try {
-      const alive = await this.prisma.session.count({ where: { id: sessionId, expiresAt: { gt: new Date() }, user: { disabledAt: null } } });
-      if (!alive) { socket.disconnect(true); return; }
+      if (!(await this.stillAllowed(socket.data as TicketData))) { socket.disconnect(true); return; }
       await this.realtime.markOnline(userId, socket.id);
     } catch (e) { this.log.warn((e as Error).message); }
   }

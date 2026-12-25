@@ -1,5 +1,5 @@
 import { Controller, Delete, Get, HttpCode, Param, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
-import { addressSchema, changePasswordSchema, demoLoginSchema, inviteSchema, loginSchema, registerSchema, updateMeSchema, updateTeamMemberSchema, type Address, type InviteCreated, type TeamMember } from '@zelo/shared';
+import { addressSchema, changePasswordSchema, demoLoginSchema, inviteSchema, loginSchema, registerSchema, updateMeSchema, updateTeamMemberSchema, type Address, type InviteCreated, type PendingInvite, type TeamMember } from '@zelo/shared';
 import type { Request, Response } from 'express';
 import type { z } from 'zod';
 import { OrgGuard } from '../chat/chat.controller.js';
@@ -17,7 +17,7 @@ const meta = (req: Request) => ({ ip: req.ip ?? 'unknown', userAgent: req.header
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService, private readonly sessions: SessionService) {}
+  constructor(private readonly auth: AuthService, private readonly sessions: SessionService, private readonly realtime: RealtimeService) {}
   @Public() @Get('config') config() { return this.auth.config(); }
   @Public() @Post('register')
   register(@ZBody(registerSchema) body: z.output<typeof registerSchema>, @Req() req: Request, @Res({ passthrough: true }) res: Response) { return this.auth.register(body, res, meta(req)); }
@@ -26,7 +26,7 @@ export class AuthController {
   @Public() @Post('demo') @HttpCode(200)
   demo(@ZBody(demoLoginSchema) body: z.output<typeof demoLoginSchema>, @Req() req: Request, @Res({ passthrough: true }) res: Response) { return this.auth.demo(body.as, res, meta(req)); }
   @Post('logout') @HttpCode(200)
-  async logout(@Me() actor: Actor, @Res({ passthrough: true }) res: Response) { await this.sessions.end(res, actor.sessionId); return { ok: true }; }
+  async logout(@Me() actor: Actor, @Res({ passthrough: true }) res: Response) { await this.sessions.end(res, actor.sessionId); this.realtime.disconnectSession(actor.sessionId); return { ok: true }; }
   @Get('me') me(@Me() actor: Actor) { return this.auth.me(actor.userId, actor.org?.id ?? null); }
   @Patch('me') update(@Me() actor: Actor, @ZBody(updateMeSchema) body: z.output<typeof updateMeSchema>) { return this.auth.updateMe(actor, body); }
   @Post('password') @HttpCode(200)
@@ -49,7 +49,8 @@ export class TeamController {
   }
   @Post('invites') @UseGuards(OrgGuard)
   async invite(@Me() actor: OrgActor, @ZBody(inviteSchema) body: z.output<typeof inviteSchema>): Promise<InviteCreated> {
-    requireRole(actor, 'OWNER', 'MANAGER');
+    // Nobody can hand out a role as high as their own, except the owner.
+    requireRole(actor, ...(body.role === 'MANAGER' ? (['OWNER'] as const) : (['OWNER', 'MANAGER'] as const)));
     if (actor.isDemo) throw new AppError('FORBIDDEN', 'Demo companies cannot invite people');
     const token = secretToken();
     const expiresAt = new Date(Date.now() + 7 * 86_400_000);
@@ -57,6 +58,22 @@ export class TeamController {
     await this.audit.write(actor.userId, 'team.invite', actor.org.id, { role: body.role });
     return { token, expiresAt: expiresAt.toISOString() };
   }
+  @Get('invites') @UseGuards(OrgGuard)
+  async invites(@Me() actor: OrgActor): Promise<PendingInvite[]> {
+    requireRole(actor, 'OWNER', 'MANAGER');
+    const rows = await this.prisma.invite.findMany({ where: { orgId: actor.org.id, acceptedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: 'desc' } });
+    const names = new Map((await this.prisma.user.findMany({ where: { id: { in: rows.map((r) => r.createdBy) } }, select: { id: true, name: true } })).map((u) => [u.id, u.name]));
+    return rows.map((r) => ({ id: r.id, role: r.role, createdBy: names.get(r.createdBy) ?? '', expiresAt: r.expiresAt.toISOString() }));
+  }
+  @Delete('invites/:id') @UseGuards(OrgGuard)
+  async revoke(@Me() actor: OrgActor, @Param('id') id: string) {
+    requireRole(actor, 'OWNER', 'MANAGER');
+    const gone = await this.prisma.invite.deleteMany({ where: { id, orgId: actor.org.id, acceptedAt: null, ...(actor.org.role === 'OWNER' ? {} : { createdBy: actor.userId }) } });
+    if (!gone.count) throw notFound();
+    await this.audit.write(actor.userId, 'team.invite.revoke', id);
+    return { ok: true };
+  }
+
   private async target(actor: OrgActor, id: string) {
     requireRole(actor, 'OWNER');
     const m = await this.prisma.membership.findFirst({ where: { id, orgId: actor.org.id } });
@@ -64,16 +81,20 @@ export class TeamController {
     if (m.role === 'OWNER') throw new AppError('FORBIDDEN', 'The owner cannot be changed');
     return m;
   }
+  private dropInvites(orgId: string, createdBy: string) { return this.prisma.invite.deleteMany({ where: { orgId, createdBy, acceptedAt: null } }); }
+
   @Patch(':id') @UseGuards(OrgGuard)
   async role(@Me() actor: OrgActor, @Param('id') id: string, @ZBody(updateTeamMemberSchema) body: z.output<typeof updateTeamMemberSchema>) {
-    await this.target(actor, id);
+    const m = await this.target(actor, id);
+    if (body.role === 'AGENT') await this.dropInvites(actor.org.id, m.userId);
     await this.audit.write(actor.userId, 'team.role', id, { role: body.role });
     return memberView(await this.prisma.membership.update({ where: { id }, data: { role: body.role }, include: memberInclude }));
   }
   @Delete(':id') @UseGuards(OrgGuard)
   async remove(@Me() actor: OrgActor, @Param('id') id: string) {
     const m = await this.target(actor, id);
-    await this.prisma.$transaction([this.prisma.membership.delete({ where: { id } }), this.prisma.session.deleteMany({ where: { userId: m.userId, orgId: actor.org.id } })]);
+    // Links they made would let them, or a friend, straight back in.
+    await this.prisma.$transaction([this.dropInvites(actor.org.id, m.userId), this.prisma.membership.delete({ where: { id } }), this.prisma.session.deleteMany({ where: { userId: m.userId, orgId: actor.org.id } })]);
     // Close their open chat windows now, not when the session is next checked.
     this.realtime.disconnectUser(m.userId);
     await this.audit.write(actor.userId, 'team.remove', m.userId);

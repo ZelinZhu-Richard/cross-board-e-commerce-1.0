@@ -6,7 +6,7 @@
   "scripts": {
     "generate": "prisma generate",
     "build": "nest build",
-    "dev": "prisma generate && nest start --watch",
+    "dev": "prisma generate && NODE_ENV=development nest start --watch",
     "start": "node dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run", "pretypecheck": "prisma generate", "prebuild": "prisma generate",

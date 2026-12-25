@@ -63,7 +63,8 @@ export class AiService {
       throw new AppError('AI_BUDGET_REACHED', 'Daily AI budget reached');
     }
     const started = Date.now();
-    let cost = 0;
+    // Until we learn the real cost, assume the reserved amount was spent.
+    let cost = reserve;
     let usage: AiUsageCount | null = null;
     let images = 0;
     let ok = false;
@@ -73,6 +74,7 @@ export class AiService {
       return r.value;
     } catch (e) {
       if (!(e instanceof AiProviderError)) throw e;
+      cost = e.cost ?? reserve;
       this.log.warn(`${feature} ${model}: ${e.kind} ${e.message}`);
       throw new AppError(e.kind === 'REFUSED' ? 'AI_REFUSED' : e.kind === 'CONFIG' ? 'AI_UNAVAILABLE' : 'AI_FAILED', 'AI request failed');
     } finally {

@@ -33,15 +33,17 @@ export class OpenAiProvider implements AiProvider {
         },
         { timeout: req.timeoutMs },
       );
+      const usage = this.textUsage(req.model, res.usage);
+      const billed = res.usage ? usage.costMicros : null;
       if (res.status !== 'completed') {
         const reason = res.incomplete_details?.reason ?? res.error?.code ?? res.status ?? 'unknown';
-        throw new AiProviderError(reason === 'content_filter' ? 'REFUSED' : 'FAILED', `Response ${reason}`);
+        throw new AiProviderError(reason === 'content_filter' ? 'REFUSED' : 'FAILED', `response ${reason}`, billed);
       }
       for (const item of res.output) {
-        if (item.type === 'message') for (const c of item.content) if (c.type === 'refusal') throw new AiProviderError('REFUSED', c.refusal);
+        if (item.type === 'message') for (const c of item.content) if (c.type === 'refusal') throw new AiProviderError('REFUSED', 'model refusal', billed);
       }
-      if (!res.output_parsed) throw new AiProviderError('FAILED', 'No parsed output');
-      return { data: res.output_parsed as T, usage: this.textUsage(req.model, res.usage) };
+      if (!res.output_parsed) throw new AiProviderError('FAILED', 'no parsed output', billed);
+      return { data: res.output_parsed as T, usage };
     } catch (e) {
       throw this.explain(e);
     }
@@ -76,14 +78,15 @@ export class OpenAiProvider implements AiProvider {
 
   private explain(e: unknown): AiProviderError {
     if (e instanceof AiProviderError) return e;
-    if (e instanceof AuthenticationError || e instanceof PermissionDeniedError || e instanceof NotFoundError) return new AiProviderError('CONFIG', `${e.status} ${e.code ?? ''}`);
+    if (e instanceof AuthenticationError || e instanceof PermissionDeniedError || e instanceof NotFoundError) return new AiProviderError('CONFIG', `${e.status} ${e.code ?? ''}`, 0);
     if (e instanceof RateLimitError) {
       // Out of credit also arrives as 429, and waiting will not fix it.
       const billing = /exhausted|limit_exceeded$/.test(e.code ?? '') && e.code !== 'rate_limit_exceeded' || e.type === 'insufficient_quota';
-      return new AiProviderError(billing ? 'CONFIG' : 'BUSY', e.code ?? 'rate limited');
+      return new AiProviderError(billing ? 'CONFIG' : 'BUSY', e.code ?? 'rate limited', 0);
     }
     if (e instanceof APIConnectionError) return new AiProviderError('BUSY', 'connection problem');
     if (e instanceof APIError) return new AiProviderError(e.code === 'moderation_blocked' ? 'REFUSED' : 'FAILED', `${e.status} ${e.code ?? ''}`);
-    return new AiProviderError('FAILED', e instanceof Error ? e.message : 'unknown');
+    // Parser errors can quote the model's answer, so only the kind of error is kept.
+    return new AiProviderError('FAILED', e instanceof Error ? e.name : 'unknown');
   }
 }

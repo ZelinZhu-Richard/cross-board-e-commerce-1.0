@@ -14,6 +14,8 @@ import { currencySchema, localeSchema, type LocalizedText } from './common.js';
  * GET    /auth/config          -> PublicConfig           (public)
  * GET    /team                 -> TeamMember[]
  * POST   /team/invites         InviteInput -> InviteCreated   (OWNER, MANAGER)
+ * GET    /team/invites         -> PendingInvite[]        (OWNER, MANAGER)
+ * DELETE /team/invites/:id     -> {ok}                   (OWNER, or the person who made it)
  * GET    /team/invites/:token  -> InvitePreview          (public)
  * PATCH  /team/:membershipId   UpdateTeamMemberInput -> TeamMember (OWNER)
  * DELETE /team/:membershipId   -> {ok}                   (OWNER)
@@ -86,6 +88,7 @@ export interface PublicConfig {
 export const inviteSchema = z.object({ role: z.enum(['MANAGER', 'AGENT']) });
 export type InviteInput = z.input<typeof inviteSchema>;
 export interface InviteCreated { token: string; expiresAt: string }
+export interface PendingInvite { id: string; role: MemberRole; createdBy: string; expiresAt: string }
 export interface InvitePreview { orgName: string; orgType: OrgType; role: MemberRole }
 export interface TeamMember { membershipId: string; userId: string; name: string; email: string; role: MemberRole; joinedAt: string }
 export const updateTeamMemberSchema = z.object({ role: z.enum(['MANAGER', 'AGENT']) });

@@ -12,6 +12,7 @@ import { secretToken, sha256, slugify } from '../core/ids.js';
 import { isUniqueViolation, PrismaService, type Tx } from '../core/prisma.js';
 import { RedisService } from '../core/redis.js';
 import { asCurrency, text } from '../core/views.js';
+import { RealtimeService } from '../realtime/realtime.service.js';
 import { SessionService, type Actor } from './session.js';
 
 /** OWASP-recommended argon2id settings. */
@@ -24,11 +25,11 @@ export const DEMO_EMAILS = { buyer: 'buyer@demo.zelo.test', supplier: 'supplier@
 export class AuthService {
   // Checked when an email is unknown, so timing does not reveal which emails have accounts.
   private readonly decoy = hashPassword(secretToken());
-  constructor(private readonly prisma: PrismaService, private readonly sessions: SessionService, private readonly redis: RedisService, private readonly audit: AuditService, private readonly ai: AiService, private readonly chat: ChatService, @Inject(ENV) private readonly env: Env) {}
+  constructor(private readonly prisma: PrismaService, private readonly sessions: SessionService, private readonly redis: RedisService, private readonly audit: AuditService, private readonly ai: AiService, private readonly chat: ChatService, private readonly realtime: RealtimeService, @Inject(ENV) private readonly env: Env) {}
 
   config(): PublicConfig {
     const demo = this.env.DEMO_LOGIN;
-    return { demoLogin: { buyer: demo, supplier: demo, admin: demo && this.env.NODE_ENV !== 'production' }, ai: { text: this.ai.available, images: this.ai.available }, payments: 'SIMULATED' };
+    return { demoLogin: { buyer: demo, supplier: demo, admin: demo && this.env.DEMO_ADMIN_LOGIN && this.env.NODE_ENV !== 'production' }, ai: { text: this.ai.available, images: this.ai.available }, payments: 'SIMULATED' };
   }
 
   async register(input: z.output<typeof registerSchema>, res: Response, meta: { ip: string; userAgent?: string }) {
@@ -60,6 +61,9 @@ export class AuthService {
     const invite = await tx.invite.findUnique({ where: { tokenHash: sha256(token) } });
     const taken = invite && (await tx.invite.updateMany({ where: { id: invite.id, acceptedAt: null, expiresAt: { gt: new Date() } }, data: { acceptedAt: new Date() } }));
     if (!invite || !taken?.count) throw new AppError('INVITE_INVALID');
+    // The link is only as good as its maker: they must still be allowed to invite for this role.
+    const maker = await tx.membership.findUnique({ where: { userId_orgId: { userId: invite.createdBy, orgId: invite.orgId } } });
+    if (!maker || maker.role === 'AGENT' || (invite.role === 'MANAGER' && maker.role !== 'OWNER')) throw new AppError('INVITE_INVALID');
     await tx.membership.create({ data: { userId, orgId: invite.orgId, role: invite.role } });
     await this.audit.write(userId, 'team.join', invite.orgId, { role: invite.role }, tx);
     return invite.orgId;
@@ -122,6 +126,7 @@ export class AuthService {
     const passwordHash = await hashPassword(next);
     // Changing the password signs out every other device.
     await this.prisma.$transaction([this.prisma.user.update({ where: { id: user.id }, data: { passwordHash } }), this.prisma.session.deleteMany({ where: { userId: user.id, id: { not: actor.sessionId } } })]);
+    this.realtime.disconnectUser(user.id);
     await this.audit.write(user.id, 'account.password');
     return { ok: true };
   }

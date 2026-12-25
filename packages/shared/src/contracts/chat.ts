@@ -36,6 +36,8 @@ export interface TranslationView {
   text: string | null;
   machineText: string | null;
   correctedBy: string | null;
+  /** Company of the person who corrected it, so readers can see which side changed the words. */
+  correctedByOrgId: string | null;
   figures: Figure[];
   issues: { missing: Figure[]; unexpected: Figure[] } | null;
 }
